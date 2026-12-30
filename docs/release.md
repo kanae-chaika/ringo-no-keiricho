@@ -33,7 +33,9 @@ https://github.com/kanae-chaika/ringo-no-keiricho/releases/latest/download/ringo
 
 仮の署名（`tauri.conf.json` の `signingIdentity` の `-`）は消さない。消すとアプリの署名が壊れた扱いになり、`codesign --verify` に通らない。
 
-## Apple の署名と公証を使うときの準備
+いまは Apple の署名と公証を使わない（年99ドルかかるため）。仮の署名だけで配る。
+
+## Apple の署名と公証を使うことにしたときの準備
 
 ### 1. Apple Developer Program に入る（年99ドル）
 
