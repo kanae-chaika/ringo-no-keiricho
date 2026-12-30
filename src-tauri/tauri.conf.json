@@ -40,9 +40,9 @@
       "signingIdentity": "-",
       "dmg": {
         "background": "dmg/background.tiff",
-        "windowSize": { "width": 660, "height": 400 },
-        "appPosition": { "x": 180, "y": 200 },
-        "applicationFolderPosition": { "x": 480, "y": 200 }
+        "windowSize": { "width": 660, "height": 520 },
+        "appPosition": { "x": 180, "y": 160 },
+        "applicationFolderPosition": { "x": 480, "y": 160 }
       }
     }
   }
