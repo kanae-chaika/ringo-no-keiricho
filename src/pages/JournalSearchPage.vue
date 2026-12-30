@@ -42,7 +42,6 @@ const SCREEN_NAMES: Readonly<Record<VoucherKind, string>> = {
 
 // 列の幅は見本（.c）のとおり
 const COLUMNS: BookColumn[] = [
-  { label: '年度', width: '64px', isNumber: false },
   { label: '日付', width: '60px', isNumber: false },
   { label: '借方', width: 'minmax(96px,125px)', isNumber: false },
   { label: '貸方', width: 'minmax(96px,125px)', isNumber: false },
@@ -188,7 +187,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onWindowKeydown))
         :aria-activedescendant="activeRowId"
         @keydown="onQueryKeydown"
       />
-      <button v-if="year !== null" type="button" class="b" disabled>年度：{{ year.year }}年<DropdownMark /></button>
       <PeriodSelect v-model="period" />
       <div class="chooser">
         <button ref="emptyListToggle" type="button" class="b" :aria-expanded="isEmptyListOpen" @click="isEmptyListOpen = !isEmptyListOpen">空の欄を探す<DropdownMark /></button>
@@ -218,7 +216,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onWindowKeydown))
       <span class="m hint">勘定科目・補助科目・摘要・金額・日付・番号のどれでも探せます。</span>
     </div>
 
-    <template v-if="result !== null && year !== null">
+    <template v-if="result !== null">
       <p v-if="result.rows.length === 0" class="no-result">条件に合う仕訳はありません</p>
       <BookTable v-else :columns="COLUMNS">
         <div :id="listId" role="listbox" aria-label="条件に合う仕訳">
@@ -232,7 +230,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onWindowKeydown))
             :aria-selected="index === selectedIndex"
             @click="isTextSelectionClick($event) || openRow(row)"
           >
-            <div>{{ year.year }}年</div>
             <div>
               <template v-if="row.date !== null">{{ formatMonthSlashDay(row.date) }}</template>
               <span v-else class="m">（空）</span>
@@ -257,7 +254,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onWindowKeydown))
           </div>
         </div>
         <div class="r book-row totals">
-          <div></div>
           <div></div>
           <div class="m">{{ result.count }}件</div>
           <div></div>
