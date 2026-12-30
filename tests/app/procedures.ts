@@ -22,8 +22,6 @@ export const NEXT = '次の書類を作る'
 export const PAST_HEADING = '過去の書類'
 export const BACK_TO_LATEST = '最新の書類に戻る'
 export const SAVED_MARK = '保存済み'
-export const LATE_NOTICE =
-  '年分の青色申告特別控除が、最高額（75万円）にならないかもしれません。最高額の控除には、この書類などを1月1日からそろえておく必要があります。過ぎてから作った場合に受けられるかは、税務署に確かめてください。'
 export const DOCUMENT_TITLE = '国税関係帳簿に係る電子計算機処理に関する事務手続を明らかにした書類'
 
 // 保存先の office.json を読み、core/io の検査に通す。

@@ -12,7 +12,6 @@ import {
   formatProcedureDate,
   hasProcedureChanges,
   isMissingProcedureNoticeNeeded,
-  isProcedureLate,
   proceduresForNextYear,
 } from '@core/ledger'
 import type { ProcedureInput } from '@core/ledger'
@@ -158,19 +157,6 @@ describe('保存する書類の並び', () => {
     const other = '領収書は月ごとに分ける。\n請求書は年ごとに分ける。'
 
     expect(applyProcedureChange([], procedure('2027-01-01', { other }), 'fix')[0].other).toBe(other)
-  })
-})
-
-describe('1月1日を過ぎても、まだ保存していないときの案内', () => {
-  it.each<[string, number, Procedure[], string, boolean]>([
-    ['2027年の年度で書類が無く、今日が1月1日', 2027, [], '2027-01-01', false],
-    ['2027年の年度で書類が無く、今日が1月2日', 2027, [], '2027-01-02', true],
-    ['2027年の年度で書類があり、今日が5月10日', 2027, [procedure('2027-01-01')], '2027-05-10', false],
-    ['2026年の年度で書類が無く、今日が2026年12月18日', 2026, [], '2026-12-18', false],
-    ['2026年の年度で書類が無く、今日が2027年5月10日', 2026, [], '2027-05-10', false],
-    ['2028年の年度で書類が無く、今日が1月2日', 2028, [], '2028-01-02', true],
-  ])('%s', (_label, year, procedures, today, expected) => {
-    expect(isProcedureLate(year, procedures, today)).toBe(expected)
   })
 })
 

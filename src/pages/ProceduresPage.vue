@@ -22,7 +22,6 @@ import {
   formatProcedureDate,
   hasProcedureChanges,
   isBeforeProcedureStart,
-  isProcedureLate,
 } from '@core/ledger'
 import type { ProcedureSaveMode } from '@core/ledger'
 import type { Procedure } from '@core/model'
@@ -135,13 +134,6 @@ const input = computed(() => procedureOf(form.value))
 // もとの値から変えた打ちかけがあるか
 const hasChanges = computed(() => draft.value !== null && hasProcedureChanges(input.value, base.value))
 
-// 今日の日付。画面を開いたまま日付が変わることがあるので、操作のたび（内容を変えた・帳簿を開き直した）に読み直す
-const today = ref(session.today())
-
-function refreshToday(): void {
-  today.value = session.today()
-}
-
 // 適用する日の問題（空・年が4桁でない・前の書類より後でない）。無ければ null
 const dateProblem = computed(() => findProcedureDateProblem(procedures.value, form.value.from, saveMode.value))
 // 「保存」を押せるか（要件定義.md 3章）。間違い・足りない欄があっても押せ、押したときに理由を出す。
@@ -153,7 +145,6 @@ const canPressSave = computed(() => {
 })
 // 書類を使い始める前の年度（2026年以前）では、いつから使うかと、繰越で引き継がれることを足す
 const isBeforeStart = computed(() => isBeforeProcedureStart(year.value.year))
-const isLate = computed(() => isProcedureLate(year.value.year, procedures.value, today.value))
 
 type FormField = 'from' | 'operator' | 'deadline' | 'location'
 
@@ -228,7 +219,6 @@ function openPrint(): void {
 
 function update(field: keyof ProcedureForm, event: Event): void {
   const target = event.target as HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
-  refreshToday()
   draft.value = { ...form.value, [field]: target.value }
 }
 
@@ -300,7 +290,6 @@ watch(
   () => {
     discardDraft()
     selectedIndex.value = null
-    refreshToday()
   },
   { flush: 'sync' },
 )
@@ -322,19 +311,9 @@ onBeforeUnmount(() => {
         <button type="button" class="b primary" :disabled="printFrom === null" @click="openPrint">印刷</button>
       </div>
     </div>
-    <div v-if="isLate" role="status" class="yellow-notice late">
-      <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" class="late-mark" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
-        <circle cx="8" cy="8" r="6.25" />
-        <path d="M8 7.25v3.75M8 5v.01" />
-      </svg>
-      <div>
-        <div class="short">{{ year.year }}年分の青色申告特別控除が、最高額（75万円）にならないかもしれません。</div>
-        <div>最高額の控除には、この書類などを1月1日からそろえておく必要があります。</div>
-        <div>過ぎてから作った場合に受けられるかは、税務署に確かめてください。</div>
-      </div>
-    </div>
     <div class="lead">
       <div>青色申告特別控除の最高額（75万円）に必要な優良な電子帳簿のための書類です。</div>
+      <div>その期の1月1日から備え付けておく必要があります。</div>
       <div v-if="isBeforeStart">2027年の帳簿から使います。ここで作った書類は繰越すれば引き継がれます。</div>
       <ProcedureGuide lead="控除の種類と条件は、" />
     </div>
@@ -498,22 +477,8 @@ onBeforeUnmount(() => {
   justify-content: flex-end;
   gap: 8px;
 }
-/* 1月1日を過ぎたときの案内。色と枠は base.css の .yellow-notice */
-.late {
-  display: flex;
-  gap: 6px;
-  margin-bottom: 12px;
-}
-.late-mark {
-  flex: none;
-  margin-top: 2px;
-}
 .lead {
   margin-bottom: 12px;
-}
-/* 案内の1行目（短い文）。説明は、その下に普通の太さで出す */
-.short {
-  font-weight: 700;
 }
 .layout {
   display: flex;

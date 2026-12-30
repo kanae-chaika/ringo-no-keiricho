@@ -484,7 +484,7 @@ main:has(.draft-review):has(.sticky-table) {
   color: var(--gray-surface);
 }
 
-/* 気を付けてほしいことの黄色い案内（事務手続の書類の、1月1日を過ぎたとき）。色は「未確定」の札（YearStatusBadge）と同じ */
+/* 気を付けてほしいことの黄色い案内。色は「未確定」の札（YearStatusBadge）と同じ */
 .yellow-notice {
   background: var(--yellow-pale);
   color: var(--yellow-text);

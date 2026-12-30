@@ -83,12 +83,6 @@ export function applyProcedureChange(procedures: readonly Procedure[], procedure
   return [...kept, { from, operator, deadline, location, other }]
 }
 
-// 1月1日を過ぎても、まだ保存していないか（書類の画面に案内を出す）。
-// 2026年以前の年度では出さない。書類を使う2027年の帳簿に書類があるかを、開いている帳簿だけでは確かめられないため
-export function isProcedureLate(year: number, procedures: readonly Procedure[], today: string): boolean {
-  return !isBeforeProcedureStart(year) && procedures.length === 0 && today > firstProcedureFrom(year)
-}
-
 // 翌年の帳簿へ写す書類（保存形式.md 3.6）。翌年の1月1日に使っているもの（from がその日以前の、最後のもの）と、それより後のもの。
 // procedures は from の古い順（applyProcedureChange が、前より後の日付だけを最後に足す）。
 export function proceduresForNextYear(procedures: readonly Procedure[], nextYear: number): Procedure[] {

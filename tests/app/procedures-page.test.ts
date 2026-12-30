@@ -12,7 +12,6 @@ import {
   DOCUMENT_TITLE,
   FIX,
   FROM_LABEL,
-  LATE_NOTICE,
   LOCATION_LABEL,
   NEXT,
   OPERATOR_LABEL,
@@ -167,7 +166,7 @@ describe('見出しの行', () => {
     const { wrapper } = await mountPage([{ name: OFFICE_A }])
 
     const text = textOf(wrapper.get('main'))
-    expect(text).toContain(compact('青色申告特別控除の最高額（75万円）に必要な優良な電子帳簿のための書類です。'))
+    expect(text).toContain(compact('青色申告特別控除の最高額（75万円）に必要な優良な電子帳簿のための書類です。その期の1月1日から備え付けておく必要があります。'))
     expect(text).toContain(compact('控除の種類と条件は、使い方の青色申告特別控除を受けるためにはにあります。'))
     expect(wrapper.get('main').findAll('table')).toHaveLength(0)
   })
@@ -1153,37 +1152,10 @@ describe('確定済みの年度', () => {
   })
 })
 
-describe('1月1日を過ぎても、まだ保存していないときの案内', () => {
-  it('2027年の年度を5月に開き、書類が無ければ、見出しの下に案内を出し、保存すると消える', async () => {
-    const { wrapper, store } = await mountPage([{ name: OFFICE_A }])
+describe('2026年以前の年度の説明', () => {
+  it('2026年の年度では、いつから使うかと繰越で引き継がれることを出す', async () => {
+    const { wrapper } = await mountPage([{ name: OFFICE_A, year: 2026 }])
 
-    expect(textOf(wrapper.get('main'))).toContain(compact(`2027${LATE_NOTICE}`))
-    expect(wrapper.find('[role="alertdialog"]').exists()).toBe(false)
-
-    await fieldByLabel(wrapper, OPERATOR_LABEL).setValue('架空 太郎')
-    await fieldByLabel(wrapper, LOCATION_LABEL).setValue('事務所のパソコン')
-    await click(saveButton(wrapper))
-    await settle(store)
-
-    expect(textOf(wrapper.get('main'))).not.toContain(compact(LATE_NOTICE))
-  })
-
-  it('書類があれば出さない', async () => {
-    const { wrapper } = await mountPage([{ name: OFFICE_A, procedures: [SAVED] }])
-
-    expect(textOf(wrapper.get('main'))).not.toContain(compact(LATE_NOTICE))
-  })
-
-  it('2027年の年度を1月1日に開いたときは出さない', async () => {
-    const { wrapper } = await mountPage([{ name: OFFICE_A }], () => new Date('2027-01-01T09:30:00+09:00'))
-
-    expect(textOf(wrapper.get('main'))).not.toContain(compact(LATE_NOTICE))
-  })
-
-  it('2026年の年度では、2027年に開いても案内を出さず、いつから使うかと繰越で引き継がれることを出す', async () => {
-    const { wrapper } = await mountPage([{ name: OFFICE_A, year: 2026 }], () => new Date('2027-05-10T09:30:00+09:00'))
-
-    expect(textOf(wrapper.get('main'))).not.toContain(compact(LATE_NOTICE))
     expect(textOf(wrapper.get('main'))).toContain(compact('2027年の帳簿から使います。ここで作った書類は繰越すれば引き継がれます。'))
   })
 
@@ -1191,12 +1163,6 @@ describe('1月1日を過ぎても、まだ保存していないときの案内',
     const { wrapper } = await mountPage([{ name: OFFICE_A }])
 
     expect(textOf(wrapper.get('main'))).not.toContain(compact('繰越すれば引き継がれます'))
-  })
-
-  it('2026年の年度を2026年中に開いたときは出さない', async () => {
-    const { wrapper } = await mountPage([{ name: OFFICE_A, year: 2026 }], () => new Date('2026-12-18T09:30:00+09:00'))
-
-    expect(textOf(wrapper.get('main'))).not.toContain(compact(LATE_NOTICE))
   })
 })
 
