@@ -25,19 +25,19 @@ const GUIDE = 'ここに登録した勘定科目・補助科目は、入力の�
 const EMPTY = '按分一括の登録はまだありません'
 const VOUCHERS_HEADING = '期末に入れる按分の仕訳'
 const BADGE = '未確定 今の時点の金額'
-const BEFORE_CLOSE = 'まだ帳簿に入っていません。年度を確定すると入ります。'
+const BEFORE_CLOSE = 'まだ帳簿に入っていません。帳簿を確定すると入ります。'
 const CLOSED = '帳簿に入っています'
 const REOPENED = '帳簿には、前に確定したときの金額が入っています。確定し直すと、今の金額が反映されます。'
 const STATEMENT_BEFORE_CLOSE = '按分一括の仕訳は、まだ帳簿に入っていません'
 const STATEMENT_REOPENED = '帳簿には、前に確定したときの金額が入っています'
-const NOTICE_AMOUNT = '按分の金額がまだ確定していません。印刷・出力の前に、年度を確定してください。'
-const NOTICE_NOT_ENTERED = '按分の仕訳がまだ帳簿に入っていません。印刷・出力の前に、年度を確定してください。'
+const NOTICE_AMOUNT = '按分の金額がまだ確定していません。印刷・出力の前に、帳簿を確定してください。'
+const NOTICE_NOT_ENTERED = '按分の仕訳がまだ帳簿に入っていません。印刷・出力の前に、帳簿を確定してください。'
 const GO_CLOSE = '確定へ進む'
 const STOP = 'やめる'
 const CONTINUE = 'このまま出力'
 const PRINT_BUTTON = '印刷・PDF'
 const CSV_BUTTON = '書き出し（CSV）'
-const YEARS_HEADING = '年度（繰越・確定）'
+const YEARS_HEADING = '繰越・確定'
 
 // 5つの帳票の、メニューの名前
 const STATEMENT_PAGES = ['合計残高試算表', '年間推移試算表', '補助残高一覧表'] as const
@@ -46,7 +46,7 @@ const BOOK_PAGES = ['仕訳日記帳', '総勘定元帳・補助元帳'] as cons
 type SetupOptions = {
   // 用意の store で、画面を出す前に行う操作（割合の登録など）
   prepare?: (work: LedgerStore, rent: string) => void | Promise<void>
-  // 用意の store が保存したあと、画面の store で開く前に、年度のファイルの中身を変える
+  // 用意の store が保存したあと、画面の store で開く前に、その年の帳簿のファイルの中身を変える
   rewriteYear?: (year: YearFile) => YearFile
 }
 

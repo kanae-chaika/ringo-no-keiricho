@@ -100,7 +100,7 @@ describe('増減の向きと、借方合計・貸方合計', () => {
     expect(balanceOf(year, ALL, ACCOUNT.unpaid).balance).toEqual(balance(30000, 1320, 2120, 30800))
   })
 
-  it('科目の貸借は、年度のファイルの科目の side を使う', () => {
+  it('科目の貸借は、その年の帳簿のファイルの科目の side を使う', () => {
     const year = createLedgerYear()
     year.accounts = year.accounts.map((account) =>
       account.id === ACCOUNT.sales ? { ...account, side: 'debit' } : account,
@@ -212,7 +212,7 @@ describe('整数と引数', () => {
     }
   })
 
-  it('引数の年度のファイルを書き換えない', () => {
+  it('引数のその年の帳簿のファイルを書き換えない', () => {
     const year = createLedgerYear()
     calculateBalances(year, ALL)
     calculateBalances(year, CLOSING)

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { takenPlaceOf } from '@core/ledger'
 import type { ViewPlace } from '@core/ledger'
 
-// 同じ期を出せるのは、いつもの画面のほかに1か所だけ（要件定義.md 3章「並べて表示と別ウインドウ」）。
+// 同じ年度を出せるのは、いつもの画面のほかに1か所だけ（要件定義.md 3章「並べて表示と別ウインドウ」）。
 // 全部のウインドウで出しているもの（places）から、その帳簿をもう出している場所を決める。帳簿は、年度のフォルダとファイルの名前で見分ける
 // （修正版と元の帳簿は、同じフォルダの別のファイルなので、別の帳簿として数える）。
 

@@ -92,7 +92,7 @@ function validateEntry(entry: FieldReader, expectedSeq: number, lastVoucherNo: n
   const action = entry.oneOf('action', ACTIONS_BY_TARGET[target])
   if (target === 'year') {
     // 年度の確定と解除では、id・no・before・after は null
-    for (const key of ['id', 'no', 'before', 'after']) entry.nullValue(key, '年度の確定と解除の履歴では null です')
+    for (const key of ['id', 'no', 'before', 'after']) entry.nullValue(key, '帳簿の確定と解除の履歴では null です')
     return
   }
   entry.string('id')

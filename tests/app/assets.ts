@@ -8,7 +8,7 @@ import { ALLOCATION_YEAR, ALLOCATION_YEAR_FILE, setupAllocationBook } from './al
 import { readJson, stampOf } from './backups'
 import { accountByName, accountByRole, openYearOf } from './yearsPage'
 
-// 帳簿の年度（2026年）と、その年度のファイルの名前
+// 帳簿の年度（2026年）と、そのその年の帳簿のファイルの名前
 export const ASSET_YEAR = ALLOCATION_YEAR
 export const ASSET_YEAR_FILE = ALLOCATION_YEAR_FILE
 
@@ -80,7 +80,7 @@ export function historyAfter(year: YearFile, from: number) {
   return year.history.slice(from).map((item) => [item.target, item.action, item.cause, item.id])
 }
 
-// 「現在の時点を保存」で年度のファイルを写し、写したバックアップの名前を返す
+// 「現在の時点を保存」でその年の帳簿のファイルを写し、写したバックアップの名前を返す
 export async function saveYearPoint(book: Pick<AssetBook, 'store' | 'storage' | 'folder'>): Promise<string> {
   await book.store.flushSaves()
   expect(await book.store.saveCurrentPoint()).toEqual({ type: 'saved' })

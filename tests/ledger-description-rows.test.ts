@@ -5,7 +5,7 @@ import type { Description, YearFile } from '@core/model'
 import { EMPTY_ENTRY, accountByName, confirmedVoucher, createInputYear, draftVoucher, entry } from './fixtures/inputBook'
 
 // 摘要の画面の一覧の行（要件定義.md 5.8「摘要の画面の動き」、order の人の回答1〜5）。
-// 使った回数は、その年度の確定した伝票の行の数。よく使う勘定科目は相手科目を数え、多い順に2つまで。
+// 使った回数は、その帳簿の確定した伝票の行の数。よく使う勘定科目は相手科目を数え、多い順に2つまで。
 // 出納帳の伝票では現預金でない側を数え（両側が現預金なら両側）、出納帳以外の伝票では借方と貸方の両方を数える。
 
 const DESCRIPTIONS: Description[] = [

@@ -16,13 +16,13 @@ import type { YearsStorage } from './yearsPage'
 
 enableAutoUnmount(afterEach)
 
-// 別の期の帳簿（Issue 旧#61、要件定義.md 3章「別の期の帳簿」）。閲覧のみで、どの操作でも、その期のフォルダには何も書かない
+// 別の年の帳簿（Issue 旧#61、要件定義.md 3章「別の年の帳簿」）。閲覧のみで、どの操作でも、その期のフォルダには何も書かない
 // （開いている間の印・バックアップ・古い版から今の版に直した内容も書かない。保存形式.md 7章）。
-// 本物の store と画面で、並べて表示の右に別の期を出して確かめる。書かないことは、保存先への書き込み・削除の記録と、
+// 本物の store と画面で、並べて表示の右に別の年を出して確かめる。書かないことは、保存先への書き込み・削除の記録と、
 // フォルダの全部のファイル（locks/・backups/ の中も）の名前と中身を、前と後で比べて確かめる。
-// 別ウインドウで開いた別の期は book-windows.test.ts で確かめる。
+// 別ウインドウで開いた別の年は book-windows.test.ts で確かめる。
 
-const PREVIOUS_LABEL = `${PREVIOUS_YEAR}年（前期）`
+const PREVIOUS_LABEL = `${PREVIOUS_YEAR}年（前の年）`
 
 async function mountCurrent() {
   const { target, folders } = await prepareYears({ hasRevision: false, hasBeforePrevious: false })
@@ -43,7 +43,7 @@ function queryFieldIn(pane: DOMWrapper<Element>): HTMLInputElement {
 }
 
 describe('閲覧のみの印', () => {
-  it('右に出した別の期には「閲覧のみ」の印を出し、今期の左には出さない', async () => {
+  it('右に出した別の年には「閲覧のみ」の印を出し、開いている年度の左には出さない', async () => {
     const { wrapper } = await mountCurrent()
 
     await openSplit(wrapper, '出納帳', PREVIOUS_LABEL)
@@ -54,10 +54,10 @@ describe('閲覧のみの印', () => {
   })
 })
 
-describe('別の期を検索する', () => {
-  it('別の期の側の ⌘F で開いた検索には、その期の仕訳だけが出る', async () => {
+describe('別の年を検索する', () => {
+  it('別の年の側の ⌘F で開いた検索には、その期の仕訳だけが出る', async () => {
     const { wrapper, store } = await mountCurrent()
-    saveCashIncome(store, 3000, '架空の今期の売上')
+    saveCashIncome(store, 3000, '架空の開いている年度の売上')
     await settle(store)
     await openSplit(wrapper, '出納帳', PREVIOUS_LABEL)
     await usePane(rightPane(wrapper))
@@ -71,14 +71,14 @@ describe('別の期を検索する', () => {
 
     const found = textOf(paneMain(rightPane(wrapper)))
     for (const text of PREVIOUS_TEXTS) expect(found).toContain(text)
-    expect(found).not.toContain('架空の今期の売上')
+    expect(found).not.toContain('架空の開いている年度の売上')
   })
 })
 
-// 別の期を右に出し、閲覧のみの側でできる操作をひととおり試し、最後に帳簿を閉じる（はじめの画面へ戻る）
+// 別の年を右に出し、閲覧のみの側でできる操作をひととおり試し、最後に帳簿を閉じる（はじめの画面へ戻る）
 async function operateViewOnlyPane(wrapper: VueWrapper, store: LedgerStore, label: string, hub?: ReturnType<typeof windowHub>): Promise<void> {
   await openSplit(wrapper, '出納帳', label)
-  // 前提: 右に、別の期の伝票が出ている（両方の帳簿に「架空の売上」の伝票がある）
+  // 前提: 右に、別の年の伝票が出ている（両方の帳簿に「架空の売上」の伝票がある）
   expect(textOf(paneMain(rightPane(wrapper)))).toContain('架空の売上')
   const sale = paneMain(rightPane(wrapper)).findAll('[data-voucher-id]').find(row => textOf(row).includes('架空の売上'))
   if (!sale) throw new Error('売上の行がない')
@@ -114,8 +114,8 @@ async function expectUntouched(target: YearsStorage, folder: string, before: Rec
   expect(await folderSnapshot(target.inner, folder)).toEqual(before)
 }
 
-describe('別の期のフォルダに書かない', () => {
-  it('今の版の別の期を開いて操作し、閉じても、そのフォルダのファイルは増えも変わりもしない', async () => {
+describe('別の年のフォルダに書かない', () => {
+  it('今の版の別の年を開いて操作し、閉じても、そのフォルダのファイルは増えも変わりもしない', async () => {
     const { wrapper, store, target, folders } = await mountCurrent()
     const before = await folderSnapshot(target.inner, folders.previous)
     target.clearWrites()
@@ -126,7 +126,7 @@ describe('別の期のフォルダに書かない', () => {
     await expectUntouched(target, folders.previous, before)
   })
 
-  it('古い版（版1）の別の期を開いて操作し、閉じても、今の版に直した内容もバックアップも書かない', async () => {
+  it('古い版（版1）の別の年を開いて操作し、閉じても、今の版に直した内容もバックアップも書かない', async () => {
     const target = createYearsStorage()
     await setupWorkStore(target.inner)
     const previous = await target.inner.createYearFolder(`${V1_YEAR}_${V1_OFFICE_NAME}`)
@@ -137,12 +137,12 @@ describe('別の期のフォルダに書かない', () => {
     const hub = windowHub(target.storage)
     const { wrapper, store } = await mountBook(hub.storage, current, `${V1_YEAR + 1}-01-10T09:30:00+09:00`)
     await settle(store)
-    // 前提: 版1の前期は、今期から読める別の期として見つかる
+    // 前提: 版1の前年度は、開いている年度から読める別の年として見つかる
     expect((await store.listOtherYearRows()).map((row) => ({ year: row.year, isMissing: row.isMissing }))).toEqual([{ year: V1_YEAR, isMissing: false }])
     const before = await folderSnapshot(target.inner, previous)
     target.clearWrites()
 
-    await operateViewOnlyPane(wrapper, store, `${V1_YEAR}年（前期）`, hub)
+    await operateViewOnlyPane(wrapper, store, `${V1_YEAR}年（前の年）`, hub)
 
     await store.flushSaves()
     await expectUntouched(target, previous, before)

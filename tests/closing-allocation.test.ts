@@ -351,7 +351,7 @@ describe('確定を解除して、確定し直す', () => {
     expect(after[0].lines[0]).toMatchObject({ debit: { accountId: ACCOUNT.ownerDraw, amount: 630000 }, credit: { accountId: ACCOUNT.rent, amount: 630000 } })
   })
 
-  it('確定し直しで按分の伝票を訂正した履歴は方法が「自動」、年度の確定は「入力」で、1回の操作として同じ印でまとまる', () => {
+  it('確定し直しで按分の伝票を訂正した履歴は方法が「自動」、帳簿の確定は「入力」で、1回の操作として同じ印でまとまる', () => {
     const reopened = reopenedYear()
     const added: YearFile = { ...reopened, vouchers: [...reopened.vouchers, expense(14, ACCOUNT.rent, null, 60000)], lastVoucherNo: 14 }
 

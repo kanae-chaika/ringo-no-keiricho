@@ -107,7 +107,7 @@ describe('行の形', () => {
     expect(rows.map((row) => ({ no: row.no, voucherId: row.voucherId, kind: row.kind }))).toEqual(expected)
   })
 
-  it('科目・補助科目の名前は、年度のファイルの科目の一覧から ID で引き、伝票の名前は使わない', () => {
+  it('科目・補助科目の名前は、その年の帳簿のファイルの科目の一覧から ID で引き、伝票の名前は使わない', () => {
     const year = createLedgerYear()
     year.accounts = year.accounts.map((account) =>
       account.id === ACCOUNT.ordinaryDeposit
@@ -412,7 +412,7 @@ describe('整数と引数', () => {
     }
   })
 
-  it('引数の年度のファイルを書き換えない', () => {
+  it('引数のその年の帳簿のファイルを書き換えない', () => {
     const year = createLedgerYear()
     journalOf(year, ALL, null, 'date')
     journalOf(year, ALL, null, 'no')

@@ -5,7 +5,7 @@ import type { Description, YearFile } from '@core/model'
 import { EMPTY_ENTRY, accountByName, confirmedVoucher, createInputYear, draftVoucher, editAccount, entry, subAccount, subAccountByName } from './fixtures/inputBook'
 
 // 候補の並び（要件定義.md 4章「よく使うものを上に出す」、order「候補の並び」）と、摘要の候補（保存形式.md 3.2）。
-// 回数は、その年度の確定した伝票の行で数える。
+// 回数は、その帳簿の確定した伝票の行で数える。
 
 const DESCRIPTIONS: Description[] = [
   { id: 't_aaaaaaaaaaa1', text: '1月分', kana: '1GATSU' },

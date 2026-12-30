@@ -43,7 +43,7 @@ import type { YearsStorage } from './yearsPage'
 enableAutoUnmount(afterEach)
 
 // Issue 旧#53 のうち、確定した年度の修正版と、年度の一覧（要件定義.md 6章、保存形式.md 1章・4.1・4.7・6章）。order の AC5 と、人の回答【1】【5】。
-// 修正版は、同じ年度のフォルダの <年>-r<N>.json。元の年度のファイルが変わらないことは、ファイルの文字列と、保存先への書き込みの記録で確かめる。
+// 修正版は、同じ年度のフォルダの <年>-r<N>.json。元のその年の帳簿のファイルが変わらないことは、ファイルの文字列と、保存先への書き込みの記録で確かめる。
 
 const YEAR = 2025
 const FOLDER = folderOf(YEAR)
@@ -66,7 +66,7 @@ async function prepareClosed(): Promise<YearsStorage> {
   return target
 }
 
-// 年度の画面を出す。出す直前の、元の年度のファイルの文字列も返す
+// 年度の画面を出す。出す直前の、元のその年の帳簿のファイルの文字列も返す
 async function openClosed(target: YearsStorage) {
   const originalText = await target.storage.readText(FOLDER, ORIGINAL)
   const mounted = await mountYearsPage(target.storage, FOLDER)
@@ -90,7 +90,7 @@ async function openRevision(): Promise<Opened> {
   return opened
 }
 
-// 元の年度のファイルと、そのバックアップの置き場所への、書き込み・削除
+// 元のその年の帳簿のファイルと、そのバックアップの置き場所への、書き込み・削除
 function writesToOriginal(opened: Opened): string[] {
   return opened.writesIn(FOLDER).filter((write) => write.endsWith(`:${ORIGINAL}`) || write.includes(`:backups/${YEAR}/`))
 }
@@ -127,7 +127,7 @@ describe('確定した年度を複製して修正版を作る', () => {
     expect(opened.store.folder.value).toBe(FOLDER)
   })
 
-  it('元の年度のファイルは、確定したまま1バイトも変わらず、書き込みもしない', async () => {
+  it('元のその年の帳簿のファイルは、確定したまま1バイトも変わらず、書き込みもしない', async () => {
     const opened = await openRevision()
 
     await expectOriginalUntouched(opened)
@@ -146,7 +146,7 @@ describe('確定した年度を複製して修正版を作る', () => {
     expect(yearRows(opened.wrapper).map((row) => row.label)).toEqual([`${YEAR}年${MARK}`, `${YEAR}年`])
   })
 
-  it('番号は、年度のファイルとバックアップのフォルダで使った番号の最大に1を足す。2つめからは、印に番号を付ける', async () => {
+  it('番号は、その年の帳簿のファイルとバックアップのフォルダで使った番号の最大に1を足す。2つめからは、印に番号を付ける', async () => {
     const target = await prepareClosed()
     const original = await readYearIn(target.inner, FOLDER, ORIGINAL)
     await writeYearIn(target.inner, FOLDER, R1, { ...original, status: 'open', closedAt: null, revisionOf: ORIGINAL })
@@ -200,7 +200,7 @@ describe('確定した年度を複製して修正版を作る', () => {
     expect(await textsOf(opened.storage, FOLDER, [OFFICE_FILE, ORIGINAL, ...others])).toEqual(before)
   })
 
-  it('修正版からさらに修正版を作っても、revisionOf は元の年度のファイルの名前にする', async () => {
+  it('修正版からさらに修正版を作っても、revisionOf は元のその年の帳簿のファイルの名前にする', async () => {
     const opened = await openRevision()
     await clickAndSettle(opened.wrapper, opened.store, CLOSE)
     const r1Text = await opened.storage.readText(FOLDER, R1)
@@ -297,7 +297,7 @@ describe('修正版を作れないとき・作るのをやめるとき', () => {
 })
 
 describe('修正版を開いている間', () => {
-  it('入力・取り消し・やり直し・確定・確定の解除をしても、元の年度のファイルは1バイトも変わらず、保存先は修正版のファイル', async () => {
+  it('入力・取り消し・やり直し・確定・確定の解除をしても、元のその年の帳簿のファイルは1バイトも変わらず、保存先は修正版のファイル', async () => {
     const opened = await openRevision()
 
     saveCashIncome(opened.store, 700, '修正版で足した売上', '8/1')
@@ -398,9 +398,9 @@ describe('修正版を開いたまま、アプリを起動し直す', () => {
     expect(headerText(again.wrapper)).toContain(MARK)
   })
 
-  it('開いたファイルの名前が設定に無ければ、これまでどおり元の年度のファイルを開く', async () => {
+  it('開いたファイルの名前が設定に無ければ、これまでどおり元のその年の帳簿のファイルを開く', async () => {
     const opened = await openRevision()
-    // 見ていた画面だけを覚えている、これまでの形の設定（開いた年度のファイルの名前の項目が無い）にする
+    // 見ていた画面だけを覚えている、これまでの形の設定（開いたその年の帳簿のファイルの名前の項目が無い）にする
     const settings = JSON.parse((await opened.storage.readSettings()) ?? '')
     await opened.storage.writeSettings(JSON.stringify({ ...settings, books: { [FOLDER]: { page: 'cashbook' } } }))
 
@@ -488,7 +488,7 @@ describe('年度の一覧', () => {
     expect(target.writesIn(nextFolder)).toEqual([`removeFile:${lock}`])
   })
 
-  it('読めない年度のファイルがあっても画面は開け、その年度は行を出して、仕訳と所得金額を空にする。ファイルは変えない', async () => {
+  it('読めないその年の帳簿のファイルがあっても画面は開け、その年度は行を出して、仕訳と所得金額を空にする。ファイルは変えない', async () => {
     const { target, nextFolder } = await openNextYear()
     const broken = '{ 壊れた中身'
     await target.inner.saveText(FOLDER, ORIGINAL, broken, DEVICE_ID)

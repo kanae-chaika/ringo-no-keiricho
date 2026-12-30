@@ -4,11 +4,11 @@
 // 画面の要素は、見本（docs/design/TabsSplit.html）の名前で探す。
 //   ヘッダーのボタン: 「並べて表示」「別ウインドウで開く」（aria-label。並べている間の「並べて表示をやめる」も受ける）
 //   選ぶメニュー: 開く一覧の枠（.popup-frame）で、見出し「右に並べるもの」「別ウインドウで開くもの」で始まるもの
-//     帳簿の2択: 「いま開いている帳簿」「別の期の帳簿」で始まるボタン（下の説明の文もボタンの中にある）
+//     帳簿の2択: 「いま開いている帳簿」「別の年の帳簿」で始まるボタン（下の説明の文もボタンの中にある）
 //     期: 「<年>年」で始まるボタン。灰色の理由は、ボタンを包む要素の中に出す
 //     画面: 画面の名前のボタン
 //   左右のパネル: .book-pane（左、右の順）。使っている側には is-active を付ける
-//     パネルの上の行: 「メニュー」「戻る」「進む」「左を閉じる」（左右とも今期のときの左だけ）「閉じる」（右）「別ウインドウで開く」（右）
+//     パネルの上の行: 「メニュー」「戻る」「進む」「左を閉じる」（左右とも開いている年度のときの左だけ）「閉じる」（右）「別ウインドウで開く」（右）
 //     パネルのメニューの項目: 画面の名前の button・a・menuitem
 //     開いた画面のタブ: [role="tablist"][aria-label="開いている画面"]
 // 使っている側は、パネルを押した（pointerdown・mousedown・focusin）ときに替わる。
@@ -28,13 +28,13 @@ export const PREVIOUS_YEAR = 2025
 export const BEFORE_PREVIOUS_YEAR = 2024
 export const REVISION_FILE = `${PREVIOUS_YEAR}-r1.json`
 
-// 前期の帳簿に入っている伝票の摘要（createFilledBook の内容）
+// 前年度の帳簿に入っている伝票の摘要（createFilledBook の内容）
 export const PREVIOUS_TEXTS = ['架空の売上', '架空の生活費'] as const
 
 export const SPLIT_HEADING = '右に並べるもの'
 export const WINDOW_HEADING = '別ウインドウで開くもの'
 export const CURRENT_BOOK = 'いま開いている帳簿'
-export const OTHER_BOOK = '別の期の帳簿'
+export const OTHER_BOOK = '別の年の帳簿'
 export const VIEW_ONLY_MARK = '閲覧のみ'
 
 function entry(year: number, folder: string) {
@@ -53,10 +53,10 @@ async function seedYears(target: YearsStorage, folder: string, years: ReturnType
 
 export type YearFolders = { current: string; previous: string; beforePrevious: string | null }
 
-// 今期（2026年）と、別の期の帳簿を用意する。
-//   前期（2025年）: createFilledBook の内容。確定済み。hasRevision なら、同じフォルダに修正版（2025-r1.json、未確定）も置く
-//   前々期（2024年）: hasBeforePrevious のときだけ。伝票なし
-// 今期の年度の一覧には、別の期を全部入れる。用意のための store は、最後に今期を開いた状態にする（前期のフォルダに印を残さない）
+// 開いている年度（2026年）と、別の年の帳簿を用意する。
+//   前年度（2025年）: createFilledBook の内容。確定済み。hasRevision なら、同じフォルダに修正版（2025-r1.json、未確定）も置く
+//   前々年度（2024年）: hasBeforePrevious のときだけ。伝票なし
+// 開いている年度の年度の一覧には、別の年を全部入れる。用意のための store は、最後に開いている年度を開いた状態にする（前年度のフォルダに印を残さない）
 export async function prepareYears(options: { hasRevision: boolean; hasBeforePrevious: boolean }): Promise<{ target: YearsStorage; folders: YearFolders }> {
   const target = createYearsStorage()
   const work = await setupWorkStore(target.inner)
@@ -155,7 +155,7 @@ export function screenChoice(menu: DOMWrapper<Element>, name: string): DOMWrappe
   return clickableByName(menu, name)
 }
 
-// ヘッダーの「並べて表示」から、右に画面を出す。period を渡すと別の期（その期のボタンの名前）、渡さなければいま開いている帳簿
+// ヘッダーの「並べて表示」から、右に画面を出す。period を渡すと別の年（その期のボタンの名前）、渡さなければいま開いている帳簿
 export async function openSplit(wrapper: VueWrapper, screen: string, period: string | null = null): Promise<void> {
   await click(splitButton(wrapper))
   const menu = viewMenu(wrapper, SPLIT_HEADING)

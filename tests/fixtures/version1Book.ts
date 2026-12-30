@@ -10,7 +10,7 @@ export const V1_DEVICE_ID = 'd_bbbbbbbbbbbb'
 export const V1_OFFICE_ID = 'o_aaaaaaaaaaa1'
 export const V1_OFFICE_NAME = '架空の版1の事業所'
 
-// 事業所のファイルと年度のファイルを、最後に保存した日時。バックアップのファイルの名前になる（保存形式.md 6章）。
+// 事業所のファイルとその年の帳簿のファイルを、最後に保存した日時。バックアップのファイルの名前になる（保存形式.md 6章）。
 export const V1_OFFICE_SAVED_AT = '2026-03-30T12:00:00+09:00'
 export const V1_YEAR_SAVED_AT = '2026-03-31T18:00:00+09:00'
 export const V1_OFFICE_BACKUP_PATH = 'backups/office/2026-03-30T120000-auto.json'

@@ -35,7 +35,7 @@ import {
 
 enableAutoUnmount(afterEach)
 
-// Issue 旧#54 年度（繰越・確定）の画面のバックアップの欄と、command + S（要件定義.md 6章、保存形式.md 6章、docs/design/Nendo.dc.html、order の「人の回答」）。
+// Issue 旧#54 繰越・確定の画面のバックアップの欄と、command + S（要件定義.md 6章、保存形式.md 6章、docs/design/Nendo.dc.html、order の「人の回答」）。
 // 画面のボタンとキーを押し、開いている帳簿と、保存先のファイルの中身で確かめる。帳簿は架空のもの。
 
 const YEAR = 2025
@@ -47,9 +47,9 @@ const DELETE = '削除'
 const RESTORE = 'この時点に戻す'
 const SETTINGS_OPTION = '勘定科目などの設定'
 const COLUMNS = ['保存した日時', '種類', 'メモ', '仕訳の合計', '']
-const YEAR_BACKUP_ABOUT = `${YEAR}年の帳簿を、保存した時点に戻せます。ほかの年度は変わりません。`
+const YEAR_BACKUP_ABOUT = `${YEAR}年の帳簿を、保存した時点に戻せます。ほかの年は変わりません。`
 const SETTINGS_BACKUP_ABOUT = '勘定科目などの設定を、保存した時点に戻せます。伝票は変わりません。'
-const CLOSED_BACKUP_GUIDANCE = '確定済みの年度は、確定を解除してから戻せます。'
+const CLOSED_BACKUP_GUIDANCE = '確定済みの帳簿は、確定を解除してから戻せます。'
 const MEMO_GUIDANCE = 'メモは「現在の時点を保存」で保存した行に書けます。'
 
 let scrollIntoView: MockInstance<Element['scrollIntoView']>
@@ -184,7 +184,7 @@ async function pressCommandS(store: LedgerStore): Promise<KeyboardEvent> {
 }
 
 function backupSelect(wrapper: VueWrapper) {
-  return mainOf(wrapper).get<HTMLSelectElement>('select[aria-label="バックアップを見る年度"]')
+  return mainOf(wrapper).get<HTMLSelectElement>('select[aria-label="バックアップを見る年"]')
 }
 
 function backupAboutText(wrapper: VueWrapper): string {
@@ -242,7 +242,7 @@ async function backupsWithReason(target: Target, folder: string, dir: string, re
   return found
 }
 
-// 「現在の時点を保存」で取った、年度のファイルのバックアップの savedAt（1つだけのとき）
+// 「現在の時点を保存」で取った、その年の帳簿のファイルのバックアップの savedAt（1つだけのとき）
 async function onlyManualSavedAt(target: Target, folder: string, dir: string): Promise<string> {
   const names = (await fileNamesIn(target.storage, folder, dir)).filter((name) => name.endsWith('-manual.json'))
   if (names.length !== 1) throw new Error(`自分で保存したバックアップが${names.length}個ある（1個のはず）`)
@@ -408,7 +408,7 @@ describe('バックアップの欄', () => {
 })
 
 describe('現在の時点を保存', () => {
-  it('ボタンを押すと、年度のファイルと office.json のいまの内容が「自分で保存」で残り、一覧に行が増え、ヘッダーに知らせが出る', async () => {
+  it('ボタンを押すと、その年の帳簿のファイルと office.json のいまの内容が「自分で保存」で残り、一覧に行が増え、ヘッダーに知らせが出る', async () => {
     const target = await setup()
     const { wrapper, store, storage, folder } = target
     const texts = await textsOf(storage, folder, [YEAR_FILE, OFFICE_FILE])
@@ -1211,7 +1211,7 @@ describe('この時点に戻す（勘定科目などの設定）', () => {
     expect(hasClickable(mainOf(wrapper), '翌年（2027年）を作成')).toBe(false)
   })
 
-  it('office.json だけがその時点に戻り、年度のファイルは変わらない', async () => {
+  it('office.json だけがその時点に戻り、その年の帳簿のファイルは変わらない', async () => {
     const context = await setup()
     const { wrapper, store, storage, folder } = context
     await saveNow(wrapper, store)
@@ -1326,7 +1326,7 @@ describe('戻せないとき', () => {
     expect(backupAboutText(wrapper)).toBe(`${SETTINGS_BACKUP_ABOUT}${CLOSED_BACKUP_GUIDANCE}${MEMO_GUIDANCE}`)
   })
 
-  it('戻す直前のバックアップを書けないときは、理由を出し、帳簿も、年度のファイルも、office.json も変えない', async () => {
+  it('戻す直前のバックアップを書けないときは、理由を出し、帳簿も、その年の帳簿のファイルも、office.json も変えない', async () => {
     const context = await setup()
     const { wrapper, store, storage, folder } = context
     await saveNow(wrapper, store)
@@ -1347,7 +1347,7 @@ describe('戻せないとき', () => {
     expect(await textsOf(storage, folder, [YEAR_FILE, OFFICE_FILE])).toEqual(texts)
   })
 
-  it('差し替えた内容を保存できないときも、理由を出し、開いている帳簿も、年度のファイルと office.json も元のままで、帳簿は開ける。ヘッダーに「保存できませんでした」が出る', async () => {
+  it('差し替えた内容を保存できないときも、理由を出し、開いている帳簿も、その年の帳簿のファイルと office.json も元のままで、帳簿は開ける。ヘッダーに「保存できませんでした」が出る', async () => {
     const context = await setup()
     const { wrapper, store, storage, inner, folder } = context
     await saveNow(wrapper, store)

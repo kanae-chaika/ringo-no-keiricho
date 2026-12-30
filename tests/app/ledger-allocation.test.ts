@@ -33,7 +33,7 @@ function statementYearOf(store: Store): YearFile {
   return year
 }
 
-// 「現在の時点を保存」で年度のファイルを写し、写したバックアップの名前を返す
+// 「現在の時点を保存」でその年の帳簿のファイルを写し、写したバックアップの名前を返す
 async function saveYearPoint(context: Awaited<ReturnType<typeof setupAllocationBook>>): Promise<string> {
   await context.store.flushSaves()
   expect(await context.store.saveCurrentPoint()).toEqual({ type: 'saved' })
@@ -41,7 +41,7 @@ async function saveYearPoint(context: Awaited<ReturnType<typeof setupAllocationB
 }
 
 describe('確定・解除・確定し直し', () => {
-  it('確定すると、割合1行につき1つ、次の番号の按分の伝票が帳簿に入り、そのときの割合が年度のファイルに残る', async () => {
+  it('確定すると、割合1行につき1つ、次の番号の按分の伝票が帳簿に入り、そのときの割合がその年の帳簿のファイルに残る', async () => {
     const context = await setupAllocationBook()
     const { store, rent, ownerDraw } = context
     payExpense(store, rent, 840000, '架空の家賃')
@@ -86,7 +86,7 @@ describe('確定・解除・確定し直し', () => {
       { id: first.id, no: first.no, origin: { allocationId: row.id }, lineCount: 1, debit: [ownerDraw, null, 630000], credit: [rent, null, 630000] },
     ])
     expect(year.lastVoucherNo).toBe(lastVoucherNo)
-    // 履歴: 按分の伝票の訂正は「自動」、年度の確定は「入力」。1回の操作として同じ印でまとまる
+    // 履歴: 按分の伝票の訂正は「自動」、帳簿の確定は「入力」。1回の操作として同じ印でまとまる
     const written = year.history.slice(historyLength)
     expect(written.map((item) => [item.target, item.action, item.cause, item.id])).toEqual([
       ['voucher', 'edit', 'auto', first.id],
@@ -159,7 +159,7 @@ describe('確定・解除・確定し直し', () => {
     expect(openYearOf(store).status).toBe('open')
     expect(allocationVouchersOf(openYearOf(store))).toEqual([])
   })
-  it('按分の私用が伝票の行の金額の上限を超える年は確定できず、年度のファイルも変わらない（保存形式.md 2章）', async () => {
+  it('按分の私用が伝票の行の金額の上限を超える年は確定できず、その年の帳簿のファイルも変わらない（保存形式.md 2章）', async () => {
     const context = await setupAllocationBook()
     const { store, rent } = context
     payExpense(store, rent, MAX_AMOUNT, '架空の家賃')
@@ -200,7 +200,7 @@ describe('「この時点に戻す」・翌年の作成・修正版のあと', (
     expect(after[0].no).not.toBe(first.no)
   })
 
-  it('割合を登録する前の時点に年度のファイルを戻しても、年度のファイルの割合は office.json に合い、確定で伝票が1つ入る', async () => {
+  it('割合を登録する前の時点にその年の帳簿のファイルを戻しても、その年の帳簿のファイルの割合は office.json に合い、確定で伝票が1つ入る', async () => {
     const context = await setupAllocationBook()
     const { store, rent } = context
     payExpense(store, rent, 840000, '架空の家賃')
@@ -336,13 +336,13 @@ describe('「この時点に戻す」・翌年の作成・修正版のあと', (
     expect(allocationSummary(openYearOf(store))).toEqual([
       { id: first.id, no: first.no, origin: { allocationId: row.id }, lineCount: 1, debit: [ownerDraw, null, 630000], credit: [rent, null, 630000] },
     ])
-    // 元の年度のファイルは変わらない
+    // 元のその年の帳簿のファイルは変わらない
     expect(allocationSummary(await readYearIn(context.storage, context.folder, ALLOCATION_YEAR_FILE))).toEqual([first])
   })
 })
 
 describe('割合の登録の決まり', () => {
-  it('登録すると、office.json と年度のファイルの両方に入り、取り消し1回で両方から消える', async () => {
+  it('登録すると、office.json とその年の帳簿のファイルの両方に入り、取り消し1回で両方から消える', async () => {
     const context = await setupAllocationBook()
     const { store, rent } = context
 
@@ -437,7 +437,7 @@ describe('割合の登録の決まり', () => {
     expect(openYearOf(store).allocations).toEqual([rentRow, suppliesRow])
   })
 
-  it('行を消すと、office.json と年度のファイルの両方から消える', async () => {
+  it('行を消すと、office.json とその年の帳簿のファイルの両方から消える', async () => {
     const { store, rent, supplies } = await setupAllocationBook()
     const rentRow = registerAllocation(store, rent, null, 30)
     const suppliesRow = registerAllocation(store, supplies, null, 80)
@@ -448,7 +448,7 @@ describe('割合の登録の決まり', () => {
     expect(openYearOf(store).allocations).toEqual([suppliesRow])
   })
 
-  it('未確定の帳簿を開き直すと、年度のファイルの割合が office.json に合う', async () => {
+  it('未確定の帳簿を開き直すと、その年の帳簿のファイルの割合が office.json に合う', async () => {
     const context = await setupAllocationBook()
     const { store, rent } = context
     const row = registerAllocation(store, rent, null, 30)
@@ -591,7 +591,7 @@ describe('帳票に使う金額と、按分の状態', () => {
 })
 
 describe('確定している間に、修正版で割合を変えたとき', () => {
-  it('元の年度の確定を解除すると、割合を office.json に合わせ、確定し直しても、行を足しても、新しい割合を使う', async () => {
+  it('元の帳簿の確定を解除すると、割合を office.json に合わせ、確定し直しても、行を足しても、新しい割合を使う', async () => {
     const { store, folder, rent, communication } = await setupAllocationBook()
     payExpense(store, rent, 600000, '架空の家賃')
     payExpense(store, communication, 1000, '架空の通信費')

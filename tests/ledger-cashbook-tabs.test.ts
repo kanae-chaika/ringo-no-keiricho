@@ -420,7 +420,7 @@ describe('出す出納帳のタブ', () => {
     expect(names(listCashbookTabs(reordered, [BANK_B]))).toEqual(['普通預金 / B銀行', '普通預金 / A銀行', '現金'])
   })
 
-  it('年度のファイルを変えない', () => {
+  it('その年の帳簿のファイルを変えない', () => {
     const year = withVouchers(createUnusedYear(), salesVoucher('v_tab000000027', 1, ACCOUNT.cash, null))
     const before = structuredClone(year)
     const added = [BANK_B]

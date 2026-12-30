@@ -13,7 +13,7 @@ function writtenYear(file: YearFile): YearFile {
 
 describe.each([
   ['事業所のファイル', () => serializeOfficeFile(createSampleOffice())],
-  ['年度のファイル', () => expectOk(serializeYearFile(createSampleYear()))],
+  ['その年の帳簿のファイル', () => expectOk(serializeYearFile(createSampleYear()))],
 ])('書き出しの形（%s）', (_, write) => {
   it('字下げは半角スペース2つで、JSON.stringify の2つ字下げと同じ', () => {
     const text = write()

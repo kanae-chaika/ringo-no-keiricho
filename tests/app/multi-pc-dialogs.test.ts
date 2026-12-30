@@ -160,7 +160,7 @@ async function pressEscape(dialog: HTMLElement): Promise<void> {
   await flushPromises()
 }
 
-// 帳簿の画面で、ほかのパソコンが先に年度のファイルを保存したあとに、この画面で変更して食い違わせる
+// 帳簿の画面で、ほかのパソコンが先にその年の帳簿のファイルを保存したあとに、この画面で変更して食い違わせる
 async function mountConflict() {
   const storage = await storageWithLedgers([{ name: OFFICE, filing: 'blue', year: TEST_YEAR }])
   const mounted = await mountApp(storage, () => NOW)

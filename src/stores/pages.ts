@@ -62,7 +62,7 @@ export const PAGE_GROUPS: PageGroup[] = [
     pages: [
       { id: 'accounts', name: '勘定科目・補助科目' },
       { id: 'descriptions', name: '摘要' },
-      { id: 'years', name: '年度（繰越・確定）' },
+      { id: 'years', name: '繰越・確定' },
       { id: 'import', name: 'データの取り込み' },
       { id: 'procedures', name: '事務手続の書類' },
     ],

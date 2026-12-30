@@ -6,7 +6,7 @@ import type { Account, OfficeFile, YearAccount, YearFile } from '@core/model'
 import { asClosedYear } from './fixtures/closedYear'
 import { withoutOpening } from './fixtures/accountLists'
 
-// 未確定の年度を開くときに、年度のファイルの勘定科目を office.json に合わせる計算（保存形式.md 4.2）。
+// 未確定の年度を開くときに、その年の帳簿のファイルの勘定科目を office.json に合わせる計算（保存形式.md 4.2）。
 // 保存・履歴・取り消しは tests/app/ledger-reconcile.test.ts で確かめ、ここでは合わせたあとの2つのファイルの中身を確かめる。
 
 const NOW = '2026-01-05T10:00:00+09:00'
@@ -110,7 +110,7 @@ describe('片方のファイルだけが新しい帳簿', () => {
   ]
 
   for (const newer of ['office', 'year'] as const) {
-    const newerName = newer === 'office' ? 'office.json' : '年度のファイル'
+    const newerName = newer === 'office' ? 'office.json' : 'その年の帳簿のファイル'
     it.each(operations)(`%s変更が${newerName}だけにあるとき、両方の勘定科目がそろい、開始残高とほかの項目は変わらない`, (_label, operation, newId) => {
       const before = createBooks()
       const after = change(before, operation, newId)
@@ -137,7 +137,7 @@ describe('名前・KANA・表示・確定申告の欄・並び順', () => {
     ['KANA', { kana: 'KAKUUSHOUMOU' }],
     ['表示', { visible: false }],
     ['確定申告の欄', { formLine: 'blank' }],
-  ] as const)('勘定科目の%sだけが違うとき、年度のファイルが office.json の値になり、office.json は変わらない', (_label, patch) => {
+  ] as const)('勘定科目の%sだけが違うとき、その年の帳簿のファイルが office.json の値になり、office.json は変わらない', (_label, patch) => {
     const { office, year } = createBooks()
     const changedOffice = { ...office, accounts: editAccountIn(office.accounts, SUPPLIES_ID, (account): Account => ({ ...account, ...patch })) }
 
@@ -147,7 +147,7 @@ describe('名前・KANA・表示・確定申告の欄・並び順', () => {
     expect(result.office).toEqual(changedOffice)
   })
 
-  it('補助科目の KANA・表示・並び順だけが違うとき、年度のファイルが office.json の値と並びになり、開始残高は ID のまま付いてくる', () => {
+  it('補助科目の KANA・表示・並び順だけが違うとき、その年の帳簿のファイルが office.json の値と並びになり、開始残高は ID のまま付いてくる', () => {
     const { office, year } = createBooks()
     const subAccounts = [
       { id: BANK_B_ID, name: 'B銀行', kana: 'BBANK', visible: false },
@@ -166,7 +166,7 @@ describe('名前・KANA・表示・確定申告の欄・並び順', () => {
     })
   })
 
-  it('勘定科目の並び順だけが違うとき、年度のファイルが office.json の並びになる', () => {
+  it('勘定科目の並び順だけが違うとき、その年の帳簿のファイルが office.json の並びになる', () => {
     const { office, year } = createBooks()
     const [first, second, ...rest] = office.accounts
     const changedOffice = { ...office, accounts: [second, first, ...rest] }
@@ -226,7 +226,7 @@ describe('合わせないとき（読んだ内容のまま開く）', () => {
 
   it.each([
     ['office.json だけが新しい', 'office'],
-    ['年度のファイルだけが新しい', 'year'],
+    ['その年の帳簿のファイルだけが新しい', 'year'],
   ] as const)('確定済みの年度は、%sときも null', (_label, newer) => {
     const before = createBooks()
     const after = change(before, addAccount, NEW_ACCOUNT_ID)

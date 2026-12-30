@@ -307,7 +307,7 @@ it('確認方法5 移動した前の年を選び直すと、場所と開始残�
   expect(store.folder.value).toBe(moved)
 })
 
-it('移動した翌年を選び直すと、年度のファイルを変えずに新しい場所を保存する', async () => {
+it('移動した翌年を選び直すと、その年の帳簿のファイルを変えずに新しい場所を保存する', async () => {
   const page = await missingNext()
   const { target, wrapper, store } = page
   target.places.push(moved)
@@ -586,7 +586,7 @@ it('確認方法10 一覧のない既存の帳簿でも最近開いた翌年を�
   expect(target.bookWrites()).toEqual([])
 })
 
-// 2026年の一覧にある2027年の場所に、壊れた年度のファイル（fileName）だけを置く
+// 2026年の一覧にある2027年の場所に、壊れたその年の帳簿のファイル（fileName）だけを置く
 async function brokenNext(fileName: string) {
   const { target } = await prepare()
   await writeNextYearBook(target, first, 2026)
@@ -699,7 +699,7 @@ it('「確定する」の2回目のクリックが、入れ替わった「確定
   expect((await readYearIn(target.inner, first, '2026.json')).status).toBe('closed')
 })
 
-// いちばん古いバックアップの時点に、年度のファイルを戻す
+// いちばん古いバックアップの時点に、その年の帳簿のファイルを戻す
 async function restoreOldestYear({ store }: Page) {
   const backups = await store.listBackups('year')
   expect(await store.restoreBackup('year', backups[backups.length - 1].name)).toEqual({ ok: true })

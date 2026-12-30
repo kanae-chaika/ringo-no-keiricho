@@ -239,7 +239,7 @@ describe('前の年が未確定の間', () => {
     expect(openingOf(year, inNext.id)).toBe(0)
     await expectNothingWritten(opened)
     // 知らせは年度の画面にだけ出す
-    const message = '前の年の「架空の預金」が、この年度の別の勘定科目と同じ名前なので、開始残高を合わせられません'
+    const message = '前の年の「架空の預金」が、この年の別の勘定科目と同じ名前なので、開始残高を合わせられません'
     expect(statusNotices(opened.wrapper, message)).toHaveLength(0)
     await openYearsPage(opened.wrapper)
     expect(statusNotices(opened.wrapper, message)).toHaveLength(1)
@@ -304,8 +304,8 @@ describe('カードが原因で、前の年に合わせられないとき', () =
   }
 
   it.each<[string, (prepared: Prepared) => Promise<void>, string]>([
-    ['同じ名前の別のカードが翌年にある', sameCardName, '前の年のカード「架空のカード」が、この年度の別のカードと同じ名前なので、開始残高と引き落としを合わせられません'],
-    ['カードの引き落とし口座が翌年に無い', missingPayAccount, '前の年のカード「架空のカード」の引き落とし口座が、この年度の勘定科目に無いので、開始残高と引き落としを合わせられません'],
+    ['同じ名前の別のカードが翌年にある', sameCardName, '前の年のカード「架空のカード」が、この年の別のカードと同じ名前なので、開始残高と引き落としを合わせられません'],
+    ['カードの引き落とし口座が翌年に無い', missingPayAccount, '前の年のカード「架空のカード」の引き落とし口座が、この年の勘定科目に無いので、開始残高と引き落としを合わせられません'],
     ['引き落としの合計が上限を超える', overLimit, '前の年から続くカードの引き落としの合計が上限を超えるので、開始残高と引き落としを合わせられません'],
   ])('%sときは、年度の画面に、その原因の赤い知らせだけを出し、何も書かない', async (_name, setup, message) => {
     const prepared = await prepare()
@@ -361,7 +361,7 @@ describe('開始残高が固まっている（fixed）翌年', () => {
     }
     await closeYearFile(target.inner, PREVIOUS_FOLDER, PREVIOUS_FILE, CLOSED_AT)
     await writeNextYearBook(target, PREVIOUS_FOLDER, PREVIOUS, { edit: fixed })
-    // 確定を解除する（保存先の年度のファイルを、未確定にして書く）
+    // 確定を解除する（保存先のその年の帳簿のファイルを、未確定にして書く）
     const closed = await readYearIn(target.inner, PREVIOUS_FOLDER, PREVIOUS_FILE)
     await writeYearIn(target.inner, PREVIOUS_FOLDER, PREVIOUS_FILE, { ...closed, status: 'open', closedAt: null, revision: closed.revision + 1 })
     await openWith(work, PREVIOUS_FOLDER)
@@ -371,7 +371,7 @@ describe('開始残高が固まっている（fixed）翌年', () => {
   }
 
   const addSale = (work: LedgerStore): void => saveCashIncome(work, 10000, 'あとから足した売上', '9/1')
-  // 開始残高の変わらない変更（摘要を足す。office.json だけが変わる）と、年度のファイルの保存（伝票を足して消す）
+  // 開始残高の変わらない変更（摘要を足す。office.json だけが変わる）と、その年の帳簿のファイルの保存（伝票を足して消す）
   const changeWithoutBalance = (work: LedgerStore): void => {
     saveCashIncome(work, 10000, 'あとから足した売上', '9/1')
     work.undo()

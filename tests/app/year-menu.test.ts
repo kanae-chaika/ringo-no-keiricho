@@ -315,7 +315,7 @@ it('一覧を出したあとで選んだ修正版がなくなると、はじめ�
   await click(clickableByName(menu, '2026年 修正版'))
 
   expect(textOf(wrapper.get('h1'))).toBe('帳簿を選ぶ')
-  expect(textOf(wrapper.get('[role="alert"]'))).toContain('年度のファイルがありません')
+  expect(textOf(wrapper.get('[role="alert"]'))).toContain('その年の帳簿のファイルがありません')
 
   await session.openBook(current)
   await flushPromises()
@@ -552,7 +552,7 @@ it('翌年の保存先選択を取り消した後も、一覧から別年度を�
   expect(store.folder.value).toBe(previous)
 })
 
-it('出納帳に行を足してすぐ別の年度へ移り、元の年度に戻ると行が残っている', async () => {
+it('出納帳に行を足してすぐ別の年へ移り、元の年度に戻ると行が残っている', async () => {
   const { wrapper, store, target, current, previous } = await setup()
   const description = '架空の筆記具'
   const gate = deferred()
@@ -629,7 +629,7 @@ it('年度の画面で確定している間は、年度のボタンを押せな�
   }
 })
 
-it('一覧から別の年度を開いている間は、年度の画面で確定できない', async () => {
+it('一覧から別の年を開いている間は、年度の画面で確定できない', async () => {
   const { wrapper, store, target, previous } = await setup()
   await openYearsPage(wrapper)
   const menu = await openMenu(wrapper, CURRENT_LABEL)

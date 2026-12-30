@@ -107,7 +107,7 @@ describe('確定した元の年度で修正版の口座を表示する', () => {
 })
 
 describe('確定した元の年度で、修正版で足したカードを表示する', () => {
-  it('修正版で足した口座のカードを選んでも、カードの画面に口座の名前と未払いの残高0円が出て、年度のファイルは変わらない', async () => {
+  it('修正版で足した口座のカードを選んでも、カードの画面に口座の名前と未払いの残高0円が出て、その年の帳簿のファイルは変わらない', async () => {
     const { store, storage, folder, wrapper, session } = await openRevision()
     expect(store.changeAccounts({ type: 'addAccount', category: 'cash', name: '新口座', kana: 'SHIN', opening: 0, formLine: null }).ok).toBe(true)
     const account = store.year.value?.accounts.find((a) => a.name === '新口座')

@@ -260,9 +260,9 @@ export async function settle(store: LedgerStore): Promise<void> {
   await flushPromises()
 }
 
-// 保存先の年度のファイルを読み、core/io の検査に通す。folder は年度のフォルダの場所。
+// 保存先のその年の帳簿のファイルを読み、core/io の検査に通す。folder は年度のフォルダの場所。
 export async function readSavedYear(storage: LedgerStorage, folder: string, year: number): Promise<YearFile> {
   const parsed = parseYearFile(await storage.readText(folder, `${year}.json`))
-  if (!parsed.ok) throw new Error(`年度のファイルが検査に通らない: ${JSON.stringify(parsed.issues)}`)
+  if (!parsed.ok) throw new Error(`その年の帳簿のファイルが検査に通らない: ${JSON.stringify(parsed.issues)}`)
   return parsed.value
 }

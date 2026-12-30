@@ -397,7 +397,7 @@ describe('繰越: 資産', () => {
 })
 
 // 翌年の作成で作った伝票が使う勘定科目と、開始残高が入った勘定科目の「表示」（要件定義.md 5.8「外したあとに…アプリが使ったら、「表示」を自動で付ける」）。
-// 翌年の作成は、開いている帳簿への変更の入口を通らないので、ここで付ける。翌年の年度のファイルと office.json の両方に付ける
+// 翌年の作成は、開いている帳簿への変更の入口を通らないので、ここで付ける。翌年のその年の帳簿のファイルと office.json の両方に付ける
 describe('繰越: 翌年の作成で付ける勘定科目の「表示」', () => {
   // 前の年の、事業主貸と、伝票が使わない経費の科目（消耗品費）の「表示」を外し、資産の事業割合を変えた年
   function hiddenYear(businessPercent: number): YearFile {
@@ -417,7 +417,7 @@ describe('繰越: 翌年の作成で付ける勘定科目の「表示」', () =>
 
   const visibleOf = (accounts: readonly { id: string; visible: boolean }[], accountId: string): boolean | undefined => accounts.find((account) => account.id === accountId)?.visible
 
-  it('事業主貸を使う減価償却の伝票ができると、翌年の年度のファイルで事業主貸が「表示」になる。伝票が使わない科目は非表示のまま', () => {
+  it('事業主貸を使う減価償却の伝票ができると、翌年のその年の帳簿のファイルで事業主貸が「表示」になる。伝票が使わない科目は非表示のまま', () => {
     const previous = hiddenYear(85)
     const before = structuredClone(previous)
 
@@ -457,7 +457,7 @@ describe('繰越: 翌年の作成で付ける勘定科目の「表示」', () =>
   })
 
   // 前の年に使わず、開始残高も0円の元入金は「表示」を外せる。翌年の元入金には、所得などから計算した額が入る
-  it('0円でない開始残高が入る元入金の「表示」が外れていれば、翌年の年度のファイルと office.json の両方で付ける', () => {
+  it('0円でない開始残高が入る元入金の「表示」が外れていれば、翌年のその年の帳簿のファイルと office.json の両方で付ける', () => {
     const hideCapital = <A extends { id: string; visible: boolean }>(accounts: readonly A[]): A[] => accounts.map((account) => (account.id === ACCOUNT.capital ? { ...account, visible: false } : account))
     const closing = createClosingYear()
     const year = carryOver({ ...closing, accounts: hideCapital(closing.accounts) })
@@ -532,7 +532,7 @@ describe('合わせ直し', () => {
     }
   }
 
-  // 翌年の office.json（勘定科目は、年度のファイルと同じもの）と合わせて渡し、合わせたあとの年度のファイルを取り出す
+  // 翌年の office.json（勘定科目は、その年の帳簿のファイルと同じもの）と合わせて渡し、合わせたあとのその年の帳簿のファイルを取り出す
   function officeOf(year: YearFile) {
     return { ...createSampleOffice(), accounts: year.accounts.map(({ opening: _opening, ...account }) => ({ ...account, subAccounts: account.subAccounts.map(({ opening: _subOpening, ...sub }) => sub) })) }
   }
@@ -625,7 +625,7 @@ describe('合わせ直し', () => {
     return { ...accountOf(previous, ACCOUNT.cash), id: 'k_901', name: '架空の預金', kana: 'KAKUUNOYOKIN', opening: 5000, subAccounts: [] }
   }
 
-  it('終了残高が0円でない前の年の勘定科目が翌年に無ければ、同じ ID のまま、年度のファイルと office.json の両方に足す', () => {
+  it('終了残高が0円でない前の年の勘定科目が翌年に無ければ、同じ ID のまま、その年の帳簿のファイルと office.json の両方に足す', () => {
     const original = createClosingYear()
     const next = carryOver(original)
     const added = addedInPrevious(original)

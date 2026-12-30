@@ -74,7 +74,7 @@ function officeAsVersion2(office: Record<string, unknown>): Record<string, unkno
   return { ...office, version: 2, accounts: withFormLine(office.accounts), procedures: [] }
 }
 
-// 版1の年度のファイルを版2に直した内容。例の伝票はどれも確定した伝票で、enteredAt は createdAt の値になる。
+// 版1のその年の帳簿のファイルを版2に直した内容。例の伝票はどれも確定した伝票で、enteredAt は createdAt の値になる。
 function yearAsVersion2(year: Record<string, unknown>): Record<string, unknown> {
   const vouchers = year.vouchers as Record<string, unknown>[]
   const cardUses = year.cardUses as Record<string, unknown>[]
@@ -116,7 +116,7 @@ describe('保存形式.md のファイル全体の例の往復', () => {
     expect(roundTripOffice(text)).toStrictEqual(officeAsVersion2(JSON.parse(text)))
   })
 
-  it('4章の年度のファイルの例（版1）を読み込んで書き出すと、例に版2のキーを足した内容になる', () => {
+  it('4章のその年の帳簿のファイルの例（版1）を読み込んで書き出すと、例に版2のキーを足した内容になる', () => {
     const text = jsonExampleOf('## 4. ')
     expect(roundTripYear(text)).toStrictEqual(yearAsVersion2(JSON.parse(text)))
   })
@@ -149,7 +149,7 @@ describe('保存形式.md の要素の例を入れたファイルの往復', () 
     expect(roundTripOffice(text)).toStrictEqual(JSON.parse(text))
   })
 
-  it('4.2〜4.6の例を年度のファイルの例の配列に入れて読み込んで書き出すと、版2のキーを足した内容になる', () => {
+  it('4.2〜4.6の例をその年の帳簿のファイルの例の配列に入れて読み込んで書き出すと、版2のキーを足した内容になる', () => {
     const year = exampleValue('## 4. ')
     year.accounts = [
       exampleValue('### 4.2 '),

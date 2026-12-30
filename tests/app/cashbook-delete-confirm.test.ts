@@ -79,7 +79,7 @@ async function enterRow(wrapper: VueWrapper, text: string): Promise<void> {
   await focusField(fieldIn(tableRows(wrapper)[index], '摘要'))
 }
 
-// 年度のファイルの文字（保存を待ってから読む）
+// その年の帳簿のファイルの文字（保存を待ってから読む）
 async function savedText(store: LedgerStore, storage: LedgerStorage, folder = FOLDER): Promise<string> {
   await settle(store)
   return storage.readText(folder, YEAR_FILE)

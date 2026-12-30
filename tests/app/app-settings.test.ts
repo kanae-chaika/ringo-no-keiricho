@@ -47,7 +47,7 @@ describe('設定の文字列', () => {
     expect(parseSettings(serializeSettings(valid))).toEqual(valid)
   })
 
-  it('開いた年度のファイルの名前（修正版）は、書いた値のまま読む', () => {
+  it('開いたその年の帳簿のファイルの名前（修正版）は、書いた値のまま読む', () => {
     const withRevision: AppSettings = { ...valid, books: { [FOLDER]: { page: 'years', yearFile: '2026-r1.json' } } }
 
     expect(parseSettings(serializeSettings(withRevision))).toEqual(withRevision)
@@ -56,7 +56,7 @@ describe('設定の文字列', () => {
   it.each([
     ['項目が無い', { page: 'cashbook' }],
     ['文字でない', { page: 'cashbook', yearFile: 3 }],
-  ])('開いた年度のファイルの名前が%s設定は、名前なし（元の年度のファイルを開く）として読む', (_label, book) => {
+  ])('開いたその年の帳簿のファイルの名前が%s設定は、名前なし（元のその年の帳簿のファイルを開く）として読む', (_label, book) => {
     expect(parseSettings(JSON.stringify({ ...valid, books: { [FOLDER]: book } }))).toEqual(valid)
   })
 

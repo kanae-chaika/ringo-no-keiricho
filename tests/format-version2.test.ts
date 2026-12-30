@@ -86,7 +86,7 @@ function editEntry(year: YearFile): HistoryEntry {
   }
 }
 
-// 〔版2〕のキーを持つ要素（伝票・カードの利用・資産・履歴）が、どれも1つ以上ある年度のファイル。
+// 〔版2〕のキーを持つ要素（伝票・カードの利用・資産・履歴）が、どれも1つ以上あるその年の帳簿のファイル。
 // vouchers の並び: [0] no 1 の収入 / [1] no 2 の支出
 function version2Year(): YearFile {
   const year = createInputYear()
@@ -171,7 +171,7 @@ describe('新しい帳簿の〔版2〕のキー', () => {
     expect(accountByName(createInputYear(), '現金').formLine).toBeNull()
   })
 
-  it('年度のファイルは、lastVoucherNo が0、履歴が空の配列で、勘定科目の確定申告の欄は事業所のファイルと同じ', () => {
+  it('その年の帳簿のファイルは、lastVoucherNo が0、履歴が空の配列で、勘定科目の確定申告の欄は事業所のファイルと同じ', () => {
     const office = newOffice()
     const year = createYearFile({ office, year: 2026, filing: 'blue', deviceId: DEVICE_ID, now: NOW })
 
@@ -193,7 +193,7 @@ describe('新しい帳簿の〔版2〕のキー', () => {
 })
 
 describe('〔版2〕のキーの検査', () => {
-  it('〔版2〕のキーをすべて持つ年度のファイルは、失敗が0件', () => {
+  it('〔版2〕のキーをすべて持つその年の帳簿のファイルは、失敗が0件', () => {
     expect(validateYearFile(version2Year())).toEqual([])
   })
 
@@ -205,7 +205,7 @@ describe('〔版2〕のキーの検査', () => {
     ['cardUses[0].businessPercent', (d: any) => delete d.cardUses[0].businessPercent],
     ['assets[0].assetType', (d: any) => delete d.assets[0].assetType],
     ['accounts[0].formLine', (d: any) => delete d.accounts[0].formLine],
-  ])('年度のファイルに %s が無いと missingKey', (path, edit) => {
+  ])('その年の帳簿のファイルに %s が無いと missingKey', (path, edit) => {
     expect(yearIssues(edit)).toContainEqual(at('missingKey', path))
   })
 
@@ -353,7 +353,7 @@ describe('〔版2〕のキーの検査', () => {
 })
 
 describe('〔版2〕のキーの書き出しと読み込み', () => {
-  it('〔版2〕のキーを持つ年度のファイルを書き出して読み込むと、同じ値に戻る', () => {
+  it('〔版2〕のキーを持つその年の帳簿のファイルを書き出して読み込むと、同じ値に戻る', () => {
     const year = version2Year()
 
     expect(expectOk(parseYearFile(expectOk(serializeYearFile(year))))).toEqual(year)

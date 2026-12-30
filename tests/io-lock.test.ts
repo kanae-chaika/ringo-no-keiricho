@@ -69,18 +69,18 @@ describe('開くときに知らせる、ほかの端末の印', () => {
 })
 
 describe('食い違ったときに自分の変更を残す写しの名前', () => {
-  it('修正版の年度のファイルは、<名前から .json を除いたもの>.conflict-<端末の ID>-<日時>.json', () => {
+  it('修正版のその年の帳簿のファイルは、<名前から .json を除いたもの>.conflict-<端末の ID>-<日時>.json', () => {
     expect(conflictCopyFileName('2026-r1.json', OWN_DEVICE_ID, '2026-12-12T09:30:00+09:00')).toBe(`2026-r1.conflict-${OWN_DEVICE_ID}-2026-12-12T093000.json`)
   })
 
-  it('元の年度のファイルと office.json も、同じ形の名前にする', () => {
+  it('元のその年の帳簿のファイルと office.json も、同じ形の名前にする', () => {
     expect(conflictCopyFileName('2026.json', OWN_DEVICE_ID, '2026-12-12T09:30:05+09:00')).toBe(`2026.conflict-${OWN_DEVICE_ID}-2026-12-12T093005.json`)
     expect(conflictCopyFileName('office.json', OWN_DEVICE_ID, '2026-12-12T09:30:05+09:00')).toBe(`office.conflict-${OWN_DEVICE_ID}-2026-12-12T093005.json`)
   })
 })
 
 describe('開くときに知らせる、決まった名前でない JSON', () => {
-  it('クラウドが作った写し（2026 2.json）を知らせ、office.json と年度のファイルは知らせない', () => {
+  it('クラウドが作った写し（2026 2.json）を知らせ、office.json とその年の帳簿のファイルは知らせない', () => {
     expect(findStrayJsonFiles(['2026.json', 'office.json', '2026 2.json'])).toEqual(['2026 2.json'])
   })
 

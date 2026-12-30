@@ -38,7 +38,7 @@ describe('ブラウザ用の見本の帳簿', () => {
     expect(store.settings.value?.lastBook).toBeNull()
   })
 
-  it('年度のフォルダの直下に、事業所のファイルと年度のファイルだけがある', async () => {
+  it('年度のフォルダの直下に、事業所のファイルとその年の帳簿のファイルだけがある', async () => {
     const { entries } = await openSampleFiles()
 
     expect(entries).toEqual([
@@ -47,7 +47,7 @@ describe('ブラウザ用の見本の帳簿', () => {
     ])
   })
 
-  it('事業所のファイルと年度のファイルが core/io の検査を通り、一覧の事業所の名前・年度と同じ', async () => {
+  it('事業所のファイルとその年の帳簿のファイルが core/io の検査を通り、一覧の事業所の名前・年度と同じ', async () => {
     const { book, officeText, yearText } = await openSampleFiles()
 
     const office = parseOfficeFile(officeText)
@@ -64,7 +64,7 @@ describe('ブラウザ用の見本の帳簿', () => {
   it('出納帳の伝票が数件あり、どれも行が1つで現金の科目を使い、収入と支出の両方がある', async () => {
     const { yearText } = await openSampleFiles()
     const year = parseYearFile(yearText)
-    if (!year.ok) throw new Error('年度のファイルが検査に通らない')
+    if (!year.ok) throw new Error('その年の帳簿のファイルが検査に通らない')
 
     const cashbook = year.value.vouchers.filter((voucher) => voucher.kind === 'cashbook')
 

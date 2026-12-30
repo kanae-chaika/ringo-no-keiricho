@@ -8,7 +8,7 @@ import { withoutOpening } from '../fixtures/accountLists'
 import { V1_ADDED_ACCOUNT, V1_YEAR, createVersion1Office, createVersion1Year, toFileText } from '../fixtures/version1Book'
 import { ACCOUNT, TEST_YEAR, createTestStorage, setupStore } from './support'
 
-// 年度のファイルと office.json の勘定科目が食い違った帳簿を、開くときに合わせる（保存形式.md 4.2）。
+// その年の帳簿のファイルと office.json の勘定科目が食い違った帳簿を、開くときに合わせる（保存形式.md 4.2）。
 // 合わせたあとの中身の計算は core（tests/ledger-reconcile-accounts.test.ts）で確かめ、ここでは、開いた画面の値・保存する時期・履歴・取り消しを確かめる。
 
 const OFFICE_NAME = '架空の事業所'
@@ -26,7 +26,7 @@ function parsedOffice(text: string): OfficeFile {
 
 function parsedYear(text: string): YearFile {
   const result = parseYearFile(text)
-  if (!result.ok) throw new Error(`年度のファイルが検査に通らない: ${JSON.stringify(result.issues)}`)
+  if (!result.ok) throw new Error(`その年の帳簿のファイルが検査に通らない: ${JSON.stringify(result.issues)}`)
   return result.value
 }
 
@@ -73,7 +73,7 @@ function addBank(store: LedgerStore, name: string, kana: string, opening: number
   return store.changeAccounts({ type: 'addSubAccount', accountId: accountId(store, '普通預金'), name, kana, opening })
 }
 
-// 現金のタブで、相手科目を消耗品費にした、そろった支出の行を保存する（年度のファイルだけが変わる）
+// 現金のタブで、相手科目を消耗品費にした、そろった支出の行を保存する（その年の帳簿のファイルだけが変わる）
 function saveCashExpense(store: LedgerStore, text: string): void {
   const tab = { accountId: ACCOUNT.cash, subAccountId: null, accountName: '現金', subAccountName: null }
   const input = { dateInput: '5/3', counterpartAccountId: ACCOUNT.supplies, subAccountId: null, text, incomeInput: '', expenseInput: '1280', businessPercentInput: null }
@@ -195,7 +195,7 @@ function autoEntries(year: YearFile) {
 
 const NEWER: [string, Newer][] = [
   ['office.json', 'office'],
-  ['年度のファイル', 'year'],
+  ['その年の帳簿のファイル', 'year'],
 ]
 
 describe('片方のファイルだけが新しい帳簿を開く', () => {
@@ -252,7 +252,7 @@ describe('合わせずに、読んだ内容のまま開く帳簿', () => {
     const { storage, folder, texts } = await setupOneSided(newer, addAccount)
     const closedYear = asClosedYear(parsedYear(texts.year), '2027-03-01T10:00:00+09:00')
     const closedText = serializeYearFile(closedYear)
-    if (!closedText.ok) throw new Error('確定した年度のファイルを書き出せない')
+    if (!closedText.ok) throw new Error('確定したその年の帳簿のファイルを書き出せない')
     const closedTexts = { office: texts.office, year: closedText.value }
     await writeTexts(storage, folder, closedTexts)
 
@@ -314,7 +314,7 @@ describe('変更せずに離れる', () => {
 
 describe('合わせて開いたあとに、利用者が変更する', () => {
   const userChanges: [string, (store: LedgerStore) => void][] = [
-    ['年度のファイルだけ', (store) => saveCashExpense(store, '架空の付せん')],
+    ['その年の帳簿のファイルだけ', (store) => saveCashExpense(store, '架空の付せん')],
     ['office.json だけ', addDescription],
   ]
   const cases = NEWER.flatMap(([fileName, newer]) => userChanges.map(([label, change]) => [fileName, label, newer, change] as const))
@@ -333,7 +333,7 @@ describe('合わせて開いたあとに、利用者が変更する', () => {
     expect(year.accounts.map(withoutOpening)).toEqual(office.accounts)
     expect(office.revision).toBe(parsedOffice(texts.office).revision + 1)
     expect(year.revision).toBe(parsedYear(texts.year).revision + 1)
-    // 履歴は、年度のファイルの名前が office.json の名前に変わった1件だけが増える
+    // 履歴は、その年の帳簿のファイルの名前が office.json の名前に変わった1件だけが増える
     const nameIn = (accounts: readonly Account[]) => accounts.find((account) => account.id === ACCOUNT.supplies)?.name
     expect(year.history.slice(0, -1)).toEqual(parsedYear(texts.year).history)
     expect(year.history.at(-1)).toMatchObject({
@@ -385,7 +385,7 @@ describe('合わせて開いたあとに、利用者が変更する', () => {
 
 describe('取り消し・やり直し', () => {
   it.each([
-    ['年度のファイルの変更', (store: LedgerStore) => saveCashExpense(store, '架空の付せん')],
+    ['その年の帳簿のファイルの変更', (store: LedgerStore) => saveCashExpense(store, '架空の付せん')],
     ['office.json の変更', addDescription],
     ['勘定科目の変更', (store: LedgerStore) => void addAccount(store)],
   ])('開いた直後は取り消すものが無く、%sを取り消しても、やり直しても、合わせた内容と履歴は残る', async (_label, change) => {
@@ -433,7 +433,7 @@ describe('版の移行と食い違いが重なった帳簿', () => {
   // 移行した内容だけの、2つのファイル（合わせる前）
   const migratedOffice = parsedOffice(officeText())
   const migratedYearText = serializeYearFile(parsedYear(toFileText(createVersion1Year())))
-  if (!migratedYearText.ok) throw new Error('版1の年度のファイルを版2で書き出せない')
+  if (!migratedYearText.ok) throw new Error('版1のその年の帳簿のファイルを版2で書き出せない')
   const migratedYear = parsedYear(migratedYearText.value)
 
   // 保存のたびに変わる項目を除いた中身
@@ -482,7 +482,7 @@ describe('版の移行と食い違いが重なった帳簿', () => {
     expect(parsedYear(saved.year).revision).toBe(migratedYear.revision + 2)
   })
 
-  it('年度のファイルにだけある勘定科目は、画面には office.json の側にも出るが、移行の保存では office.json に書かず、次の変更で書く', async () => {
+  it('その年の帳簿のファイルにだけある勘定科目は、画面には office.json の側にも出るが、移行の保存では office.json に書かず、次の変更で書く', async () => {
     const yearOnlyId = 'a_aaaaaaaaaaa5'
     const version1Year = createVersion1Year()
     const added = { id: yearOnlyId, name: '架空の資料費', kana: 'SHIRYOUHI', category: 'sga', side: 'debit', total: 'expense', role: null, visible: true, subAccounts: [], opening: 0 }
@@ -502,7 +502,7 @@ describe('版の移行と食い違いが重なった帳簿', () => {
     expect(await savedOfficeIds()).toContain(yearOnlyId)
   })
 
-  it('年度のファイルだけが版1なら、移行の保存では年度のファイルだけを、移行した内容で書く', async () => {
+  it('その年の帳簿のファイルだけが版1なら、移行の保存ではその年の帳簿のファイルだけを、移行した内容で書く', async () => {
     const version2Office = toFileText(migratedOffice)
     const { storage, folder } = await setupVersion1(version2Office)
 

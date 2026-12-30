@@ -347,7 +347,7 @@ export const rejectedValues = [
   // @ts-expect-error ブックマークの行に accountName は入らない
   ((): Bookmark => ({ ...bookmark, lines: [{ debit: { accountId: 'k_094', accountName: '地代家賃', subAccountId: null, amount: 70000 }, credit: null, text: '' }] }))(),
 
-  // 年度のファイルの決まった値。
+  // その年の帳簿のファイルの決まった値。
   // @ts-expect-error status は open / closed だけ
   ((): YearFile => ({ ...yearFile, status: 'draft' }))(),
   // @ts-expect-error filing は blue / white だけ

@@ -44,7 +44,7 @@ async function launch(target: { storage: LedgerStorage }, now: Date | (() => Dat
   return store
 }
 
-// 帳簿を作ったのと同じ時刻のまま、帳簿を開いたところ。stamp は、年度のファイルの savedAt から作る名前の初めの部分。
+// 帳簿を作ったのと同じ時刻のまま、帳簿を開いたところ。stamp は、その年の帳簿のファイルの savedAt から作る名前の初めの部分。
 // 開いたときに取られた自動の分は消してある（閉じる・確定などの機会を1つずつ見るため。開いたときの分は「開いたとき」のテストで確かめる）
 async function setupOpened() {
   const target = await setupBook()
@@ -206,7 +206,7 @@ describe('既にあるバックアップを、別の内容で上書きしない'
 })
 
 describe('自動の分を取る', () => {
-  it('アプリの終了の要求で、年度のファイルのいまの内容を、kind が auto・keep が偽で写す', async () => {
+  it('アプリの終了の要求で、その年の帳簿のファイルのいまの内容を、kind が auto・keep が偽で写す', async () => {
     const { storage, folder, stamp, requestTerminate } = await setupOpened()
     const yearTexts = await textsOf(storage, folder, [YEAR_FILE, OFFICE_FILE])
 
@@ -232,7 +232,7 @@ describe('自動の分を取る', () => {
     expect(await fileTextsIn(storage, folder, OFFICE_DIR)).toEqual(officeBackups)
   })
 
-  it('office.json だけが変わったときは、office.json の分だけを取り、年度のファイルの分は取らない', async () => {
+  it('office.json だけが変わったときは、office.json の分だけを取り、その年の帳簿のファイルの分は取らない', async () => {
     let now = TODAY
     const target = await setupBook()
     const store = await launch(target, () => now)
@@ -287,7 +287,7 @@ describe('自動の分を取る', () => {
     expect(await target.storage.readText(folder, YEAR_FILE)).toBe(yearText)
   })
 
-  it('修正版を作って開くと、確定済みの元の年度のファイルの分を写す', async () => {
+  it('修正版を作って開くと、確定済みの元のその年の帳簿のファイルの分を写す', async () => {
     const { storage, folder, store } = await setupOpened()
     expect(await store.closeYear()).toEqual({ ok: true })
     await store.flushSaves()
@@ -588,7 +588,7 @@ describe('自動の削除', () => {
     const { inner, folder } = target
     const seed = (options: Parameters<typeof seedBackup>[3]) => seedBackup(inner, folder, YEAR_FILE, options)
     const otherOfficeId = (original: Record<string, unknown>) => ({ ...original, officeId: `${String(original.officeId).slice(0, -1)}${String(original.officeId).endsWith('z') ? 'y' : 'z'}` })
-    // 同じ事業所の、別の年の年度のファイル（検査は通る）
+    // 同じ事業所の、別の年のその年の帳簿のファイル（検査は通る）
     const otherYear = (original: Record<string, unknown>) => ({ ...original, year: YEAR - 1, vouchers: [], history: [], lastVoucherNo: 0 })
     const kept = [
       // 30日前の日そのもの（全部残す側）

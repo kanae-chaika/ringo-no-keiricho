@@ -12,7 +12,7 @@ import { noCards, NO_CARD_CARRY, enteredYear } from './fixtures/cardCarry'
 
 const CLOSED_AT = '2025-03-10T15:00:00+09:00'
 
-// 按分一括に登録の無い年度の確定（按分の伝票は tests/closing-allocation.test.ts で確かめる）
+// 按分一括に登録の無い帳簿の確定（按分の伝票は tests/closing-allocation.test.ts で確かめる）
 function closeWithoutAllocations(year: YearFile) {
   return closeYear(year, {
     closedAt: CLOSED_AT,
@@ -120,7 +120,7 @@ describe('開始残高を作り直すかの確認の要否', () => {
 })
 
 describe('翌年の帳簿を開いたときに、開始残高について行うこと', () => {
-  // 翌年の2つのファイル（office.json の勘定科目は、年度のファイルと同じもの）
+  // 翌年の2つのファイル（office.json の勘定科目は、その年の帳簿のファイルと同じもの）
   function filesOf(year: YearFile): LedgerFiles {
     const accounts = year.accounts.map(({ opening: _opening, ...account }) => ({ ...account, subAccounts: account.subAccounts.map(({ opening: _subOpening, ...sub }) => sub) }))
     return { office: { ...createSampleOffice(), accounts }, year }

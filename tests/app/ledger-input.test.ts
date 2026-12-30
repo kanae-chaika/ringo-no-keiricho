@@ -16,20 +16,20 @@ const OTHER_OFFICE_NAME = '架空の第二事業所'
 
 async function readYear(storage: LedgerStorage, folder: string): Promise<YearFile> {
   const result = parseYearFile(await storage.readText(folder, `${TEST_YEAR}.json`))
-  if (!result.ok) throw new Error(`年度のファイルが検査に通らない: ${JSON.stringify(result.issues)}`)
+  if (!result.ok) throw new Error(`その年の帳簿のファイルが検査に通らない: ${JSON.stringify(result.issues)}`)
   return result.value
 }
 
-// 保存先の年度のファイルを書き換える（開く前の用意）。core/io の検査と書き出しを通す。
+// 保存先のその年の帳簿のファイルを書き換える（開く前の用意）。core/io の検査と書き出しを通す。
 async function editSavedYear(storage: LedgerStorage, folder: string, edit: (year: YearFile) => YearFile): Promise<void> {
   const text = serializeYearFile(edit(await readYear(storage, folder)))
-  if (!text.ok) throw new Error(`年度のファイルを書き出せない: ${JSON.stringify(text.issues)}`)
+  if (!text.ok) throw new Error(`その年の帳簿のファイルを書き出せない: ${JSON.stringify(text.issues)}`)
   await storage.saveText(folder, `${TEST_YEAR}.json`, text.value, 'd_aaaaaaaaaaaa')
 }
 
 type OpenOptions = {
   now?: () => Date
-  // 開く前に、保存先の年度のファイルに入れておく変更
+  // 開く前に、保存先のその年の帳簿のファイルに入れておく変更
   prepare?: (year: YearFile) => YearFile
 }
 

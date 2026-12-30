@@ -75,7 +75,7 @@ export function hasClickable(target: Wrapper, name: string): boolean {
 }
 
 // はじめの画面の、最近開いた帳簿の一覧の行（li）。行の文字は事業所の名前で始まり、年度（「<年>年」）を含む。
-// 同じ名前の事業所の、別の年度の帳簿と区別できるよう、年度も渡す。1つでなければ失敗させる。
+// 同じ名前の事業所の、別の年の帳簿と区別できるよう、年度も渡す。1つでなければ失敗させる。
 export function recentBookRow(target: Wrapper, officeName: string, year: number): DOMWrapper<Element> {
   const found = target.findAll('li').filter((item) => {
     const text = textOf(item)
@@ -153,17 +153,17 @@ export async function storageWithLedgers(inputs: CreateLedgerInput[]): Promise<L
   return storage
 }
 
-// 保存先の年度のファイルを書き換える（App を出す前の用意）。core/io の検査と書き出しを通す。folder は年度のフォルダの場所。
+// 保存先のその年の帳簿のファイルを書き換える（App を出す前の用意）。core/io の検査と書き出しを通す。folder は年度のフォルダの場所。
 // 開くときに office.json に合わせて勘定科目が変わらないよう、office.json の勘定科目も同じ内容にする。
 export async function editYearFile(storage: LedgerStorage, folder: string, year: number, edit: (current: YearFile) => YearFile): Promise<void> {
   const path = `${year}.json`
   const parsed = parseYearFile(await storage.readText(folder, path))
-  if (!parsed.ok) throw new Error(`年度のファイルが検査に通らない: ${JSON.stringify(parsed.issues)}`)
+  if (!parsed.ok) throw new Error(`その年の帳簿のファイルが検査に通らない: ${JSON.stringify(parsed.issues)}`)
   const office = parseOfficeFile(await storage.readText(folder, 'office.json'))
   if (!office.ok) throw new Error(`office.json が検査に通らない: ${JSON.stringify(office.issues)}`)
   const edited = edit(parsed.value)
   const text = serializeYearFile(edited)
-  if (!text.ok) throw new Error(`年度のファイルを書き出せない: ${JSON.stringify(text.issues)}`)
+  if (!text.ok) throw new Error(`その年の帳簿のファイルを書き出せない: ${JSON.stringify(text.issues)}`)
   await storage.saveText(folder, path, text.value, 'd_aaaaaaaaaaaa')
   const officeText = serializeOfficeFile({ ...office.value, accounts: edited.accounts.map(withoutOpening) })
   await storage.saveText(folder, 'office.json', officeText, 'd_aaaaaaaaaaaa')

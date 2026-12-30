@@ -50,7 +50,7 @@ function formLineById(accounts: readonly WithFormLine[], id: string): string | n
 
 const INCOME_STATEMENT_TOTALS: ReadonlySet<string> = new Set(TOTALS.filter((total) => total.statement === 'incomeStatement').map((total) => total.key))
 
-describe('年度のファイルを版1から版2に直す', () => {
+describe('その年の帳簿のファイルを版1から版2に直す', () => {
   it('version が2になり、履歴は空の配列になる', () => {
     const year = migratedYear()
 

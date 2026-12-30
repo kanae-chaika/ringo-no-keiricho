@@ -69,7 +69,7 @@ const SHORTCUT_TAB_COUNT = 9
 const SAVE_FAILURE_MESSAGES: Record<Extract<SaveCardUseResult, { ok: false }>['reason'], string | null> = {
   closedYear: null,
   overLimit: '引き落としの合計が上限を超えるので、保存できません',
-  payDateBeforeYear: '引き落とし日が年度より前になる利用があるので、保存できません',
+  payDateBeforeYear: '引き落とし日がこの年より前になる利用があるので、保存できません',
 }
 
 const office = computed(() => {

@@ -68,7 +68,7 @@ function deleteButton(wrapper: VueWrapper, label: string): DOMWrapper<HTMLButton
 
 function yearAccount(store: LedgerStore, name: string) {
   const found = store.year.value?.accounts.filter((account) => account.name === name) ?? []
-  if (found.length !== 1) throw new Error(`年度のファイルに「${name}」が${found.length}個ある（1個のはず）`)
+  if (found.length !== 1) throw new Error(`その年の帳簿のファイルに「${name}」が${found.length}個ある（1個のはず）`)
   return found[0]
 }
 

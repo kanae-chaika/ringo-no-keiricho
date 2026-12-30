@@ -5,7 +5,7 @@ import type { LedgerStore } from '../../src/stores/ledger'
 import { closeSampleYear, readOffice, readYear, setupSampleLedger } from './transferLedger'
 
 // 摘要の追加・変更・削除（store の changeDescriptions、保存形式.md 3.2、要件定義.md 5.8）。
-// 摘要は office.json の descriptions だけにある。年度のファイル（伝票・訂正・削除の履歴）は変えない。
+// 摘要は office.json の descriptions だけにある。その年の帳簿のファイル（伝票・訂正・削除の履歴）は変えない。
 // 見本の帳簿の摘要は「1月分」の1件で、出納帳の伝票（no1）の摘要も「1月分」。
 
 const SAMPLE_DESCRIPTION: Description = { id: 't_5c1v8n3m7k2x', text: '1月分', kana: '1GATSU' }
@@ -89,13 +89,13 @@ describe('摘要を変える・消す', () => {
   })
 })
 
-describe('年度のファイルを変えない', () => {
+describe('その年の帳簿のファイルを変えない', () => {
   it.each<[string, DescriptionOperation]>([
     ['足す', { type: 'add', text: '架空の文房具', kana: 'BUNBOGU' }],
     ['文字を変える', { type: 'setText', id: SAMPLE_DESCRIPTION.id, text: '架空の月分' }],
     ['KANA を変える', { type: 'setKana', id: SAMPLE_DESCRIPTION.id, kana: 'ICHIGATSU' }],
     ['消す', { type: 'delete', id: SAMPLE_DESCRIPTION.id }],
-  ])('%sと、office.json だけを書き、年度のファイルと訂正・削除の履歴は変わらない', async (_label, operation) => {
+  ])('%sと、office.json だけを書き、その年の帳簿のファイルと訂正・削除の履歴は変わらない', async (_label, operation) => {
     const { storage, store, folder } = await setupSampleLedger()
     const yearBefore = yearOf(store)
     const saveText = vi.spyOn(storage, 'saveText')

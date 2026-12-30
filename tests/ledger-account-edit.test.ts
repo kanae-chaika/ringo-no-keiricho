@@ -461,10 +461,10 @@ describe('名前の先頭の式の記号', () => {
   })
 })
 
-// 勘定科目の変更は office.json と年度のファイルへ別々に保存するので、片方だけ保存されると、名前が食い違う。
+// 勘定科目の変更は office.json とその年の帳簿のファイルへ別々に保存するので、片方だけ保存されると、名前が食い違う。
 // どちらのファイルも、名前が重なると読み込みの検査（core/io/validateAccounts.ts）に落ちる。
-describe('office.json と年度のファイルで名前が食い違っているときの、名前の重なり', () => {
-  // 年度のファイルだけ「現金」を「手元現金」に変えてあり、office.json の普通預金にだけ補助科目「B銀行」がある一覧
+describe('office.json とその年の帳簿のファイルで名前が食い違っているときの、名前の重なり', () => {
+  // その年の帳簿のファイルだけ「現金」を「手元現金」に変えてあり、office.json の普通預金にだけ補助科目「B銀行」がある一覧
   function mismatchedLists(): AccountLists {
     const lists = withBankA(listsOf(createBooks()))
     const cash = idOf(lists, '現金')

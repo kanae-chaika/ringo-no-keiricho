@@ -313,7 +313,7 @@ onBeforeUnmount(() => {
     </div>
     <div class="lead">
       <div>青色申告特別控除の最高額（75万円）に必要な優良な電子帳簿のための書類です。</div>
-      <div>その期の1月1日から備え付けておく必要があります。</div>
+      <div>その年の1月1日から備え付けておく必要があります。</div>
       <div v-if="isBeforeStart">2027年の帳簿から使います。ここで作った書類は繰越すれば引き継がれます。</div>
       <ProcedureGuide lead="控除の種類と条件は、" />
     </div>

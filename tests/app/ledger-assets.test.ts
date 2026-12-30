@@ -43,7 +43,7 @@ function endingIn(year: YearFile, accountId: string, period: Period): number {
 }
 
 describe('資産を追加する', () => {
-  it('資産が年度のファイルに入り、今期の償却費・期末の帳簿価額・償却率が計算される', async () => {
+  it('資産がその年の帳簿のファイルに入り、今期の償却費・期末の帳簿価額・償却率が計算される', async () => {
     const book = await setupAssetBook()
     const { store } = book
 
@@ -688,7 +688,7 @@ describe('翌年の作成で作った伝票が使う勘定科目の「表示」'
     return [...balance.balanceSheet, ...balance.incomeStatement].some((item) => item.type === 'account' && item.accountId === accountId)
   }
 
-  it('翌年の伝票が事業主貸を使うと、翌年の年度のファイルと office.json の両方で事業主貸が「表示」になり、開き直した翌年の試算表に行が出る。前の年の表示設定は変わらない', async () => {
+  it('翌年の伝票が事業主貸を使うと、翌年のその年の帳簿のファイルと office.json の両方で事業主貸が「表示」になり、開き直した翌年の試算表に行が出る。前の年の表示設定は変わらない', async () => {
     const two = await setupHiddenOwnerDraw(50)
     const { store } = two
 

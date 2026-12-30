@@ -8,7 +8,7 @@ const IO_LOCATION = /^([^（\n]+)（(.+)）(?=: |$)/
 const ABSOLUTE_LOCATION = /^(?:\/|[A-Za-z]:[\\/]|\\\\)/
 const DETAILS = 'エラーの内容: '
 // 年度のフォルダに、年度のファイルが無いときの理由
-export const YEAR_FILE_MISSING = '年度のファイルがありません'
+export const YEAR_FILE_MISSING = 'その年の帳簿のファイルがありません'
 
 export class SettingsIoError extends Error {
   constructor(readonly operation: 'read' | 'write', cause: unknown) {
@@ -97,7 +97,7 @@ const EXPECTED_REFUSALS = [
   'ファイルの名前が長すぎます',
   '帳簿の指定がありません',
   '画面の指定が正しくありません',
-  '年度が一致しません',
+  '年が一致しません',
   '帳簿が切り替わりました',
   'ウインドウの指定が正しくありません',
   '元のウインドウに接続できません',
@@ -109,7 +109,7 @@ const EXPECTED_REFUSALS = [
   '開く途中でウインドウが閉じられました',
   '開けないファイル',
   YEAR_FILE_MISSING,
-  '年度のファイルが2つ以上あります',
+  'その年の帳簿のファイルが2つ以上あります',
   '印刷の結果を受け取れません',
   '印刷する画面がありません',
   '帳簿の場所に使えない文字があります',

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { relativePathFrom, resolveRelativePath } from '@core/io'
 
-// 年度のフォルダから見た、前の年の年度のファイルの相対パス（保存形式.md 4.1 の opening.from）。場所はどれも架空。
+// 年度のフォルダから見た、前の年のその年の帳簿のファイルの相対パス（保存形式.md 4.1 の opening.from）。場所はどれも架空。
 
 const NEXT = '/架空/帳簿/2026_架空の事業所.keiricho'
 const PREVIOUS = '/架空/帳簿/2025_架空の事業所.keiricho'

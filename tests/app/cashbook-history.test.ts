@@ -10,7 +10,7 @@ import { TEST_YEAR, yearFolderOf } from './support'
 enableAutoUnmount(afterEach)
 
 // 保存形式.md 4.1・4.7、要件定義.md 4章・5.10。出納帳の画面からキーで訂正・削除・取り消し・やり直しをしたときに、
-// 年度のファイルの履歴と伝票番号がどう残るかを確かめる。履歴の項目の中身は tests/ledger-history.test.ts と
+// その年の帳簿のファイルの履歴と伝票番号がどう残るかを確かめる。履歴の項目の中身は tests/ledger-history.test.ts と
 // tests/app/ledger-history.test.ts で確かめる。
 const NOW = () => new Date('2026-05-20T09:30:00+09:00')
 const OFFICE = '架空の事業所'
@@ -49,7 +49,7 @@ async function leaveRow(wrapper: VueWrapper): Promise<void> {
 }
 
 describe('出納帳の画面から入れた訂正・削除・取り消し・やり直し', () => {
-  it('金額を直す・行を消す・command + Z・shift + command + Z のたびに、年度のファイルの履歴が1件ずつ増える', async () => {
+  it('金額を直す・行を消す・command + Z・shift + command + Z のたびに、その年の帳簿のファイルの履歴が1件ずつ増える', async () => {
     const { wrapper, store, storage } = await mountEmptyCashbook()
     await typeRowWithoutAmount(wrapper, '架空の筆記具')
     await typeText('1280')

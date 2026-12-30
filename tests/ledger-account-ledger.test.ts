@@ -184,7 +184,7 @@ describe('行ごとの残高', () => {
     expect(entries.map((row) => row.balance)).toEqual([32000])
   })
 
-  it('科目の貸借は、年度のファイルの科目の side を使う', () => {
+  it('科目の貸借は、その年の帳簿のファイルの科目の side を使う', () => {
     const year = createLedgerYear()
     year.accounts = year.accounts.map((account) => (account.id === ACCOUNT.sales ? { ...account, side: 'debit' } : account))
     const entries = entriesOf(ledgerOf(year, ALL, ACCOUNT.sales, null))
@@ -339,7 +339,7 @@ describe('相手科目', () => {
     expect(row?.counterpart).toEqual(counterpart(ACCOUNT.ordinaryDeposit, '普通預金', null, null))
   })
 
-  it('名前は年度のファイルの科目の一覧から ID で引き、伝票の名前は使わない', () => {
+  it('名前はその年の帳簿のファイルの科目の一覧から ID で引き、伝票の名前は使わない', () => {
     const year = createLedgerYear()
     year.accounts = year.accounts.map((account) =>
       account.id === ACCOUNT.communication
@@ -439,7 +439,7 @@ describe('記入の行の補助科目と決算整理', () => {
     ])
   })
 
-  it('補助科目の名前は年度のファイルの補助科目の一覧から ID で引き、伝票の名前は使わない', () => {
+  it('補助科目の名前はその年の帳簿のファイルの補助科目の一覧から ID で引き、伝票の名前は使わない', () => {
     const year = createLedgerYear()
     year.accounts = year.accounts.map((account) =>
       account.id === ACCOUNT.ordinaryDeposit
@@ -645,7 +645,7 @@ describe('整数と引数', () => {
     }
   })
 
-  it('引数の年度のファイルを書き換えない', () => {
+  it('引数のその年の帳簿のファイルを書き換えない', () => {
     const year = createLedgerYear()
     ledgerOf(year, ALL, ACCOUNT.ordinaryDeposit, null)
     ledgerOf(year, CLOSING, ACCOUNT.rent, null)
