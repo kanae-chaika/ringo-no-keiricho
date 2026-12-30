@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>部品をそろえる：エラーの文</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.m{color:#5E5A69}
+.card{background:#fff;border:1px solid #DDDAE3;border-radius:10px}
+.smp{border:1px solid #DDDAE3;border-radius:8px;background:#FBFBFC;padding:12px 14px}
+.lb{font-size:12px;color:#4D4958;margin:10px 0 4px}
+.tb{border-collapse:collapse;width:100%;font-size:12px}
+.tb th,.tb td{border-bottom:1px solid #E8E5EC;padding:5px 8px;text-align:left;vertical-align:top}
+.tb th{background:#EEEEF0;color:#4D4958;font-weight:500}
+.fi{font:inherit;padding:6px 9px;border:1px solid #C8C4D0;border-radius:6px;background:#fff;color:#242229;box-sizing:border-box;width:220px}
+.ci{width:100%;box-sizing:border-box;font:inherit;color:inherit;padding:4px 7px;border:1px solid #C8C4D0;border-radius:6px;background:#fff}
+.err{border-color:#F0888C;box-shadow:inset 0 0 0 1px #F0888C}
+.e5{color:#8A3238;font-size:13px;font-weight:500}
+</style>
+</helmet>
+<div style="min-height: 860px; box-sizing: border-box; background: #F6F5F8; color: #242229; font-family: 'Noto Sans JP', system-ui, sans-serif; font-size: 13px; line-height: 1.5">
+<div style="padding: 20px 24px">
+<h1 style="margin: 0 0 4px; font-size: 20px">部品をそろえる：エラーの文（Issue 旧#73 の2）</h1>
+<p class="m" style="margin: 0 0 12px">Issue 旧#73 で決まった形の見本。欄・行の下に赤で出す理由の文は、この形にそろえる。</p>
+
+<section class="card" style="padding: 12px 14px; margin-bottom: 12px">
+<h2 style="margin: 0 0 8px; font-size: 16px">見た目</h2>
+<p style="margin: 0 0 8px">13px・少し太い（500）・赤（#8A3238）。<code>base.css</code> の <code>.error-text</code> を使う。理由が出ている欄には、赤い枠を付ける。</p>
+<div style="display: flex; flex-wrap: wrap; gap: 16px">
+<div class="smp" style="flex: 1 1 300px">
+<p class="lb" style="margin-top: 0">ブックマークの名前</p><input class="fi err" value=""><div class="e5">名前を入れてください</div>
+<p class="lb">資産管理台帳の取得日</p><input class="fi err" value="5/"><div class="e5">取得日は 2026/5/20 か 5/20 の形で入れてください</div>
+</div>
+<div class="smp" style="flex: 1 1 300px">
+<p class="lb" style="margin-top: 0">補助科目を足す窓</p><input class="ci err" value="あ" style="width: 220px"><div class="e5">KANAは半角の英字と数字で入れてください</div>
+</div>
+</div>
+</section>
+
+<section class="card" style="padding: 12px 14px">
+<h2 style="margin: 0 0 8px; font-size: 16px">出すとき</h2>
+<table class="tb">
+<tr><th>理由の種類</th><th>出すとき</th></tr>
+<tr><td>入れた値の間違い（日付の形、数字でない、など）</td><td>欄を離れたとき。打っている間は出さない</td></tr>
+<tr><td>足りない欄</td><td>行を離れたとき、または、ボタン（保存・追加など）を押したとき</td></tr>
+</table>
+<p class="m" style="margin: 8px 0 0">保存のボタンがある4画面（はじめの画面の「作る」、カードの設定の「保存」、事務手続の書類の「保存」、資産管理台帳の「追加」「保存」）は、欄を離れたときは間違いのある欄を赤い枠にするだけで、理由の文は、ボタンを押したときに、間違いのある欄と足りない欄の下に出す。間違いや足りない欄があってもボタンは押せ、押したときは保存（作成）しない。押したときに出る理由の文で、下の欄やボタンが下へずれるのはよい。横には動かさない（枠の幅を変えず、長い理由は折り返す）。</p>
+</section>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":860}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

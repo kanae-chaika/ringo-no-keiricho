@@ -1,0 +1,306 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><title>開いた画面のタブ・並べて表示・別ウインドウ</title><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="./year-menu.css"><style>
+body{margin:0}
+input:focus,button:focus,a:focus,select:focus,[tabindex]:focus{outline:2px solid #685C9C;outline-offset:-2px}
+input:focus,select:focus{outline-color:#4F86AE}
+a:focus{outline-color:#685C9C}
+.b:focus{outline-color:#5E5A69}
+.b[style*="#E9E6F4"]:focus{outline-color:#685C9C}
+[role="tablist"] .b:focus,.b[role="tab"]:focus,.b[aria-pressed]:focus,[aria-label="表示する帳票"] .b:focus{outline-color:#685C9C}
+.b[style*="#3A383D"]:focus{outline-color:#685C9C;outline-offset:2px}
+.nv a:focus{outline-color:#685C9C}
+input{accent-color:#3A383D}
+a{color:#685C9C}a:hover{color:#685C9C}
+.nv a{display:block;padding:3px 10px;border-radius:6px;color:#242229;text-decoration:none}
+.nv a:hover{background:#EAE7EE;color:#242229}
+.nv .gl{font-size:13px;font-weight:700;color:#242229;padding:2px 10px 4px}
+.nv .gl i{display:none}
+.nv>div+div{border-top:1px solid #DDDAE3;padding-top:8px}
+.nv>div>a{margin-left:10px;padding-left:12px}
+.nv a:hover{background:#EAE7EE;color:#242229}.nv a.on{background:#E9E6F4;color:#685C9C;font-weight:700}
+.r{display:grid;align-items:center;border-bottom:1px solid #E8E5EC;min-height:34px}
+.r>div{padding:6px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.h{background:#EEEEF0;color:#4D4958;font-size:12px;font-weight:500}
+.n{text-align:right;font-variant-numeric:tabular-nums}
+.r>div.n{overflow:visible;text-overflow:clip}
+.b{border:1px solid #C8C4D0;background:#fff;border-radius:6px;padding:0 12px;min-height:34px;font:inherit;color:#242229;cursor:pointer}
+.b:hover{background:#F0EEF3}
+.b:has(>.k:first-child){padding-left:8px;padding-right:8px}
+.k{font-family:-apple-system,BlinkMacSystemFont,system-ui,sans-serif;font-size:11px;gap:1px;border:1px solid #C8C4D0;border-radius:4px;padding:0 5px;background:#fff;color:#4D4958;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:18px;line-height:1;vertical-align:middle}
+.m{color:#5E5A69}
+.card{background:#fff;border:1px solid #DDDAE3;border-radius:10px;max-width:max-content}
+main p{width:0;min-width:100%;box-sizing:border-box}
+.mw:has(.card)>:not(.card):not(:has(.card)):not(:first-child){width:0;min-width:100%;box-sizing:border-box}
+.mw>.card{max-width:none}
+.memo{border:1px dashed #A9A4B5;border-radius:8px;padding:8px 12px;margin-top:10px;font-size:12px;color:#4D4958;width:0;min-width:100%;box-sizing:border-box}
+.memo b{display:block;font-size:11px;font-weight:500;color:#5E5A69;margin-bottom:2px}
+.memo ul{margin:0;padding-left:18px}
+.c{grid-template-columns:52px minmax(80px,104px) minmax(90px,128px) 92px 92px 100px}
+.d{grid-template-columns:minmax(110px,156px) 92px 92px 100px}
+.pane{flex:1 1 380px;min-width:0}
+/* 入力できる欄。入力している欄は青い枠、ほかの入力できる欄は灰色の枠 */
+.r>div.x{padding:3px 2px;overflow:visible}
+.w{border:2px solid #C8C4D0;border-radius:5px;background:#fff;padding:3px 6px;min-height:calc(1.5em + 10px);box-sizing:border-box;overflow:hidden;text-overflow:ellipsis}
+.tb{display:flex;overflow-x:auto;scrollbar-width:none;background:#EEEEF0;border-bottom:1px solid #DDDAE3;border-top:1px solid #DDDAE3;margin-top:4px}.old .tb{background:#DFDDE4}
+.tab{display:inline-flex;align-items:center;flex:none;border-right:1px solid #D3D0DA;color:#4D4958}.tab button{border:0;background:none;font:inherit;color:inherit;cursor:pointer;padding:6px 4px 6px 12px;white-space:nowrap}.tab button:only-child{padding-right:12px}
+.tab .x1{padding:0;width:20px;height:20px;margin-right:5px;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:#5E5A69}.tab .x1:hover{background:rgba(60,50,80,.14);color:#242229}
+.tab:hover{background:rgba(255,255,255,.5)}.tab.on{background:#fff;color:#685C9C;font-weight:700;box-shadow:inset 0 2px 0 #685C9C}.old .tab.on{background:#F1F0F3}
+.tt{display:flex;align-items:center;gap:6px;padding:8px 10px 4px;min-height:32px}.tt .sm{gap:6px}
+.ow{position:relative;margin-right:6px}.ow .mn{left:0;right:auto;top:34px;display:flex;gap:4px;font-weight:400}.ow .mn[hidden]{display:none}.co{display:block}.co+.co{border-left:1px solid #E8E5EC;padding-left:4px}.ti{margin:0 6px 0 0;font-size:15px;font-weight:700}.pn{overflow:visible!important}.bd{border-radius:0 0 10px 10px}.mg{display:block;font-size:11px;font-weight:700;color:#5E5A69;padding:6px 10px 2px}
+
+.pn{flex:1 1 0;min-width:0;background:#fff;border:1px solid #DDDAE3;border-radius:10px;overflow:hidden;min-height:calc(100vh / 1.077 - 92px);display:flex;flex-direction:column}
+.old,.old .r:not(.h){background:#F1F0F3}.old .h{background:#E3E1E7}.old .r{border-color:#DDDAE3}
+.ph{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px 10px;border-bottom:1px solid #DDDAE3}.yr{font-size:16px;margin-right:2px}
+.ro{background:#E3E1E7;color:#4D4958;border:1px solid #C8C4D0;border-radius:6px;padding:2px 8px;font-size:12px;font-weight:500;margin-right:4px}
+.se{position:relative;display:inline-flex}.se select{appearance:none;font:inherit;color:#242229;border:1px solid #C8C4D0;background:#fff;border-radius:6px;min-height:30px;padding:0 26px 0 10px;cursor:pointer}.se svg{position:absolute;right:9px;top:9px;pointer-events:none}
+.sm{min-height:30px;padding:0 8px;display:inline-flex;align-items:center}
+#q{font:inherit;border:1px solid #C8C4D0;border-radius:6px;min-height:30px;padding:0 10px;box-sizing:border-box;flex:1 1 120px;max-width:240px;min-width:0;background:#fff}.qs{display:flex;align-items:center;gap:6px;padding:7px 10px;border-bottom:1px solid #DDDAE3}
+.bd{overflow-x:auto;flex:1}.r{min-width:max-content}.r.c8,.r.v,.r.s{min-width:528px}
+.c8{grid-template-columns:32px 54px minmax(74px,1fr) minmax(58px,.7fr) minmax(98px,1.5fr) 66px 66px 76px}
+.v{grid-template-columns:minmax(112px,1.1fr) 62px minmax(118px,1.2fr) 62px minmax(126px,1.3fr)}
+.s{grid-template-columns:46px minmax(96px,1fr) minmax(114px,1.1fr) minmax(118px,1.2fr) 66px 84px}
+.r>div{padding:6px 5px}.w{padding:3px 5px}#scr{width:104px;text-overflow:ellipsis}.fd{background:#DDD9E3;color:#4D4958;border-radius:4px;padding:1px 5px;font-size:11px;margin-left:5px}
+.am{width:100%;box-sizing:border-box;font:inherit;text-align:right;padding:3px 6px;border:2px solid #4F86AE;border-radius:5px;background:#fff}
+.vo{border:1px solid #C8C4D0;border-radius:8px;overflow:hidden;margin:10px}.vo .r.v{min-width:510px}.vh{padding:7px 10px;border-bottom:1px solid #DDDAE3}.vo.hit{border-color:#685C9C;box-shadow:0 0 0 1px #685C9C}
+.go{cursor:pointer}.old .go:hover{background:#E6E3EB}.old .em{width:auto;min-width:0;margin:0;padding:24px;color:#5E5A69;font-size:12px}
+.ft{display:flex;flex-wrap:wrap;gap:16px;padding:8px 10px;font-size:12px;color:#4D4958}
+.mn{position:absolute;right:0;top:40px;z-index:9;background:#fff;border:1px solid #C8C4D0;border-radius:8px;box-shadow:0 6px 18px rgba(31,35,40,.14);padding:4px;white-space:nowrap}.mi{display:block;padding:7px 12px;border-radius:5px;cursor:pointer}.mi:hover{background:#F0EEF3}.mi.on{background:#E9E6F4;color:#685C9C;font-weight:700}.mi small{margin-left:8px;font-weight:400}
+
+body{min-width:0}[hidden]{display:none!important}.b:disabled{color:#B9B5C2;cursor:default}
+.q{font:inherit;border:1px solid #C8C4D0;border-radius:6px;min-height:30px;padding:0 10px;box-sizing:border-box;flex:1 1 120px;max-width:240px;min-width:0;background:#fff}
+.pon{background:#E9E6F4!important;border-color:#A79DD3!important;color:#685C9C!important;font-weight:700}.pills{display:inline-flex;gap:4px;margin-right:8px}
+.t4{grid-template-columns:minmax(150px,1.6fr) 1fr 1fr 1fr}
+body.mN .nv{display:block}body:not(.mN) .nv{display:none}
+body.mN .tt,body.mN .q{display:none}body:not(.mN) #hb,body:not(.mN) #hf,body:not(.mN) #hs{display:none!important}
+body.mN .q.show{display:block}
+body.mN main{padding:0!important}body.mN .pn{border:0;border-radius:0;min-height:100%;background:transparent}body.mN .tb{margin:0;border-top:0;padding-left:0}body.mN .ph{padding:12px 16px;border-bottom:0}body.mN .bd{margin:0 16px;border:1px solid #DDDAE3;border-radius:10px;background:#fff;flex:none;max-width:900px}
+.tab.on{box-shadow:none!important}.tab{position:relative;flex:0 1 auto;min-width:58px}.tab button[role=tab]{padding:6px 12px;overflow:hidden;text-overflow:ellipsis;min-width:0;width:100%}.tab .x1{flex:none}.tab button[role=tab]:not(:only-child){padding-right:4px}body:not(.mN) .pn:not(.act) .tab.on{color:#4D4958}
+.sm svg{display:block}.tt .bk,.tt .fw{padding:0 9px}.tt .yr{margin-left:6px}
+.big{padding:12px;width:380px;white-space:normal;box-sizing:border-box}.sg{display:flex;gap:8px}.sg button{flex:1;text-align:left;font:inherit;color:#242229;background:#fff;border:1px solid #C8C4D0;border-radius:8px;padding:8px 10px;cursor:pointer}.sg button:hover{background:#F6F4FA}.sg .sel{border-color:#685C9C;box-shadow:0 0 0 1px #685C9C;background:#F4F2FB}.sg b{display:block}.sg.v{flex-direction:column;gap:6px}.mh .ro,.mh2 .ro{margin-left:4px;font-weight:500}.mh2.t0{padding-top:0}.go2{display:flex;justify-content:flex-end;margin-top:12px}.bz select{text-overflow:ellipsis}#sb{width:230px}#sy{width:96px}#so{width:160px}.bz{display:flex;flex-wrap:wrap;gap:6px}.sg small{color:#5E5A69;font-size:12px}.mh2{display:block;font-size:12px;font-weight:700;color:#4D4958;padding:12px 2px 5px}.ys{display:flex;gap:6px}.scs{display:flex;gap:6px;border:1px solid #DDDAE3;border-radius:8px;padding:4px}.scs .co{flex:1}.sc{border:0;background:none;font:inherit;color:inherit;width:100%;text-align:left;white-space:nowrap;padding:5px 10px!important}.mh{display:block;font-weight:700;padding:2px 4px 8px}.ch{display:flex;align-items:center;gap:12px;width:100%;text-align:left;font:inherit;color:#242229;background:#fff;border:1px solid #C8C4D0;border-radius:8px;padding:10px 12px;cursor:pointer}.ch+.ch{margin-top:8px}.ch:hover{background:#F6F4FA;border-color:#A79DD3}.ch.sel{border:2px solid #685C9C;background:#F4F2FB}.ch svg{flex:none}.ch small{font-size:12px;color:#5E5A69}.cg{margin-left:8px;font-size:11px;background:#EAE7EE;color:#4D4958;border-radius:4px;padding:1px 6px}
+body[data-ro]{}body[data-ro] #pl{background:#F1F0F3!important}body[data-ro] #pl .bd{background:#F1F0F3}body[data-ro] #hr{padding:4px 10px}.qw{position:relative;display:flex;flex:1 1 150px;max-width:260px;min-width:0}.qw .q{flex:1;max-width:none;padding-left:42px}.qw .k{position:absolute;left:8px;top:6px;pointer-events:none}.pn:not(.act) .qw .k{opacity:.45}body.mN .qw{display:none}body.mN .qw.show{display:flex}body.mN .qw.show .q{display:block}body.mN .tb{margin:14px 16px 0;background:transparent;gap:4px;border-bottom:1px solid #C8C4D0;overflow:visible}body.mN .tab{border:1px solid #DDDAE3;border-bottom:0;border-radius:6px 6px 0 0;background:#EEEEF0}body.mN .tab:hover{background:#F6F5F8}body.mN .tab.on{background:#FBFBFC;border-color:#C8C4D0;margin-bottom:-1px;padding-bottom:1px}body.mN[data-ro] .tab{background:#E3E1E7}body.mN[data-ro] .tab.on{background:#F1F0F3}body:not(.mN) .tb{margin:4px 0 0;padding:0 10px;background:transparent!important;border-top:0;gap:4px;border-bottom:1px solid #C8C4D0}body:not(.mN) .tab{border:1px solid #DDDAE3;border-bottom:0;border-radius:6px 6px 0 0;background:#EEEEF0}body:not(.mN) .old .tab{background:#E3E1E7}body:not(.mN) .tab.on{background:#fff;border-color:#C8C4D0;margin-bottom:-1px;padding-bottom:1px}body:not(.mN) .old .tab.on{background:#F1F0F3}body:not(.mN) .tb{overflow:visible}.ys{align-items:flex-start}.yb small{display:block;font-size:11px;color:#5E5A69;padding:3px 2px 0}.sg button:disabled,.sc:disabled,.yb .b:disabled{color:#A9A5B3;background:#F3F2F5;cursor:default}.sg button:disabled small{color:#5E5A69}.sc:disabled{background:none}body.mN .tb,body:not(.mN) .tb{position:relative;overflow-x:auto;scrollbar-width:none;border-bottom:0;background:linear-gradient(#C8C4D0,#C8C4D0) bottom/100% 1px no-repeat!important}
+.tb::-webkit-scrollbar{display:none}body.mN .tab,body:not(.mN) .tab{border-bottom:1px solid #C8C4D0}body.mN .tab.on,body:not(.mN) .tab.on{margin-bottom:0;padding-bottom:0;border-bottom-color:transparent}
+</style></head><body><div style="zoom:1.077;height:calc(100vh / 1.077);overflow:hidden;display:flex;flex-direction:column;background:#FBFBFC;color:#242229;font-family:'Noto Sans JP',system-ui,sans-serif;font-size:13px;line-height:1.5"><header style="flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 16px; background: #FFFFFF; border-bottom: 2px solid #C2565F">
+<span style="display: inline-flex; align-items: center; gap: 8px; font-weight: 700; margin-right: 6px; white-space: nowrap"><svg width="26" height="26" viewBox="8 6 100 104" aria-hidden="true" style="flex: none; display: block"><g transform="translate(-13 -9) scale(0.95)"><path d="M60 40 C52 31 33 33 29 52 C25 71 36 98 50 100 C55 101 57 98 60 98 C63 98 65 101 70 100 C84 98 95 71 91 52 C87 33 68 31 60 40 Z" fill="#C2565F"/><path d="M60 40 C60 31 63 25 68 21" fill="none" stroke="#C2565F" stroke-width="4.5" stroke-linecap="round"/><path d="M67 29 C73 20 84 20 88 25 C84 33 73 34 67 29 Z" fill="#C2565F"/></g><rect x="57" y="47" width="46" height="60" rx="8" fill="#F8F9FA" stroke="#BABFC7" stroke-width="1.5"/><rect x="62.5" y="53" width="35" height="12" rx="3" fill="#B3AADF"/><g fill="#3D3E45"><rect x="62.5" y="70" width="9" height="8" rx="2"/><rect x="75.5" y="70" width="9" height="8" rx="2"/><rect x="88.5" y="70" width="9" height="8" rx="2"/><rect x="62.5" y="81.5" width="9" height="8" rx="2"/><rect x="75.5" y="81.5" width="9" height="8" rx="2"/><rect x="88.5" y="81.5" width="9" height="8" rx="2"/><rect x="62.5" y="93" width="9" height="8" rx="2"/><rect x="75.5" y="93" width="9" height="8" rx="2"/></g><rect x="88.5" y="93" width="9" height="8" rx="2" fill="#E07B1A"/></svg>林檎の経理帳</span>
+<a href="#" class="b" aria-label="はじめの画面" title="はじめの画面" style="display: inline-flex; align-items: center; padding: 0 10px; text-decoration: none"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true" style="flex: none" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 7.5L8 2.25l6 5.25"/><path d="M3.75 6.25v7.5h8.5v-7.5"/><path d="M6.5 13.75v-3.5h3v3.5"/></svg></a>
+<button class="b" id="hb" title="戻る ⌘[" aria-label="戻る" style="padding: 0 10px"><svg width="10" height="10" viewBox="0 0 12 12" aria-hidden="true" style="vertical-align: -1px; flex: none"><path d="M7.8 2l-4 4 4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+<button class="b" id="hf" title="進む ⌘]" aria-label="進む" style="padding: 0 10px"><svg width="10" height="10" viewBox="0 0 12 12" aria-hidden="true" style="vertical-align: -1px; flex: none"><path d="M4.2 2l4 4-4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+<span id="hn" style="padding: 0 4px; white-space: nowrap">サンプル事業所</span>
+<div class="year-menu" id="year-menu">
+  <button type="button" id="hy" class="b" style="display: inline-flex; align-items: center" aria-haspopup="menu" aria-expanded="false"><span id="year-label">2026年</span> <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" style="margin-left: 6px; vertical-align: -1px; flex: none"><path d="M2 4.2l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  <div id="year-menu-list" class="year-menu-list" role="menu" hidden></div>
+</div>
+<span id="hr" style="background: #FFF4BF; color: #6B5600; border: 1px solid #F2D675; border-radius: 6px; padding: 4px 10px; font-weight: 500">未確定</span>
+<div style="margin-left: auto; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px">
+<a id="hs" href="#" class="b" style="display: inline-flex; align-items: center; gap: 8px; text-decoration: none; min-width: 180px; color: #5E5A69"><span class="k">&#8984;F</span> 仕訳を検索</a>
+<span id="mw" style="position:relative"><button id="mb" class="b" aria-label="並べて表示" title="並べて表示" style="display:inline-flex;align-items:center;gap:6px"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true" style="flex: none" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="1.75" y="2.75" width="12.5" height="10.5" rx="1.5"/><path d="M8 2.75v10.5"/></svg></button><span id="mn" hidden class="mn big"></span></span>
+<span id="ww" style="position:relative"><button id="wb" class="b" aria-label="別ウインドウで開く" title="別ウインドウで開く" style="display: inline-flex; align-items: center; gap: 6px"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true" style="flex: none" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3H3.75a1.5 1.5 0 0 0-1.5 1.5v7.75a1.5 1.5 0 0 0 1.5 1.5h7.75a1.5 1.5 0 0 0 1.5-1.5V9"/><path d="M9.75 2.25h4v4M13.5 2.5L7.75 8.25"/></svg></button></span>
+<button class="b" aria-label="表示の大きさ" title="表示の大きさ" style="display: inline-flex; align-items: center; gap: 6px"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true" style="flex: none" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="6.75" cy="6.75" r="4.5"/><path d="M10.2 10.2l3.8 3.8M4.75 6.75h4M6.75 4.75v4"/></svg>100%<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" style="flex: none"><path d="M2 4.2l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+</div>
+</header><div style="display:flex;flex:1 1 0;min-height:0"><nav class="nv" aria-label="画面の切り替え" style="flex: 0 0 184px; overflow-y: auto; padding: 12px 10px; box-sizing: border-box">
+<div class="g0" style="margin-bottom: 8px">
+<div class="gl"><i></i>入力</div>
+<a href="#">出納帳</a>
+<a href="#">カード</a>
+<a href="#">振替伝票</a>
+<a href="#">按分一括</a>
+</div>
+<div class="g1" style="margin-bottom: 8px">
+<div class="gl"><i></i>帳票</div>
+<a href="#">仕訳日記帳</a>
+<a href="#">総勘定元帳・補助元帳</a>
+<a href="#">補助残高一覧表</a>
+<a href="#">合計残高試算表</a>
+<a href="#">年間推移試算表</a>
+<a href="#">訂正・削除の履歴</a>
+</div>
+<div class="g2" style="margin-bottom: 8px">
+<div class="gl"><i></i>資産</div>
+<a href="#">資産管理台帳</a>
+</div>
+<div class="g3" style="margin-bottom: 8px">
+<div class="gl"><i></i>設定</div>
+<a href="#">勘定科目・補助科目</a>
+<a href="#">摘要</a>
+<a href="#">年度（繰越・確定）</a>
+<a href="#">データの取り込み</a>
+<a href="#">事務手続の書類</a>
+</div>
+<div style="margin-bottom: 12px">
+<a href="#" style="margin-left: 0; padding-left: 10px">使い方</a>
+</div>
+</nav><main style="flex:1 1 0;min-width:0;overflow:auto;padding:12px 14px 20px;box-sizing:border-box"><div style="display:flex;gap:12px;align-items:stretch;min-height:100%"><section class="pn" id="pl"><div class="tt"><span class="ow"><button class="b sm mbtn" aria-label="メニュー" title="メニュー"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 3.5h10M2 7h10M2 10.5h10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button><span class="mn pm" hidden><span class="co"><span class="mg">入力</span><span class="mi">出納帳</span><span class="mi">カード</span><span class="mi">振替伝票</span><span class="mi">按分一括</span><span class="mg">帳票</span><span class="mi">仕訳日記帳</span><span class="mi">総勘定元帳・補助元帳</span><span class="mi">補助残高一覧表</span><span class="mi">合計残高試算表</span><span class="mi">年間推移試算表</span><span class="mi">訂正・削除の履歴</span></span><span class="co"><span class="mg">資産</span><span class="mi">資産管理台帳</span><span class="mg">設定</span><span class="mi">勘定科目・補助科目</span><span class="mi">摘要</span><span class="mi">年度（繰越・確定）</span><span class="mi">データの取り込み</span><span class="mi">事務手続の書類</span></span></span></span><button class="b sm bk" aria-label="戻る" title="戻る ⌘["><svg width="10" height="10" viewBox="0 0 12 12" aria-hidden="true" style="vertical-align: -1px; flex: none"><path d="M7.8 2l-4 4 4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="b sm fw" aria-label="進む" title="進む ⌘]"><svg width="10" height="10" viewBox="0 0 12 12" aria-hidden="true" style="vertical-align: -1px; flex: none"><path d="M4.2 2l4 4-4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><b class="yr"></b><span style="flex:1"></span><button class="b sm" id="cll" aria-label="左を閉じる" title="左を閉じる"><svg width="12" height="12" viewBox="0 0 12 12"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button></div>
+<div class="tb" role="tablist"></div><div class="ph"><span class="pills"></span><span class="se aw"><select class="ac" aria-label="勘定科目"></select><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4.2l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="se pw"><select class="pe" aria-label="期間"></select><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4.2l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="qw"><span class="k">⌘F</span><input class="q" placeholder="仕訳を検索" aria-label="仕訳を検索"></span></div><div class="bd"></div></section><section class="pn" id="pr"><div class="tt"><span class="ow"><button class="b sm mbtn" aria-label="メニュー" title="メニュー"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 3.5h10M2 7h10M2 10.5h10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button><span class="mn pm" hidden><span class="co"><span class="mg">入力</span><span class="mi">出納帳</span><span class="mi">カード</span><span class="mi">振替伝票</span><span class="mi">按分一括</span><span class="mg">帳票</span><span class="mi">仕訳日記帳</span><span class="mi">総勘定元帳・補助元帳</span><span class="mi">補助残高一覧表</span><span class="mi">合計残高試算表</span><span class="mi">年間推移試算表</span><span class="mi">訂正・削除の履歴</span></span><span class="co"><span class="mg">資産</span><span class="mi">資産管理台帳</span><span class="mg">設定</span><span class="mi">勘定科目・補助科目</span><span class="mi">摘要</span></span></span></span><button class="b sm bk" aria-label="戻る" title="戻る ⌘["><svg width="10" height="10" viewBox="0 0 12 12" aria-hidden="true" style="vertical-align: -1px; flex: none"><path d="M7.8 2l-4 4 4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="b sm fw" aria-label="進む" title="進む ⌘]"><svg width="10" height="10" viewBox="0 0 12 12" aria-hidden="true" style="vertical-align: -1px; flex: none"><path d="M4.2 2l4 4-4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><b class="yr" id="ry"></b><span class="ro" id="rro">閲覧のみ</span><span style="flex:1"></span><button class="b sm" id="wr" aria-label="別ウインドウで開く" title="別ウインドウで開く"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true" style="flex: none" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3H3.75a1.5 1.5 0 0 0-1.5 1.5v7.75a1.5 1.5 0 0 0 1.5 1.5h7.75a1.5 1.5 0 0 0 1.5-1.5V9"/><path d="M9.75 2.25h4v4M13.5 2.5L7.75 8.25"/></svg></button><button class="b sm" id="cl" aria-label="閉じる" title="閉じる"><svg width="12" height="12" viewBox="0 0 12 12"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button></div>
+<div class="tb" role="tablist"></div><div class="ph"><span class="pills"></span><span class="se aw"><select class="ac" aria-label="勘定科目"></select><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4.2l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="se pw"><select class="pe" aria-label="期間"></select><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4.2l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="qw"><span class="k">⌘F</span><input class="q" placeholder="仕訳を検索" aria-label="仕訳を検索"></span></div><div class="bd"></div></section></div></main></div></div><script>const $=i=>document.getElementById(i),f=n=>n.toLocaleString(),nm=(a,s)=>s?a+' / '+s:a,BK='普通預金 / A銀行';
+const D={2024:{o:{'現金':50000,[BK]:500000,'売掛金 / C社':319800,'車両運搬具':720000,'元入金':-1589800},e:[
+[1,2,10,[['普通預金','A銀行','売掛金','C社',319800,'1月分 入金']]],[2,3,8,[['車両費','ガソリン','現金','',8000,'ガソリン']]],[3,3,31,[['通信費','電話','普通預金','A銀行',7800,'3月分 電話代']]],
+[4,12,31,[['売掛金','C社','売上高','',330000,'12月分 売上']],1],[5,12,31,[['減価償却費','','車両運搬具','',180000,'軽トラック 償却費']],1]]},
+2025:{o:{'現金':42000,[BK]:812000,'売掛金 / C社':330000,'車両運搬具':540000,'元入金':-1724000},e:[
+[1,1,8,[['消耗品費','','現金','',1280,'文房具']]],[2,1,31,[['通信費','電話','普通預金','A銀行',7800,'1月分 電話代']]],
+[3,2,14,[['普通預金','A銀行','売掛金','C社',330000,'1月分 入金']]],[4,2,28,[['通信費','電話','普通預金','A銀行',7800,'2月分 電話代']]],
+[5,2,28,[['売掛金','C社','売上高','',275000,'2月分 売上']],1],[6,3,3,[['車両費','ガソリン','現金','',5400,'ガソリン']]],
+[7,3,10,[['普通預金','A銀行','売掛金','C社',275000,'2月分 入金']]],[8,3,14,[['消耗品費','','普通預金','A銀行',48200,'プリンター']]],
+[9,3,20,[['車両費','整備','普通預金','A銀行',52000,'車検 整備代'],['租税公課','','普通預金','A銀行',24600,'車検 重量税'],['損害保険料','','普通預金','A銀行',17650,'車検 自賠責']],1],
+[10,3,25,[['現金','','普通預金','A銀行',30000,'引き出し']]],[11,3,31,[['通信費','電話','普通預金','A銀行',7800,'3月分 電話代']]],
+[12,3,31,[['水道光熱費','電気','普通預金','A銀行',9620,'3月分 電気代']]],[13,12,31,[['減価償却費','','車両運搬具','',180000,'軽トラック 償却費']],1]]},
+2026:{e:[[1,1,9,[['消耗品費','','現金','',2200,'コピー用紙']]],[2,1,31,[['通信費','電話','普通預金','A銀行',7800,'1月分 電話代']]],
+[3,2,28,[['売掛金','C社','売上高','',297000,'2月分 売上']],1],[4,2,28,[['通信費','電話','普通預金','A銀行',7800,'2月分 電話代']]],
+[5,3,10,[['普通預金','A銀行','売掛金','C社',297000,'2月分 入金']]],[6,3,16,[['現金','','普通預金','A銀行',30000,'引き出し']]]]}};
+// 別の事業の帳簿。年の代わりに、事業所の名前と年を鍵にする
+const HOME='サンプル事業所',BZ={'サンプル第二事業':[2026,2025,2024],'青果店':[2026,2025]},isBiz=y=>String(y).includes(' '),homeOf=y=>isBiz(y)?y.split(' ')[0]:HOME,yearOf=y=>isBiz(y)?+y.split(' ')[1]:y,keyOf=(n,y)=>n===HOME?y:n+' '+y,yearsOf=n=>n===HOME?years:BZ[n],B1={o:{'現金':20000,[BK]:150000,'元入金':-170000},e:[[1,2,5,[['消耗品費','','現金','',3300,'名刺']]],[2,3,5,[['普通預金','A銀行','売上高','',88000,'2月分 売上']]],[3,3,12,[['通信費','電話','普通預金','A銀行',3200,'2月分 電話代']]]]};for(const n in BZ)for(const y of BZ[n])D[n+' '+y]=B1;
+const PL=['売上高','消耗品費','通信費','車両費','租税公課','損害保険料','水道光熱費','減価償却費'],isPL=k=>PL.includes(k.split(' / ')[0]);
+function sums(y,m=12){const s={};for(const k in D[y].o)s[k]=[0,0,D[y].o[k]];for(const [,mo,,ls] of D[y].e)if(mo<=m)for(const l of ls){const a=nm(l[0],l[1]),b=nm(l[2],l[3]);(s[a]??=[0,0,0])[0]+=l[4];s[a][2]+=l[4];(s[b]??=[0,0,0])[1]+=l[4];s[b][2]-=l[4]}return s}
+{const s=sums(2025),o={};let t=0;for(const k in s)if(!isPL(k)&&k!=='元入金'&&s[k][2]){o[k]=s[k][2];t+=s[k][2]}o['元入金']=-t;D[2026].o=o}
+const cell=(t,c='')=>`<div class="${c}" title="${String(t).replace(/<[^>]+>/g,'')}">${t}</div>`,N=t=>cell(t,'n'),row=(cl,cs,x='')=>`<div class="r ${cl}" ${x}>${cs.join('')}</div>`;
+const B=t=>'<b>'+f(t)+'</b>',LAST='style="border-bottom:0"',V='<span class="fd">振伝</span>',W=t=>`<div class="x"><div class="w">${t}</div></div>`;
+function book(y,key,m,led,input){let b=D[y].o[key]||0,carry=b,out='',si=0,so=0;
+ for(const [no,mo,d,ls,v] of D[y].e)for(const l of ls){const dr=nm(l[0],l[1])===key,cr=nm(l[2],l[3])===key;if(!dr&&!cr)continue;b+=dr?l[4]:-l[4];if(m&&mo<m)carry=b;if(m&&mo!==m)continue;dr?si+=l[4]:so+=l[4];
+  out+=row('c8',[cell(no,'n m'),cell(mo+'/'+d),cell(dr?l[2]:l[0]),cell(dr?l[3]:l[1]),cell(l[5]+(v&&!led?V:'')),N(dr?f(l[4]):''),N(dr?'':f(l[4])),N(f(b))])}
+ const now=(()=>{let z=D[y].o[key]||0;for(const [,mo,,ls] of D[y].e)if(!m||mo<=m)for(const l of ls){if(nm(l[0],l[1])===key)z+=l[4];if(nm(l[2],l[3])===key)z-=l[4]}return z})();
+ return row('c8 h',[cell('番号','n'),cell('日付'),cell('相手科目'),cell('補助科目'),cell('摘要'),N(led?'借方':'収入'),N(led?'貸方':'支出'),N('残高')])
+ +row('c8',[cell(''),cell(''),cell(''),cell(''),cell(m>1?'前月からの繰越':'開始残高','m'),cell(''),cell(''),N(f(carry))])+out
+ +(input?row('c8',[cell(''),W('3/19'),W('車両費'),W('整備'),W('車検 整備代'),cell('—','n m'),'<div class="x"><input aria-label="支出" class="am"></div>',cell(f(now),'n m')],'style="background:#E4EEF6"')
+ :row('c8',[cell(''),cell(''),cell(''),cell(''),cell('合計','m'),N(B(si)),N(B(so)),cell('')],LAST))}
+function vou(y,m,hit){const v=D[y].e.filter(e=>e[4]&&(!m||e[1]===m));if(!v.length)return em('この期間の振替伝票はありません');
+ return v.map(([no,mo,d,ls])=>{const t=ls.reduce((a,l)=>a+l[4],0);return `<div class="vo${hit===no?' hit':''}"><div class="vh"><span class="m">番号</span> ${no}<span class="m" style="margin-left:14px">日付</span> ${mo}/${d}</div>`
+ +row('v h',[cell('借方'),N('金額'),cell('貸方'),N('金額'),cell('摘要')])+ls.map(l=>row('v',[cell(nm(l[0],l[1])),N(f(l[4])),cell(nm(l[2],l[3])),N(f(l[4])),cell(l[5])])).join('')+row('v',[cell('合計','m'),N(B(t)),cell(''),N(B(t)),cell('')],LAST)+'</div>'}).join('')}
+function trial(y,m){const s=sums(y,m||12);return row('t4 h',[cell('勘定科目'),N('借方'),N('貸方'),N('残高')])+Object.keys(s).map(k=>row('t4',[cell(k),N(f(s[k][0])),N(f(s[k][1])),N(f(Math.abs(s[k][2])))])).join('')}
+const em=t=>`<p class="em">${t}</p>`;
+function find(y,q){const w=q.trim().split(/[\s　]+/),rs=[];for(const [no,mo,d,ls,v] of D[y].e)for(const l of ls){const t=[nm(l[0],l[1]),nm(l[2],l[3]),l[5],l[4],mo+'/'+d].join(' ');if(w.every(x=>t.includes(x.replace(/,/g,''))))rs.push([no,mo,d,l,v])}
+ if(!rs.length)return em(y+'年に、合う仕訳はありません');
+ return row('s h',[cell('日付'),cell('借方'),cell('貸方'),cell('摘要'),N('金額'),cell('入力した画面')])+rs.map(([no,mo,d,l,v])=>row('s go',[cell(mo+'/'+d),cell(nm(l[0],l[1])),cell(nm(l[2],l[3])),cell(l[5]),N(f(l[4])),cell(v?'振替伝票':'出納帳')],`tabindex="0" data-no="${no}"`)).join('')+`<p class="em" style="padding:8px 10px">${rs.length}件。行を押すと、入力した画面で開きます</p>`}
+// 左右それぞれが、開いているタブ・画面ごとの選んだもの・戻る進むを持つ
+const init=()=>({a:BK,p:3,q:'',h:0}),mk=(y,n)=>({y,o:[n],c:n,m:{[n]:init()},b:[],w:[]});
+let mode='n',act='l';const P={l:mk(2026,'出納帳'),r:mk(2025,'出納帳')};
+const st=p=>P[p].m[P[p].c]??=init(),X='<svg width="9" height="9" viewBox="0 0 10 10"><path d="M1.5 1.5l7 7M8.5 1.5l-7 7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
+const snap=p=>({c:P[p].c,s:{...st(p)}});
+function move(p,n,s){const t=P[p];t.b.push(snap(p));t.w=[];if(!t.o.includes(n))t.o.push(n);t.c=n;if(s)t.m[n]={...init(),...s};draw(p)}
+function step(p,back){const t=P[p],from=back?t.b:t.w,to=back?t.w:t.b;if(!from.length)return;to.push(snap(p));const z=from.pop();if(!t.o.includes(z.c))t.o.push(z.c);t.c=z.c;t.m[z.c]=z.s;draw(p)}
+function shut(p,n){const t=P[p],i=t.o.indexOf(n);if(t.c===n){t.b.push(snap(p));t.w=[]}t.o.splice(i,1);if(t.c===n)t.c=t.o[Math.min(i,t.o.length-1)];draw(p)}
+function draw(p){const t=P[p],s=st(p),R=$('p'+p),q=c=>R.querySelector(c),y=t.y,n=t.c;
+ if(p==='l')q('.yr').textContent=yearOf(y)+'年';
+ q('.tb').innerHTML=t.o.map(k=>`<span class="tab${k===n?' on':''}" data-n="${k}" style="min-width:${Math.min(k.length,4)*13+(t.o.length>1?44:26)}px"><button role="tab" title="${k}" aria-selected="${k===n}">${k}</button>${t.o.length>1?`<button class="x1" aria-label="${k}を閉じる" title="閉じる">${X}</button>`:''}</span>`).join('');
+ const strip=q('.tb'),active=strip.querySelector('.on');if(active.offsetLeft<strip.scrollLeft)strip.scrollLeft=active.offsetLeft;else if(active.offsetLeft+active.offsetWidth>strip.scrollLeft+strip.clientWidth)strip.scrollLeft=active.offsetLeft+active.offsetWidth-strip.clientWidth;
+ R.querySelectorAll('.mi').forEach(x=>x.classList.toggle('on',x.textContent===n));if(p==='l')document.querySelectorAll('.nv a').forEach(x=>x.classList.toggle('on',x.textContent===n));
+ const cash=n==='出納帳',led=n==='総勘定元帳・補助元帳',known=cash||led||n==='振替伝票'||n==='合計残高試算表',acc=cash?[BK,'現金']:[...new Set(D[y].e.flatMap(e=>e[3].flatMap(l=>[nm(l[0],l[1]),nm(l[2],l[3])])))];
+ q('.ac').innerHTML=acc.map(k=>`<option>${k}</option>`).join('');if(!acc.includes(s.a))s.a=acc[0];q('.ac').value=s.a;q('.pe').value=s.p;if(q('.q').value!==s.q)q('.q').value=s.q;
+ q('.pills').innerHTML=['現金',BK].map((k,i)=>`<button class="b${k===s.a?' pon':''}" data-a="${k}"><span class="k">⌘${i+1}</span> ${k}</button>`).join('');
+ const pill=p==='l'&&mode==='n'&&cash;q('.pills').style.display=pill?'':'none';q('.aw').style.display=(cash||led)&&!pill?'':'none';q('.pw').style.display=known?'':'none';
+ q('.bd').innerHTML=s.q.trim()?find(y,s.q):cash?book(y,s.a,s.p,0,p==='l'&&!SELF&&s.a===BK&&s.p===3):led?book(y,s.a,s.p,1):n==='振替伝票'?vou(y,s.p,s.h):n==='合計残高試算表'?trial(y,s.p):em('「'+n+'」の中身は、見本では省略しています');
+ for(const [c,h] of [['.bk',t.b],['.fw',t.w]])R.querySelectorAll(c).forEach(b=>b.disabled=!h.length);if(p==='l'){$('hb').disabled=!t.b.length;$('hf').disabled=!t.w.length}}
+function focusSide(p){act=p;for(const k of 'lr')$('p'+k).classList.toggle('act',k===p)}
+const G=[['入力',['出納帳','カード','振替伝票','按分一括']],['帳票',['仕訳日記帳','総勘定元帳・補助元帳','補助残高一覧表','合計残高試算表','年間推移試算表','訂正・削除の履歴']],['資産',['資産管理台帳']],['設定',['勘定科目・補助科目','摘要']]];
+const years=Object.keys(D).filter(y=>!isBiz(y)).map(Number).sort((a,b)=>b-a);
+let pk='s',py=2025,pw=0;
+// 同じ期を出せるのは、いつもの画面のほかに1か所だけ。並べて表示と別ウインドウのメニューで、同じ判定を使う
+// SELF は、閲覧のみの別ウインドウで開いている帳簿。parentYear は、その元のウインドウの帳簿
+let SELF=0,parentYear=null;const mainYear=()=>parentYear??P.l.y;const WIN={},taken=y=>y===SELF||WIN[y]&&!WIN[y].closed?'別ウインドウで開いています':mode!=='n'&&P.r.y===y?'並べて表示しています':'';
+// 別の事業。別ウインドウは入力できるので、1つの事業を1か所だけ。並べて表示は閲覧のみなので、別ウインドウで入力している帳簿も選べる
+let bn='サンプル第二事業',by=2026;const FILE='ファイルから選ぶ…',WT='別ウインドウで開いています';
+const bizTaken=n=>n===HOME&&homeOf(mainYear())!==HOME||Object.keys(WIN).some(k=>homeOf(k)===n&&!WIN[k].closed)?WT:'';
+const bizYearTaken=y=>pw?taken(keyOf(bn,y)):'';
+// 右の帳簿を別ウインドウへ移すボタン。別の事業をもう別ウインドウで開いているときは、押せない
+function drawMove(){const n=homeOf(P.r.y),why=n===homeOf(mainYear())?'':bizTaken(n);$('wr').disabled=!!why;$('wr').title=why||'別ウインドウで開く'}
+const sel=(id,label,items)=>`<span class="se"><select id="${id}" aria-label="${label}">${items.map(([v,t,no,on])=>`<option value="${v}"${no?' disabled':''}${on?' selected':''}>${t}${no?'：'+no:''}</option>`).join('')}</select><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4.2l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>`;
+// 選んでいる帳簿。もう出しているなど、開けないときは null
+function viewTarget(){
+ if(pk==='b')return pw&&bizTaken(bn)||bizYearTaken(by)?null:keyOf(bn,by);
+ const y=pk==='s'?mainYear():py;return y===null||taken(y)?null:y;
+}
+function pop(){const current=mainYear(),me=homeOf(current),s=taken(current),ys=yearsOf(me).map(y=>keyOf(me,y)).filter(y=>y!==current),free=ys.filter(y=>!taken(y));
+ if(pk==='s'&&s)pk=free.length?'o':'b';if(pk==='o'&&!ys.length)pk=s?'b':'s';if(!free.includes(py))py=free[0]??ys[0]??null;
+ const bs=[HOME,...Object.keys(BZ)].filter(n=>n!==me),no=n=>pw?bizTaken(n):'';
+ if(!bs.includes(bn)||no(bn))bn=bs.find(n=>!no(n))||bs[0];if(!yearsOf(bn).includes(by)||bizYearTaken(by))by=yearsOf(bn).find(y=>!bizYearTaken(y))||yearsOf(bn)[0];
+ const col=g=>'<span class="co">'+g.map(([t,l])=>`<span class="mg">${t}</span>`+l.map(n=>`<button class="mi sc" data-n="${n}">${n}</button>`).join('')).join('')+'</span>',go=`<span class="go2"><button class="b sm" id="go"${viewTarget()===null?' disabled':''}>開く</button></span>`,ago=y=>({1:'（前期）',2:'（前々期）'})[yearOf(current)-yearOf(y)]||'';
+ // 並べて表示は、どれも閲覧のみ。別ウインドウは、同じ事業だけが閲覧のみなので、見出しで分けて印を付ける
+ const bA=`<button data-k="s" class="${pk==='s'?'sel':''}"${s?' disabled':''}><b>いま開いている帳簿</b><small>${s||yearOf(current)+'年（今期）の別の画面'}</small></button><button data-k="o" class="${pk==='o'?'sel':''}"${ys.length?'':' disabled'}><b>別の期の帳簿</b></button>`,bB=`<button data-k="b" class="${pk==='b'?'sel':''}"><b>別の事業の帳簿</b></button>`;
+ // 画面を選ぶのは、同じ期のときだけ。別の期・別の事業は「開く」で開く
+ $('mn').innerHTML=(pw?`<span class="mh">別ウインドウで開くもの</span><span class="mh2 t0">同じ事業 <span class="ro">閲覧のみ</span></span><span class="sg v">${bA}</span><span class="mh2">別の事業</span><span class="sg v">${bB}</span>`:`<span class="mh">右に並べるもの <span class="ro">閲覧のみ</span></span><span class="sg v">${bA}${bB}</span>`)
+ +(pk==='s'?`<span class="mh2">どの画面</span><span class="scs">${col(G.slice(0,2))}${col(G.slice(2))}</span>`
+ :pk==='o'?`<span class="mh2">どの期</span><span class="bz">${sel('so','どの期',ys.map(y=>[y,yearOf(y)+'年'+ago(y),taken(y),y===py]))}</span>${go}`
+ :`<span class="mh2">どの帳簿</span><span class="bz">${sel('sb','事業',[...bs.map(n=>[n,n,no(n),n===bn]),[FILE,FILE]])}${sel('sy','年度',yearsOf(bn).map(y=>[y,y+'年',bizYearTaken(y),y===by]))}</span>${go}`)}
+setInterval(()=>{for(const y in WIN)if(WIN[y].closed){delete WIN[y];drawMove();if(!$('mn').hidden)pop()}},400);
+// 同じ事業なら閲覧のみで開くので、元のウインドウの帳簿を渡す。別の事業は入力できるので、渡さない
+function openWin(t){const win=window.open(location.href.split('#')[0]+'#'+encodeURIComponent(JSON.stringify({...t,parentYear:homeOf(t.y)===homeOf(mainYear())?mainYear():null})),'_blank','width=1380,height=884');if(win)WIN[t.y]=win;drawMove()}
+// 別の期・別の事業は、今見ているのと同じ画面で開く（2つめの画面に出せない画面なら、出納帳）。別ウインドウの別の事業は出納帳
+const same=()=>G.some(g=>g[1].includes(P.l.c))?P.l.c:'出納帳';
+function openRight(y,n){if(pw)return openWin(mk(y,n));P.r=mk(y,n);setMode(!SELF&&y===P.l.y?'s':'o');focusSide('r')}
+function setMode(m){if(!SELF)$('year-label').textContent=yearOf(P.l.y)+'年';mode=m;document.body.className=m==='n'?'mN':'mS';$('pr').hidden=m==='n';const isSplit=m!=='n';$('pr').classList.toggle('old',isSplit);
+ const sameBiz=homeOf(P.r.y)===homeOf(P.l.y);
+ $('ry').textContent=(sameBiz?'':homeOf(P.r.y)+' ')+yearOf(P.r.y)+'年';$('rro').hidden=!isSplit;$('pr').querySelector('.q').placeholder=sameBiz&&P.r.y!==P.l.y?yearOf(P.r.y)+'年の仕訳を検索':'仕訳を検索';
+ drawMove();$('mb').classList.toggle('pon',m!=='n');$('mb').title=m==='n'?'並べて表示':'並べて表示をやめる';$('cll').hidden=m!=='s';$('cl').title=m==='s'?'右を閉じる':'閉じる';focusSide('l');draw('l');draw('r')}
+for(const p of 'lr'){const R=$('p'+p),q=c=>R.querySelector(c);q('.pe').innerHTML='<option value="0">期間：全期間</option>'+[...Array(12)].map((_,i)=>`<option value="${i+1}">期間：${i+1}月</option>`).join('');
+ R.addEventListener('mousedown',()=>focusSide(p));R.addEventListener('focusin',()=>focusSide(p));
+ q('.tb').onclick=e=>{const t=e.target.closest('.tab');if(t)e.target.closest('.x1')?shut(p,t.dataset.n):t.dataset.n!==P[p].c&&move(p,t.dataset.n)};
+ q('.ac').onchange=e=>{st(p).a=e.target.value;draw(p)};q('.pe').onchange=e=>{st(p).p=+e.target.value;draw(p)};q('.q').oninput=e=>{st(p).q=e.target.value;draw(p)};
+ q('.pills').onclick=e=>{const b=e.target.closest('[data-a]');if(b){st(p).a=b.dataset.a;draw(p)}};q('.bk').onclick=()=>step(p,1);q('.fw').onclick=()=>step(p,0);
+ q('.mbtn').onclick=()=>{q('.pm').hidden=!q('.pm').hidden};q('.pm').onclick=e=>{const i=e.target.closest('.mi');if(i){q('.pm').hidden=true;if(i.textContent!==P[p].c)move(p,i.textContent)}};
+ const go=e=>{const r=e.target.closest('.go');if(!r)return;const x=D[P[p].y].e.find(z=>z[0]==r.dataset.no),l=x[3][0];move(p,x[4]?'振替伝票':'出納帳',{p:x[1],h:x[0],a:nm(l[0],l[1])==='現金'||nm(l[2],l[3])==='現金'&&nm(l[0],l[1])!==BK?'現金':BK})};
+ q('.bd').onclick=go;q('.bd').onkeydown=e=>{if(e.key==='Enter')go(e)}}
+document.querySelector('.nv').onclick=e=>{const a=e.target.closest('a');if(a){e.preventDefault();if(a.textContent!==P.l.c)move('l',a.textContent)}};
+$('hb').onclick=()=>step('l',1);$('hf').onclick=()=>step('l',0);$('hs').onclick=e=>{e.preventDefault();seek('l')};
+const menu=w=>{const same=pw===w&&!$('mn').hidden;pw=w;pop();$('mw').after($('mn'));$(w?'ww':'mw').append($('mn'));$('mn').hidden=same};
+$('mb').onclick=()=>mode==='n'?menu(0):($('mn').hidden=true,setMode('n'));$('wb').onclick=()=>menu(1);$('wr').onclick=()=>{openWin(P.r);setMode('n')};$('cll').onclick=()=>{P.l=P.r;P.r=mk(2025,'出納帳');setMode('n')};$('cl').onclick=()=>setMode('n');
+$('mn').onclick=e=>{
+  e.stopPropagation();
+  const button=e.target.closest('button');
+  if(!button||button.disabled)return;
+  if(button.dataset.k){pk=button.dataset.k;pop();return}
+  if(!button.matches('.sc,#go'))return;
+  const target=viewTarget();
+  if(target===null){pop();return}
+  $('mn').hidden=true;
+  openRight(target,button.matches('.sc')?button.dataset.n:pk==='b'&&pw?'出納帳':same());
+};
+$('mn').onchange=e=>{const v=e.target.value;if(e.target.id==='so')py=isBiz(v)?v:+v;else if(e.target.id==='sy')by=+v;else if(v!==FILE){bn=v;by=0}pop()};
+const yearMenu=$('year-menu-list'), yearToggle=$('hy');
+function closeYearMenu(returnFocus){
+  yearMenu.hidden=true;
+  yearToggle.setAttribute('aria-expanded','false');
+  if(returnFocus)yearToggle.focus();
+}
+yearToggle.onclick=()=>{
+  if(!yearMenu.hidden){closeYearMenu(true);return}
+  yearMenu.innerHTML=yearsOf(homeOf(P.l.y)).map(y=>`<button type="button" role="menuitemradio" aria-checked="${y===yearOf(P.l.y)}" data-year="${y}">${y}年</button>`).join('')
+    +'<button type="button" role="menuitem">年度（繰越・確定）</button>';
+  yearMenu.hidden=false;
+  yearToggle.setAttribute('aria-expanded','true');
+  yearMenu.querySelector('[aria-checked="true"]').focus();
+};
+yearMenu.onclick=e=>{
+  const item=e.target.closest('button');
+  if(!item)return;
+  closeYearMenu(true);
+  if(!item.dataset.year){
+    const page='年度（繰越・確定）';
+    if(P.l.c!==page)move('l',page);
+    return;
+  }
+  const me=homeOf(P.l.y),year=Number(item.dataset.year);
+  if(year===yearOf(P.l.y))return;
+  // 閉じるのは、同じ事業の別ウインドウだけ
+  for(const y in WIN)if(homeOf(y)===me)WIN[y].close();
+  P.l=mk(keyOf(me,year),'出納帳');
+  $('hr').textContent=year===2026?'未確定':'確定済み';
+  setMode('n');
+};
+$('year-menu').onkeydown=e=>{
+  if(yearMenu.hidden)return;
+  if(e.key==='Escape'){e.preventDefault();closeYearMenu(true)}
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+    e.preventDefault();
+    const items=[...yearMenu.querySelectorAll('button')];
+    items[items.indexOf(document.activeElement)+(e.key==='ArrowDown'?1:-1)]?.focus();
+  }
+};
+$('year-menu').onfocusout=e=>{
+  if(e.relatedTarget&&!$('year-menu').contains(e.relatedTarget))closeYearMenu(false);
+};
+document.addEventListener('click',e=>{if(!e.target.closest('#year-menu'))closeYearMenu(false);if(!e.target.closest('#mw,#ww'))$('mn').hidden=true;document.querySelectorAll('.ow').forEach(w=>{if(!w.contains(e.target))w.querySelector('.pm').hidden=true})});
+document.addEventListener('keydown',e=>{if(!e.metaKey&&!e.ctrlKey)return;const t=/INPUT|SELECT/.test(e.target.tagName),b=e.key==='['||e.key==='ArrowLeft'&&!t,w=e.key===']'||e.key==='ArrowRight'&&!t;if(b||w){e.preventDefault();step(act,b)}else if(e.key==='f'){e.preventDefault();seek(act)}});
+// 別ウインドウ。渡された年と画面の名前は、知っているものだけを使う
+const got=(()=>{try{const t=JSON.parse(decodeURIComponent(location.hash.slice(1))),ok=n=>[...document.querySelectorAll('.nv a')].some(a=>a.textContent===n);return D[t.y]&&(t.parentYear===null||D[t.parentYear])&&t.o.length&&t.o.every(ok)&&t.o.includes(t.c)&&[...t.b,...t.w].every(z=>ok(z.c))?t:null}catch{return null}})();
+if(got){$('hn').textContent=homeOf(got.y);document.title=homeOf(got.y)+' '+yearOf(got.y)+'年：別ウインドウの見本'}
+if(got&&got.parentYear===null){P.l=got;P.r=mk(got.y,'出納帳');$('hr').textContent=yearOf(got.y)===2026?'未確定':'確定済み'}else if(got){const y=got.y;SELF=y;parentYear=got.parentYear;P.l=got;$('year-menu').replaceWith(Object.assign(document.createElement('span'),{textContent:yearOf(y)+'年'}));$('pl').classList.add('old');document.body.dataset.ro=1;$('hr').textContent='閲覧のみ';$('hr').className='ro';$('hr').style=''}
+setMode('n');
+
+function seek(p){const q=$('p'+p).querySelector('.q');q.classList.add('show');q.parentNode.classList.add('show');q.focus()}
+</script></body></html>

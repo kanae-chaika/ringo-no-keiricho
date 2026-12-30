@@ -1,0 +1,35 @@
+[package]
+name = "ringo-no-keiricho"
+version = "0.1.0"
+description = "林檎の経理帳"
+edition = "2024"
+
+[lib]
+# bin と同じ名前にすると Windows で衝突するため、lib 名に `_lib` を付ける。
+# https://github.com/rust-lang/cargo/issues/8519
+name = "ringo_no_keiricho_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+
+# アプリの終了の要求（src/app_terminate.rs）と、印刷・PDF（src/print_page.rs）。版は Cargo.lock に入っているものにそろえる
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6.5"
+objc2-app-kit = { version = "0.3.2", default-features = false, features = ["std", "NSApplication", "NSResponder", "NSPrintInfo", "NSPrintOperation", "NSPrintPanel", "NSView", "NSWindow"] }
+objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "NSDictionary", "NSGeometry", "NSObject", "NSString", "NSURL"] }
+objc2-web-kit = { version = "0.3.2", default-features = false, features = ["std", "objc2-app-kit", "WKWebView"] }
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = 3
+panic = "abort"
+strip = true
+
+[dev-dependencies]
+tempfile = "3"

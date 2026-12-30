@@ -1,0 +1,57 @@
+name: CI
+
+# プルリクエストと main への push で動かす。
+# テストが読まない文書だけの変更では動かさない。docs/requirements/ と docs/design/ は、テストが中身を読むので外さない。
+# draft PR では動かさず、レビュー可能にしたとき（ready_for_review）に動かす。
+# Rust のテストは rust.yml に分ける。
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths-ignore:
+      - CLAUDE.md
+      - AGENTS.md
+      - .claude/**
+      - docs/overview/**
+  push:
+    branches: [main]
+    paths-ignore:
+      - CLAUDE.md
+      - AGENTS.md
+      - .claude/**
+      - docs/overview/**
+
+# リポジトリの中身を読むだけにする
+permissions:
+  contents: read
+
+# 同じブランチで新しい実行が始まったら、前の実行を止める
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # フロント: 型チェック・テスト・ビルド
+  frontend:
+    if: ${{ !github.event.pull_request.draft }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # package.json の packageManager（yarn@4.9.3）と .yarnrc.yml の yarnPath に合わせる
+      - name: corepack で yarn を有効にする
+        run: corepack enable
+      # yarn のキャッシュ用に、キャッシュの置き場所を取得する
+      - name: yarn のキャッシュの置き場所を取得する
+        id: yarn-cache
+        run: echo "dir=$(yarn config get cacheFolder)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        with:
+          path: ${{ steps.yarn-cache.outputs.dir }}
+          key: yarn-${{ runner.os }}-${{ hashFiles('yarn.lock') }}
+          restore-keys: yarn-${{ runner.os }}-
+      - run: yarn install --immutable
+      - run: yarn typecheck
+      - run: yarn test
+      - run: yarn build

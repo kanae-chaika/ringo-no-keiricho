@@ -1,0 +1,56 @@
+name: CI (Rust)
+
+# Rust に関係するファイルを変えた、プルリクエストと main への push で動かす。
+# Rust のテストは src-tauri/ の外のファイルを読まない。外のファイルを読むテストを足したら、paths にも足す。
+# draft PR では動かさず、レビュー可能にしたとき（ready_for_review）に動かす。
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - src-tauri/**
+      - .github/workflows/rust.yml
+  push:
+    branches: [main]
+    paths:
+      - src-tauri/**
+      - .github/workflows/rust.yml
+
+# リポジトリの中身を読むだけにする
+permissions:
+  contents: read
+
+# 同じブランチで新しい実行が始まったら、前の実行を止める
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Rust: cargo test
+  rust:
+    if: ${{ !github.event.pull_request.draft }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # Tauri v2 の Linux 向け前提パッケージ（公式の Prerequisites の Debian の手順）
+      - name: Tauri の前提パッケージを入れる
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev \
+            build-essential \
+            curl \
+            wget \
+            file \
+            libxdo-dev \
+            libssl-dev \
+            libayatana-appindicator3-dev \
+            librsvg2-dev
+      - uses: dtolnay/rust-toolchain@v1
+        with:
+          toolchain: stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - name: cargo test
+        working-directory: src-tauri
+        run: cargo test

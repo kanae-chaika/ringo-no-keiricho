@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>部品をそろえる：入力欄</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.m{color:#5E5A69}
+.card{background:#fff;border:1px solid #DDDAE3;border-radius:10px}
+.smp{border:1px solid #DDDAE3;border-radius:8px;background:#FBFBFC;padding:12px 14px}
+.lb{font-size:12px;color:#4D4958;margin:10px 0 4px}
+.tb{border-collapse:collapse;width:100%;font-size:12px}
+.tb th,.tb td{border-bottom:1px solid #E8E5EC;padding:5px 8px;text-align:left;vertical-align:top}
+.tb th{background:#EEEEF0;color:#4D4958;font-weight:500}
+.ci{width:100%;box-sizing:border-box;font:inherit;color:inherit;padding:4px 7px;border:1px solid #C8C4D0;border-radius:6px;background:#fff}
+.fi{font:inherit;padding:6px 9px;border:1px solid #C8C4D0;border-radius:6px;background:#fff;color:#242229;box-sizing:border-box}
+.foc{outline:2px solid #4F86AE;outline-offset:-2px}
+.err{border-color:#F0888C;box-shadow:inset 0 0 0 1px #F0888C}
+.q2{font:inherit;padding:7px 10px;border:2px solid #4F86AE;border-radius:6px}
+.b{border:1px solid #C8C4D0;background:#fff;border-radius:6px;padding:0 12px;min-height:34px;font:inherit;color:#242229}
+</style>
+</helmet>
+<div style="min-height: 860px; box-sizing: border-box; background: #F6F5F8; color: #242229; font-family: 'Noto Sans JP', system-ui, sans-serif; font-size: 13px; line-height: 1.5">
+<div style="padding: 20px 24px">
+<h1 style="margin: 0 0 4px; font-size: 20px">部品をそろえる：入力欄（Issue 旧#73 の1）</h1>
+<p class="m" style="margin: 0 0 12px">Issue 旧#73 で決まった形の見本。アプリの欄は、この形にそろえる。</p>
+
+<section class="card" style="padding: 12px 14px; margin-bottom: 12px">
+<h2 style="margin: 0 0 8px; font-size: 16px">枠</h2>
+<table class="tb">
+<tr><th>状態</th><th>枠</th><th>見本の書き方</th></tr>
+<tr><td>ふだん</td><td>灰色（#C8C4D0）1px</td><td><code>border: 1px solid</code></td></tr>
+<tr><td>入力中</td><td>空色・濃（#4F86AE）2px</td><td>枠は 1px のまま。内側に <code>outline: 2px</code>（<code>outline-offset: -2px</code>）を重ねる</td></tr>
+<tr><td>エラー</td><td>赤（#F0888C）2px</td><td>枠は 1px のまま、色を赤にする。内側に <code>box-shadow: inset 0 0 0 1px</code> を重ねる</td></tr>
+</table>
+<p class="m" style="margin: 8px 0 0">枠の太さは、どの状態でも 1px。2本目の線は内側に重ねるので、欄の大きさ・行の高さ・文字の位置は、状態が変わっても動かない。</p>
+</section>
+
+<section class="card" style="padding: 12px 14px; margin-bottom: 12px">
+<h2 style="margin: 0 0 8px; font-size: 16px">形は2つ</h2>
+<table class="tb">
+<tr><th>形</th><th>クラス</th><th>中の余白</th><th>角の丸み</th><th>使う所</th></tr>
+<tr><td>表の中の欄</td><td><code>.cell-input</code>、<code>.list-field</code></td><td>4px 7px</td><td>6px</td><td>出納帳・振替伝票・カード・按分一括・補助科目を足す窓、勘定科目・補助科目と摘要の一覧の行の欄</td></tr>
+<tr><td>それ以外の欄</td><td><code>.fi</code></td><td>6px 9px</td><td>6px</td><td>ブックマークの名前、事務手続の書類、カードの設定、資産管理台帳、印刷の設定、はじめの画面の新しい帳簿、総勘定元帳の勘定科目を探す欄、訂正・削除の履歴の番号と日付、年度のバックアップのメモ</td></tr>
+</table>
+<p class="m" style="margin: 8px 0 0">角の丸みは、どちらの形も6px。base.css の <code>--field-radius</code> の1か所で決める。</p>
+<div style="display: flex; flex-wrap: wrap; gap: 16px; margin-top: 12px">
+<div class="smp" style="flex: 1 1 460px">
+<h3 style="margin: 0 0 4px; font-size: 14px">表の中の欄</h3>
+<p class="lb">ふだん ｜ 入力中 ｜ エラー</p>
+<div style="display: flex; gap: 8px"><input class="ci" value="消耗品費" style="width: 160px"><input class="ci foc" value="ts" style="width: 160px"><input class="ci err" value="2/30" style="width: 160px"></div>
+</div>
+<div class="smp" style="flex: 1 1 460px">
+<h3 style="margin: 0 0 4px; font-size: 14px">それ以外の欄（ボタンと同じ高さ）</h3>
+<p class="lb">ふだん ｜ 入力中 ｜ エラー</p>
+<div style="display: flex; flex-wrap: wrap; gap: 8px"><input class="fi" value="家賃の振替" style="width: 160px"><input class="fi foc" value="家賃" style="width: 160px"><input class="fi err" value="" style="width: 160px"><button class="b">保存</button></div>
+</div>
+</div>
+</section>
+
+<section class="card" style="padding: 12px 14px">
+<h2 style="margin: 0 0 8px; font-size: 16px">例外</h2>
+<div class="smp">
+<p class="lb" style="margin-top: 0">仕訳を検索の欄（<code>.query</code>）は、空色・濃 2px、余白 7px 10px のまま</p>
+<input class="q2" value="りんご" style="width: 220px">
+</div>
+<p class="m" style="margin: 8px 0 0">理由は、要件定義に書いてある。</p>
+</section>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":860}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

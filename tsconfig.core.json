@@ -1,0 +1,18 @@
+{
+  "extends": "@vue/tsconfig/tsconfig.json",
+  "compilerOptions": {
+    "composite": true,
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.core.tsbuildinfo",
+    "strict": true,
+    // core/ でブラウザの API（window、document など）を使うと型の検査で失敗させるため、DOM を入れない。
+    "lib": ["ES2022"],
+    // tests/ が node:fs などを使うため。
+    "types": ["node"],
+    "paths": {
+      "@core/*": ["./core/*"]
+    }
+  },
+  "include": ["core/**/*.ts", "tests/**/*.ts"],
+  // tests/app/ は src/（vue）を使うので、tsconfig.app-test.json で調べる。
+  "exclude": ["tests/app/**"]
+}

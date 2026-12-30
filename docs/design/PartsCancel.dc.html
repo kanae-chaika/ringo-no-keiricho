@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>部品をそろえる：やめるボタン</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.m{color:#5E5A69}
+.card{background:#fff;border:1px solid #DDDAE3;border-radius:10px}
+.smp{border:1px solid #DDDAE3;border-radius:8px;background:#FBFBFC;padding:12px 14px}
+.lb{font-size:12px;color:#4D4958;margin:10px 0 4px}
+.tb{border-collapse:collapse;width:100%;font-size:12px}
+.tb th,.tb td{border-bottom:1px solid #E8E5EC;padding:5px 8px;text-align:left;vertical-align:top}
+.tb th{background:#EEEEF0;color:#4D4958;font-weight:500}
+.row{display:flex;gap:8px;justify-content:flex-end}
+.b{border:1px solid #C8C4D0;background:#fff;border-radius:6px;padding:0 12px;min-height:34px;font:inherit;color:#242229}
+.b.primary{background:#3A383D;border-color:#3A383D;color:#fff;font-weight:700}
+.b.danger{background:#C93A45;border-color:#C93A45;color:#fff;font-weight:700}
+</style>
+</helmet>
+<div style="min-height: 860px; box-sizing: border-box; background: #F6F5F8; color: #242229; font-family: 'Noto Sans JP', system-ui, sans-serif; font-size: 13px; line-height: 1.5">
+<div style="padding: 20px 24px">
+<h1 style="margin: 0 0 4px; font-size: 20px">部品をそろえる：やめるボタン（Issue 旧#73 の4）</h1>
+<p class="m" style="margin: 0 0 12px">Issue 旧#73 で決まった形の見本。窓・入力欄を閉じるボタンは「やめる」。左に「やめる」、右に実行のボタンを、右寄せで並べる。</p>
+
+<section class="card" style="padding: 12px 14px; margin-bottom: 12px">
+<h2 style="margin: 0 0 8px; font-size: 16px">画面ごとの言葉と並び</h2>
+<table class="tb">
+<tr><th>画面・部品</th><th>ボタンの言葉と並び（左から）</th><th>押したとき</th></tr>
+<tr><td>ブックマークの名前（BookmarkEditor）</td><td>やめる ｜ 保存</td><td>窓を閉じる</td></tr>
+<tr><td>資産管理台帳の入力欄</td><td>やめる ｜ 追加（変えるときは 保存）</td><td>入力欄を閉じる</td></tr>
+<tr><td>はじめの画面の新しい帳簿</td><td>やめる ｜ 作る</td><td>入力欄を閉じる</td></tr>
+<tr><td>年度の窓（そのまま作成・この時点に戻す）、保存せずに閉じる窓、削除を確かめる窓、按分の出力の前の知らせ</td><td>やめる ｜ 実行</td><td>窓を閉じる</td></tr>
+<tr><td>事務手続の書類（例外）</td><td><b>取り消し</b> ｜ 保存</td><td>入力した内容を捨てて、保存済みか初めの状態に戻す。入力欄が残る場合がある</td></tr>
+<tr><td>カードの設定（例外）</td><td><b>取り消し</b> ｜ 保存</td><td>入力した内容を捨てる。入力欄は残る</td></tr>
+</table>
+</section>
+
+<section class="card" style="padding: 12px 14px">
+<h2 style="margin: 0 0 8px; font-size: 16px">見本</h2>
+<div style="display: flex; flex-wrap: wrap; gap: 16px">
+<div class="smp" style="flex: 1 1 460px">
+<h3 style="margin: 0 0 4px; font-size: 14px">閉じるボタン</h3>
+<p class="lb">ブックマークの名前・資産管理台帳</p><div class="row"><button class="b">やめる</button><button class="b primary">保存</button></div>
+<p class="lb">はじめの画面の新しい帳簿</p><div class="row"><button class="b">やめる</button><button class="b primary">作る</button></div>
+<p class="lb">削除を確かめる窓</p><div class="row"><button class="b">やめる</button><button class="b danger">削除</button></div>
+</div>
+<div class="smp" style="flex: 1 1 460px">
+<h3 style="margin: 0 0 4px; font-size: 14px">例外：入力を捨てるボタン</h3>
+<p class="lb">事務手続の書類・カードの設定</p><div class="row"><button class="b">取り消し</button><button class="b primary">保存</button></div>
+<p class="m" style="margin: 10px 0 0">理由は、要件定義に書いてある。</p>
+</div>
+</div>
+</section>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":860}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

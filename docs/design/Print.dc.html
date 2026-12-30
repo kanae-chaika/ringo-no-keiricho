@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>印刷・PDF</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+input:focus,button:focus,a:focus,select:focus,[tabindex]:focus{outline:2px solid #685C9C;outline-offset:-2px}
+input:focus,select:focus{outline-color:#4F86AE}
+select{appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2 4.2l4 4 4-4' fill='none' stroke='%23242229' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 10px center!important;padding-right:28px!important}
+a:focus{outline-color:#685C9C}
+.b:focus{outline-color:#5E5A69}
+.b[style*="#E9E6F4"]:focus{outline-color:#685C9C}
+[role="tablist"] .b:focus,.b[role="tab"]:focus,.b[aria-pressed]:focus,[aria-label="表示する帳票"] .b:focus{outline-color:#685C9C}
+.b[style*="#3A383D"]:focus{outline-color:#685C9C;outline-offset:2px}
+.nv a:focus{outline-color:#685C9C}
+input{accent-color:#3A383D}
+a{color:#685C9C}a:hover{color:#685C9C}
+.nv a{display:block;padding:3px 10px;border-radius:6px;color:#242229;text-decoration:none}
+.nv a:hover{background:#EAE7EE;color:#242229}
+.nv .gl{font-size:13px;font-weight:700;color:#242229;padding:2px 10px 4px}
+.nv .gl i{display:none}
+.nv>div+div{border-top:1px solid #DDDAE3;padding-top:8px}
+.nv>div>a{margin-left:10px;padding-left:12px}
+.nv a:hover{background:#EAE7EE;color:#242229}.nv a.on{background:#E9E6F4;color:#685C9C;font-weight:700}
+.r{display:grid;align-items:center;border-bottom:1px solid #E8E5EC;min-height:34px}
+.r>div{padding:6px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.h{background:#EEEEF0;color:#4D4958;font-size:12px;font-weight:500}
+.n{text-align:right;font-variant-numeric:tabular-nums}
+.r>div.n{overflow:visible;text-overflow:clip}
+.b{border:1px solid #C8C4D0;background:#fff;border-radius:6px;padding:0 12px;min-height:34px;font:inherit;color:#242229;cursor:pointer}
+.b:hover{background:#F0EEF3}
+.k{font-family:-apple-system,BlinkMacSystemFont,system-ui,sans-serif;font-size:11px;gap:1px;border:1px solid #C8C4D0;border-radius:4px;padding:0 5px;background:#fff;color:#4D4958;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:18px;line-height:1;vertical-align:middle}
+.m{color:#5E5A69}
+.card{background:#fff;border:1px solid #DDDAE3;border-radius:10px;max-width:max-content}
+main p{width:0;min-width:100%;box-sizing:border-box}
+.mw:has(.card)>:not(.card):not(:has(.card)):not(:first-child){width:0;min-width:100%;box-sizing:border-box}
+.mw>.card{max-width:none}
+.memo{border:1px dashed #A9A4B5;border-radius:8px;padding:8px 12px;margin-top:10px;font-size:12px;color:#4D4958;width:0;min-width:100%;box-sizing:border-box}
+.memo b{display:block;font-size:11px;font-weight:500;color:#5E5A69;margin-bottom:2px}
+.memo ul{margin:0;padding-left:18px}
+.pp{width:520px;height:735px;background:#fff;box-shadow:0 2px 14px rgba(36,34,41,.18);padding:38px 36px;box-sizing:border-box;color:#111;font-size:10px;line-height:1.5;display:flex;flex-direction:column}
+.pt{display:grid;grid-template-columns:minmax(0,1fr) 78px 78px 78px 78px;border-bottom:.5px solid #999;padding:3px 2px}
+.pt>div:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}
+.pt.hd{border-top:1px solid #111;border-bottom:1px solid #111;font-weight:700}
+.pt.sm{font-weight:700;border-bottom:1px solid #111}
+.sr{display:grid;grid-template-columns:84px minmax(0,1fr);gap:8px;align-items:center;padding:7px 0}
+.fi{font:inherit;padding:6px 9px;border:1px solid #C8C4D0;border-radius:6px;background:#fff;color:#242229;box-sizing:border-box}
+</style>
+</helmet>
+<div style="zoom: 1.077; min-height: 820px; box-sizing: border-box; display: flex; flex-direction: column; background: #FBFBFC; color: #242229; font-family: 'Noto Sans JP', system-ui, sans-serif; font-size: 13px; line-height: 1.5">
+<header style="flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 16px; background: #FFFFFF; border-bottom: 1px solid #DDDAE3">
+<a href="Shisan.dc.html" class="b" aria-label="合計残高試算表へ戻る" style="display: inline-flex; align-items: center; text-decoration: none; padding: 0 10px"><svg width="10" height="10" viewBox="0 0 12 12" aria-hidden="true" style="vertical-align: -1px; flex: none"><path d="M7.8 2l-4 4 4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+<h1 style="margin: 0; font-size: 16px; font-weight: 700">印刷・PDF　<span style="font-weight: 400">合計残高試算表</span></h1>
+<span style="flex: 1 1 0px"></span>
+<button class="b">PDF保存</button>
+<button class="b" style="background: #3A383D; border-color: #3A383D; color: #fff; font-weight: 700">印刷</button>
+</header>
+
+<div style="display: flex; flex-wrap: wrap; gap: 20px; padding: 16px; align-items: flex-start">
+<form aria-label="印刷の設定" style="flex: 0 0 270px; background: #fff; border: 1px solid #DDDAE3; border-radius: 10px; padding: 8px 14px 12px">
+<div class="sr"><label for="pk">出すもの</label><select id="pk" class="fi"><option>貸借対照表</option><option>損益計算書</option><option>両方</option></select></div>
+<div class="sr"><label for="pd">期間</label><select id="pd" class="fi"><option>全期間</option><option>1月</option></select></div>
+<div class="sr"><label for="ps">用紙</label><select id="ps" class="fi"><option>A4 縦</option><option>A4 横</option></select></div>
+<div class="sr"><span>入れるもの</span><div>
+<label style="display: flex; align-items: center; gap: 6px; padding: 2px 0"><input type="checkbox" checked> 事業所の名前</label>
+<label style="display: flex; align-items: center; gap: 6px; padding: 2px 0"><input type="checkbox" checked> ページ番号</label>
+<label style="display: flex; align-items: center; gap: 6px; padding: 2px 0"><input type="checkbox"> 印刷した日</label>
+</div></div>
+<div class="sr"><span></span><label style="display: flex; align-items: center; gap: 6px"><input type="checkbox" checked> 取引のない勘定科目を隠す</label></div>
+<div class="memo" style="width: auto; min-width: 0"><b>設計メモ（アプリには出ない）</b><ul>
+<li>どの帳票の「印刷・PDF」からも、この形の画面が開く。左の項目は帳票ごとに少し変わる。合計残高試算表で「確定申告の欄ごと」の損益計算書を含むときは、「期間」と「取引のない勘定科目を隠す」を出さない。「両方」の貸借対照表も、決算整理を含む全期間で取引のない勘定科目を隠す。</li>
+<li>右は紙の見本。設定を変えるとその場で変わる。</li>
+<li>按分一括の登録があって、年度を確定していないときは、「印刷」「PDF保存」を押したときに知らせる。「入力の動き」の12。</li>
+<li>余白は上下15mm・左右12mm。帳票の名前・事業所の名前・期間と、表の見出しの行は、どのページにも出す。</li>
+<li>「印刷した日」を入れるときは、期間の行の右端に「印刷日 2026年12月22日」と出す。</li>
+<li>行の途中でページを分けない。長い摘要は折り返す。</li>
+<li>紙の上は白黒。画面の色（すみれ色の行など）は使わず、線と太字で区切る。</li>
+<li>横に長い年間推移試算表は A4 横で、月を分けて複数ページにする。</li>
+</ul></div>
+</form>
+
+<div style="flex: 1 1 540px; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 10px">
+<div style="display: flex; align-items: center; gap: 8px; font-size: 12px; color: #4D4958">
+<button class="b" aria-label="前のページ" style="padding: 0 10px"><svg width="10" height="10" viewBox="0 0 12 12" aria-hidden="true" style="vertical-align: -1px; flex: none"><path d="M7.8 2l-4 4 4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button> 1 / 1 ページ <button class="b" aria-label="次のページ" style="padding: 0 10px"><svg width="10" height="10" viewBox="0 0 12 12" aria-hidden="true" style="vertical-align: -1px; flex: none"><path d="M4.2 2l4 4-4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+</div>
+<div class="pp" role="img" aria-label="紙の見本：合計残高試算表（貸借対照表）">
+<div style="display: flex; align-items: baseline; gap: 10px">
+<div style="font-size: 15px; font-weight: 700">合計残高試算表（貸借対照表）</div>
+<div style="margin-left: auto">サンプル事業所</div>
+</div>
+<div style="margin: 2px 0 10px">2026年1月1日 〜 2026年12月31日</div>
+<div class="pt hd"><div>勘定科目</div><div>開始残高</div><div>借方合計</div><div>貸方合計</div><div>終了残高</div></div>
+<div class="pt"><div>現金</div><div>52,300</div><div>35,500</div><div>1,280</div><div>86,520</div></div>
+<div class="pt"><div>普通預金</div><div>1,240,000</div><div>250,000</div><div>68,000</div><div>1,422,000</div></div>
+<div class="pt"><div>売掛金</div><div>220,000</div><div>110,000</div><div>220,000</div><div>110,000</div></div>
+<div class="pt sm"><div>資産の部合計</div><div>1,512,300</div><div>395,500</div><div>289,280</div><div>1,618,520</div></div>
+<div class="pt"><div>未払金</div><div>6,400</div><div>6,400</div><div>23,820</div><div>23,820</div></div>
+<div class="pt sm"><div>負債の部合計</div><div>6,400</div><div>6,400</div><div>23,820</div><div>23,820</div></div>
+<div class="pt"><div>元入金</div><div>1,505,900</div><div>0</div><div>0</div><div>1,505,900</div></div>
+<div class="pt"><div>青色申告控除前所得</div><div></div><div></div><div></div><div>88,800</div></div>
+<div class="pt sm"><div>純資産の部合計</div><div>1,505,900</div><div></div><div></div><div>1,594,700</div></div>
+<div class="pt sm"><div>負債・純資産の部合計</div><div>1,512,300</div><div></div><div></div><div>1,618,520</div></div>
+<div style="margin-top: auto; text-align: center">1 / 1</div>
+</div>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1380,"height":884}}'>
+class Component extends DCLogic {
+renderVals() {
+const cur = '';
+const g = [{"label": "入力", "items": [["出納帳", "Main.dc.html"], ["カード", "Card.dc.html"], ["振替伝票", "Furikae.dc.html"], ["按分一括", "Anbun.dc.html"]]}, {"label": "帳票", "items": [["仕訳日記帳", "Nikki.dc.html"], ["総勘定元帳・補助元帳", "Motocho.dc.html"], ["補助残高一覧表", "HojoZandaka.dc.html"], ["合計残高試算表", "Shisan.dc.html"], ["年間推移試算表", "Suii.dc.html"], ["訂正・削除の履歴", "Rireki.dc.html"]]}, {"label": "資産", "items": [["資産管理台帳", "Daicho.dc.html"]]}, {"label": "設定", "items": [["勘定科目・補助科目", "Kamoku.dc.html"], ["摘要", "Tekiyo.dc.html"], ["年度（繰越・確定）", "Nendo.dc.html"], ["データの取り込み", "Import.dc.html"], ["事務手続の書類", "Jimu.dc.html"]]}];
+const nav = g.map(x => ({label: x.label, items: x.items.map(i => ({t: i[0], href: i[1], on: i[1] === cur, off: i[1] !== cur}))}));
+const T = (keys, rows) => rows.map(r => { const o = {}; keys.forEach((k, i) => { o[k] = r[i]; }); o.p = !o.b; return o; });
+
+return Object.assign({nav}, {});
+}
+}
+</script>
+</body>
+</html>

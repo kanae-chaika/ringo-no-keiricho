@@ -1,0 +1,559 @@
+/* 画面に共通の部品の形（docs/design の各画面の <style> と同じ定義）。色は colors.css の変数を使う。 */
+/* 欄の角の丸み（Issue 旧#73 の「仮に決めたこと」の2）。表の中の欄も、表の外の欄も、この1か所で決める */
+:root {
+  --field-radius: 6px;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+}
+
+body {
+  background: var(--gray-background);
+  color: var(--gray-text);
+  /* 見本は Noto Sans JP を Google Fonts から読む。デスクトップアプリから外へ通信しないため、入っている字体の並びだけを書く */
+  font-family: 'Noto Sans JP', system-ui, sans-serif;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+/* フォーカスの枠。欄の内側に 2px で描く（欄の大きさを変えない） */
+input:focus,
+button:focus,
+a:focus,
+select:focus,
+textarea:focus,
+[tabindex]:focus,
+.button-tab:has(> [role='tab']:focus),
+.row-focus-over-cells:focus::after {
+  outline: 2px solid var(--purple-text);
+  outline-offset: -2px;
+}
+/* 押すと別の画面へ移る行・行のまとまり（帳票と仕訳の検索）。マウスを乗せたときに、押したとき・↑↓ で選んだときと同じ枠を出す */
+.open-row {
+  cursor: pointer;
+}
+.open-row:hover,
+.open-row.row-focus-over-cells:hover::after {
+  outline: 2px solid var(--purple-text);
+  outline-offset: -2px;
+}
+/* 入力している欄は、青の 2px の枠（Issue 旧#73 の1。表の中の欄も、表の外の欄も同じ） */
+input:focus,
+select:focus,
+textarea:focus {
+  outline-color: var(--sky-dark);
+}
+.b:focus {
+  outline-color: var(--gray-muted);
+}
+/* 消す・変更を捨てるボタン（赤）。:enabled で、共通のボタンの hover（.b:hover）より優先し、マウスを乗せても赤のままにする */
+.b.danger:enabled {
+  background: var(--red-button);
+  border-color: var(--red-button);
+  color: var(--gray-surface);
+  font-weight: 700;
+}
+/* フォーカスの枠は、ボタンのすぐ外側を赤で縁取る */
+.b.danger:focus {
+  outline-color: var(--red-text);
+  outline-offset: 0;
+}
+/* 実行のボタン（墨。「作る」「保存」など）。:enabled で、共通のボタンの hover（.b:hover）より優先し、マウスを乗せても墨のままにする */
+.b.primary:enabled,
+.b.execute:enabled {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--gray-surface);
+  font-weight: 700;
+}
+[role='tablist'] .b:focus,
+.b[role='tab']:focus {
+  outline-color: var(--purple-text);
+}
+
+input {
+  accent-color: var(--ink);
+}
+
+a {
+  color: var(--purple-text);
+}
+/* 押せる文字は、マウスを乗せると少し濃くする */
+a:hover {
+  color: var(--purple-badge-text);
+}
+
+/* 画面の中を移る、リンクの見た目のボタン（文の中や知らせに置く） */
+.link-button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  color: var(--purple-text);
+  text-decoration: underline;
+  cursor: pointer;
+}
+.link-button:hover {
+  color: var(--purple-badge-text);
+}
+
+/* ボタン */
+.b {
+  border: 1px solid var(--gray-control-border);
+  background: var(--gray-surface);
+  border-radius: 6px;
+  padding: 0 12px;
+  min-height: 34px;
+  font: inherit;
+  color: var(--gray-text);
+  cursor: pointer;
+}
+.b:hover {
+  background: var(--button-hover);
+}
+/* 押せないボタン（docs/design/InputStates.dc.html の「確定する」） */
+.b:disabled {
+  color: var(--gray-muted);
+  background: var(--button-hover);
+  cursor: not-allowed;
+}
+/* キーの札を先に出すボタン・タブ・検索の欄は、左右の余白を 8px にする（Issue 旧#31）。
+   :where() で詳細度を .b と同じにし、各画面で余白を決めたボタン（ブックマークの 6px など）には勝たない */
+.b:where(:has(> .k:first-child)) {
+  padding-left: 8px;
+  padding-right: 8px;
+}
+
+/* プルダウン。Mac の標準の印の代わりに、ボタンと同じ下向きの印（DropdownMark）を、右端から離して出す。
+   各画面の背景・余白の指定（.fi など）に負けないよう !important を付ける */
+select {
+  -webkit-appearance: none;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2 4.2l4 4 4-4' fill='none' stroke='%23242229' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important;
+  background-position: right 10px center !important;
+  padding-right: 28px !important;
+}
+
+/* 札・タブを消す「×」のボタン（仕訳を検索の条件の札、出納帳の足したタブ）。枠と背景を付けず、文字の色と大きさは置いた所に合わせる */
+.remove-mark {
+  border: none;
+  background: none;
+  font: inherit;
+  color: inherit;
+  padding: 0 0 0 4px;
+  cursor: pointer;
+}
+/* タブ名と「×」は別々のボタンにし、枠はタブ全体に付ける */
+.tab-group {
+  display: inline-flex;
+  align-items: center;
+}
+.tab-group > [role='tab']:not(:only-child) {
+  padding-right: 4px;
+}
+/* 「×」の上下と右の余白も、押せる所にする */
+.tab-group > .remove-mark {
+  flex: none;
+  align-self: stretch;
+  padding-right: 8px;
+}
+.b.button-tab {
+  box-sizing: border-box;
+  padding: 0;
+}
+.button-tab:has(> [aria-selected='true']) {
+  background: var(--purple-pale);
+  border-color: var(--purple-mid);
+  font-weight: 700;
+  color: var(--purple-text);
+}
+.button-tab > .b {
+  align-self: stretch;
+  min-height: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+}
+.button-tab > .b:focus {
+  outline: none;
+}
+/* 印だけのボタン（勘定科目の行の、補助科目を開け閉めする矢印）。枠・背景・余白を付けず、色は置いた所に合わせる */
+.mark-button {
+  border: none;
+  background: none;
+  padding: 0;
+  color: inherit;
+  cursor: pointer;
+}
+/* キーの札（⌘1 など） */
+.k {
+  font-family: -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  font-size: 11px;
+  gap: 1px;
+  border: 1px solid var(--gray-control-border);
+  border-radius: 4px;
+  padding: 0 5px;
+  background: var(--gray-surface);
+  color: var(--gray-heading);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  height: 18px;
+  line-height: 1;
+  vertical-align: middle;
+}
+
+/* 薄い文字 */
+.m {
+  color: var(--gray-muted);
+}
+
+.card {
+  --card-radius: 10px;
+  background: var(--gray-surface);
+  border: 1px solid var(--gray-divider);
+  border-radius: var(--card-radius);
+  max-width: max-content;
+}
+
+.card.card-error {
+  border-color: var(--red-mid);
+  background: var(--red-pale);
+}
+
+.card:not(.card-error):has(> button.card-content:hover:enabled) {
+  border-color: var(--purple-mid);
+  background: var(--purple-palest);
+}
+.card-content {
+  align-self: stretch;
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  align-content: center;
+  gap: 0 12px;
+  padding: 10px 18px 10px 14px;
+  border: none;
+  border-radius: 9px;
+  background: none;
+  text-align: left;
+  font: inherit;
+  color: var(--gray-text);
+  overflow-wrap: anywhere;
+}
+button.card-content {
+  cursor: pointer;
+}
+button.card-content::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.card-details {
+  padding: 0 14px 10px;
+}
+.card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0 14px 10px;
+}
+
+/* 表の行 */
+.r {
+  display: grid;
+  align-items: center;
+  border-bottom: 1px solid var(--gray-row-line);
+  min-height: 34px;
+}
+.r > div {
+  padding: 6px 8px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* 欄や説明に添える、灰色の小さい説明 */
+.hp {
+  font-size: 12px;
+  color: var(--gray-muted);
+  margin-top: 4px;
+}
+/* 表の見出しの行 */
+.h {
+  background: var(--gray-table-head);
+  color: var(--gray-heading);
+  font-size: 12px;
+  font-weight: 500;
+}
+/* 数値の欄 */
+.n {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.r > div.n {
+  overflow: visible;
+  text-overflow: clip;
+}
+/* 帳簿の表の行。列の幅は BookTable が --book-columns に入れる */
+.book-row {
+  grid-template-columns: var(--book-columns);
+}
+/* 表の幅が足りないときも、行の背景と線を右端の列まで届かせる。 */
+.book-row,
+.voucher,
+:is(.sticky-table-heading, .sticky-table-body) > .r {
+  min-width: min-content;
+}
+.book-row.report-highlight {
+  border-bottom-color: var(--purple-mid);
+}
+.report-table .sticky-table-body > .book-row:last-child {
+  border-bottom: 0;
+}
+.book-row.report-heading {
+  background: var(--gray-surface);
+  font-weight: 700;
+}
+/* 左に固定した欄がある行では、欄の上にフォーカスの枠と、マウスを乗せたときの枠を描く。 */
+.row-focus-over-cells:focus,
+.open-row.row-focus-over-cells:hover {
+  position: relative;
+  outline: none;
+}
+.row-focus-over-cells:focus::after,
+.open-row.row-focus-over-cells:hover::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 0 var(--table-scroll-left, 0px);
+  z-index: 2;
+  pointer-events: none;
+}
+
+/* 入力欄（Issue 旧#73 の1）。形は「表の中の欄」と「表の外の欄」の2つで、違いは中の余白と高さだけ。
+   枠は、ふだんは灰色の 1px、入力している欄は青の 2px、間違いのある欄は赤の 2px。
+   枠の太さ（border-width）はどの状態でも 1px のままにし、2本目の 1px は欄の内側に重ねて描く
+   （入力している欄は上の「フォーカスの枠」の outline、間違いのある欄は内側の box-shadow）。
+   間違いのある欄でも、入力している間は青の枠だけにする（赤と重ねると、角や縁に赤がにじむ）。
+   状態が変わっても、欄の大きさ・行の高さ・文字の位置は動かない */
+/* 表の中の欄（出納帳・振替伝票・カード・按分一括の行、補助科目を足す窓、勘定科目・補助科目と摘要の一覧の行の追加・変更の欄）。
+   枠＋余白は、上下 5px・左右 8px */
+.cell-input,
+.list-field {
+  box-sizing: border-box;
+  font: inherit;
+  color: inherit;
+  padding: 4px 7px;
+  border: 1px solid var(--gray-control-border);
+  border-radius: var(--field-radius);
+  background: var(--gray-surface);
+}
+.cell-input {
+  width: 100%;
+}
+/* 欄の薄く出す文字（placeholder。Issue 旧#73 の「仮に決めたこと」の3）。色と斜体は、この2つのルールだけで決める。
+   何を入れるかを示す文字（「名前」「勘定科目を追加」など）は、斜体なしの薄い色 */
+input::placeholder,
+textarea::placeholder {
+  color: var(--gray-predicted);
+  font-style: normal;
+}
+/* 入る予定の値（前の行の値、開始残高の「0」）は、薄い斜体。欄に predicted-value を付ける */
+.predicted-value::placeholder {
+  font-style: italic;
+}
+/* 数字を入れる欄（numberInput.ts）。打っている間の全角の数字を、半角と同じ幅で見せる。
+   全角の幅のままだと、狭い欄からはみ出して文字が左へずれ、離れて半角に直すときにも動いて見える */
+[data-number-input] {
+  font-variant-east-asian: proportional-width;
+}
+/* 表の外の欄（ブックマークの名前、事務手続の書類、カードの設定、資産管理台帳、印刷の設定、はじめの画面の新しい帳簿、
+   総勘定元帳の勘定科目の絞り込み、訂正・削除の履歴の絞り込み、バックアップのメモ。見本の .fi）。枠＋余白は、上下 7px・左右 10px。
+   幅は、使う画面のファイルで決める。表の中の欄（.cell-input）と両方付く欄では、こちらの形にする */
+.fi {
+  font: inherit;
+  padding: 6px 9px;
+  border: 1px solid var(--gray-control-border);
+  border-radius: var(--field-radius);
+  background: var(--gray-surface);
+  color: var(--gray-text);
+  box-sizing: border-box;
+}
+/* 日付の欄は、WebKit が中の部品に余白を足して高くなる。文字の欄と同じ高さ（1行＋上下の余白6pxと枠1px）にする */
+.fi[type='date'] {
+  height: calc(1lh + 14px);
+}
+/* 間違いのある欄（InputStates.dc.html の 5・7）。カードの行の引き落とし日（押すと欄になるボタン。CardRowEditor の .pay-date）も同じ枠 */
+.cell-input.has-error:not(:focus),
+.list-field.has-error:not(:focus),
+.fi.has-error:not(:focus),
+.pay-date.has-error:not(:focus) {
+  border-color: var(--red-mid);
+  box-shadow: inset 0 0 0 1px var(--red-mid);
+}
+
+/* 欄・行の下に出す、赤い理由の文（Issue 旧#73 の2。どこでも 13px・500）。
+   余白と並べ方は、使う所で決める */
+.error-text {
+  color: var(--red-text);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+/* 開く一覧と小窓の枠（Issue 旧#73 の5。科目などの候補、仕訳を検索の空の欄の一覧、期間などの一覧（DropdownMenu）、表示の大きさ（ZoomControl））。
+   場所と余白は、使う所で決める */
+.popup-frame {
+  border: 1px solid var(--sky-mid);
+  border-radius: 8px;
+  background: var(--gray-surface);
+}
+
+/* 中身の幅（見本の .mw）: 表の幅に合わせ、表の外の文は表の幅で折り返す */
+.mw {
+  max-width: max-content;
+}
+.mw:has(.card) > :not(.card):not(:has(.card)):not(:first-child) {
+  width: 0;
+  min-width: 100%;
+  box-sizing: border-box;
+}
+.mw > .card {
+  max-width: none;
+}
+
+/* 画面の上に残る「残り○件」の知らせ（DraftReviewNotice）の下に、フォーカスした欄が隠れないようにする */
+main:has(.draft-review) {
+  scroll-padding-top: 56px;
+}
+/* 印刷の画面で、上に残る見出しの行（PrintPage の .print-head）の下に、フォーカスした欄が隠れないようにする */
+:root:has(.print-head) {
+  scroll-padding-top: 56px;
+}
+main:has(.draft-review):has(.sticky-table) {
+  scroll-padding-top: var(--draft-review-height, 0px);
+}
+
+/* ---- データの取り込みの画面（docs/design/Import.dc.html）で使う形 ---- */
+
+.b.execute:focus {
+  outline-color: var(--purple-text);
+  outline-offset: 2px;
+}
+
+/* 段階の並び（1 → 2 → 3）。済んだ段階は .is-done、今の段階は .is-current */
+.step-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 22px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.step-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.step-item.is-current {
+  font-weight: 700;
+}
+.step-dot {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 12px;
+  background: var(--gray-hover);
+  color: var(--gray-heading);
+}
+.step-item.is-done .step-dot {
+  background: var(--teal-pale);
+  color: var(--teal-text);
+}
+.step-item.is-current .step-dot {
+  background: var(--teal-text);
+  color: var(--gray-surface);
+}
+
+/* 気を付けてほしいことの黄色い案内（事務手続の書類の、1月1日を過ぎたとき）。色は「未確定」の札（YearStatusBadge）と同じ */
+.yellow-notice {
+  background: var(--yellow-pale);
+  color: var(--yellow-text);
+  border: 1px solid var(--yellow-mid);
+  border-radius: 6px;
+  padding: 8px 12px;
+}
+
+/* 「確認」の札と、確かめて合っていた印（✓） */
+.check-tag {
+  background: var(--yellow-pale);
+  color: var(--yellow-text);
+  border-radius: 4px;
+  padding: 1px 6px;
+  font-size: 11px;
+  margin-right: 6px;
+}
+.ok-mark {
+  color: var(--teal-text);
+  margin-right: 6px;
+}
+
+/* カードの中の、上の帯・下の帯（ファイルの名前の行、ボタンの行）と、説明の段 */
+.card-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  padding: 10px 12px;
+}
+.card-bar.is-top {
+  border-bottom: 1px solid var(--gray-row-line);
+}
+.card-bar.is-end {
+  justify-content: flex-end;
+}
+.card-note {
+  padding: 12px 14px;
+}
+.card-note ul {
+  margin: 6px 0 10px;
+  padding-left: 18px;
+  color: var(--gray-heading);
+}
+.card-note ul:last-child {
+  margin-bottom: 0;
+}
+
+/* 表の行の中のプルダウン */
+.cell-select {
+  font: inherit;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 3px 6px;
+  border: 1px solid var(--gray-control-border);
+  border-radius: 6px;
+  background: var(--gray-surface);
+  color: var(--gray-text);
+}
+
+/* 表の行の、折り返す欄（長い文を、切らずに出す） */
+.r > div.wrap-cell {
+  white-space: normal;
+  overflow: visible;
+}
+
+/* 画面の題名（各画面の .title と同じ形） */
+.page-title {
+  margin: 0 8px 0 0;
+  font-size: 20px;
+  font-weight: 700;
+}

@@ -1,0 +1,86 @@
+/* 配色（docs/design/Palette.dc.html）。色の値は、このファイルにだけ書く。
+   画面と部品は var(--…) で使う。
+   りんご色は、アイコンと上のバーの下の線にだけ使う（docs/design/IconColor.dc.html「りんご色は印だけ」）。 */
+:root {
+  /* 赤: エラー。欄の枠、札。ボタンは、消す・変更を捨てるボタンの地の色 */
+  --red-mid: #F0888C;
+  --red-text: #8A3238;
+  --red-pale: #FFE4E4;
+  --red-button: #C93A45;
+
+  /* 紫: 現在いる場所・選んでいるもの。タブ、メニュー、区分、リンク、小計・合計の行 */
+  --purple-mid: #A79DD3;
+  --purple-text: #685C9C;
+  --purple-pale: #E9E6F4;
+  --purple-palest: #F4F2FB;
+  /* 「自分で保存」の札の文字（docs/design/Nendo.dc.html のバックアップの一覧）と、リンクにマウスを乗せたときの文字 */
+  --purple-badge-text: #5A4F8C;
+
+  /* 黄: 未確定、確認の札 */
+  --yellow-mid: #F2D675;
+  --yellow-text: #6B5600;
+  --yellow-pale: #FFF4BF;
+
+  /* 青緑: 確定済み、保存できた、貸借が合っている */
+  --teal-mid: #8CC9CC;
+  --teal-text: #1F6468;
+  --teal-pale: #DDF1F2;
+
+  /* 空色: 帳簿の表で、現在選んでいる行と、入力中の欄の枠 */
+  --sky-mid: #A9C7DE;
+  --sky-dark: #4F86AE;
+  --sky-pale: #E4EEF6;
+
+  /* 墨: 押すもの。実行のボタン、チェック */
+  --ink: #3A383D;
+
+  /* 閲覧のみの画面（並べて表示の右側と別ウインドウ、ほかのパソコンで開いているので閲覧のみで開いた帳簿） */
+  --view-background: #F1F0F3; /* 画面・メニューの背景 */
+  --view-head: #E3E1E7; /* 表の見出し、「閲覧のみ」の札、メニューの選んでいる項目の地 */
+
+  /* グレー */
+  --gray-text: #242229; /* 本文の文字 */
+  --gray-heading: #4D4958; /* 見出し・説明の文字 */
+  --gray-muted: #5E5A69; /* 薄い文字 */
+  --gray-control-border: #C8C4D0; /* ボタン・入力欄の枠 */
+  --gray-divider: #DDDAE3; /* カードの枠、区切りの線 */
+  --gray-row-line: #E8E5EC; /* 表の行の線 */
+  --gray-hover: #EAE7EE; /* マウスを乗せた所、小さい札 */
+  --gray-table-head: #EEEEF0; /* 表の見出しの地。開いた画面のタブの地 */
+  --gray-tab-hover: #F6F5F8; /* 開いた画面のタブに、マウスを乗せた所（docs/design/TabsSplit.html） */
+  --gray-background: #FBFBFC; /* 画面の背景 */
+  --gray-surface: #FFFFFF; /* 表・カードの面 */
+
+  /* 振替伝票の、合計の欄の地（docs/design/Furikae.dc.html） */
+  --gray-totals: #FAF9FB;
+
+  /* 入力の行で、入る予定の値（前の行の値）の薄い文字（docs/design/InputStates.dc.html の 1） */
+  --gray-predicted: #6B7280;
+  /* 入力の行で、tab で止まらない金額の欄の「—」（InputStates.dc.html の 4） */
+  --gray-skipped: #8A8F98;
+  /* 候補の一覧の影（docs/design/Main.dc.html） */
+  --popup-shadow: rgba(31, 35, 40, 0.14);
+
+  /* カードの画面の、いちばん下に固定する「自動で作る仕訳」の上の影（docs/design/Card.dc.html の .jp） */
+  --journal-shadow: rgba(36, 34, 41, 0.06);
+
+  /* ボタンにマウスを乗せた所と、押せないボタンの地（見本の .b:hover と、InputStates の押せない「確定する」） */
+  --button-hover: #F0EEF3;
+
+  /* いつも見せるスクロールバーのつまみ（docs/design/Nendo.dc.html のバックアップの一覧の .bl） */
+  --scrollbar-thumb: #B7B2C2;
+
+  /* 印刷・PDF の紙（docs/design/Print.dc.html の .pp・.pt）。紙の上は白黒で、画面の色は使わない */
+  --paper: #FFFFFF;
+  --paper-text: #111111;
+  --paper-line: #999999;
+
+  /* アイコン（りんごと電卓） */
+  --apple: #C2565F;
+  --icon-leaf: #998AC2;
+  --icon-calculator: #F8F9FA;
+  --icon-calculator-edge: #BABFC7;
+  --icon-screen: #B3AADF;
+  --icon-key: #3D3E45;
+  --icon-key-accent: #8B7BB4;
+}

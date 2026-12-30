@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>合計残高試算表（貸借対照表）</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="./year-menu.css">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+input:focus,button:focus,a:focus,select:focus,[tabindex]:focus{outline:2px solid #685C9C;outline-offset:-2px}
+input:focus,select:focus{outline-color:#4F86AE}
+a:focus{outline-color:#685C9C}
+.b:focus{outline-color:#5E5A69}
+.b[style*="#E9E6F4"]:focus{outline-color:#685C9C}
+[role="tablist"] .b:focus,.b[role="tab"]:focus,.b[aria-pressed]:focus,[aria-label="表示する帳票"] .b:focus{outline-color:#685C9C}
+.b[style*="#3A383D"]:focus{outline-color:#685C9C;outline-offset:2px}
+.nv a:focus{outline-color:#685C9C}
+input{accent-color:#3A383D}
+a{color:#685C9C}a:hover{color:#685C9C}
+.nv a{display:block;padding:3px 10px;border-radius:6px;color:#242229;text-decoration:none}
+.nv a:hover{background:#EAE7EE;color:#242229}
+.nv .gl{font-size:13px;font-weight:700;color:#242229;padding:2px 10px 4px}
+.nv .gl i{display:none}
+.nv>div+div{border-top:1px solid #DDDAE3;padding-top:8px}
+.nv>div>a{margin-left:10px;padding-left:12px}
+.nv a:hover{background:#EAE7EE;color:#242229}.nv a.on{background:#E9E6F4;color:#685C9C;font-weight:700}
+.r{display:grid;align-items:center;border-bottom:1px solid #E8E5EC;min-height:34px}
+.r>div{padding:6px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.h{background:#EEEEF0;color:#4D4958;font-size:12px;font-weight:500}
+.n{text-align:right;font-variant-numeric:tabular-nums}
+.r>div.n{overflow:visible;text-overflow:clip}
+.b{border:1px solid #C8C4D0;background:#fff;border-radius:6px;padding:0 12px;min-height:34px;font:inherit;color:#242229;cursor:pointer}
+.b:hover{background:#F0EEF3}
+.b:has(>.k:first-child){padding-left:8px;padding-right:8px}
+.k{font-family:-apple-system,BlinkMacSystemFont,system-ui,sans-serif;font-size:11px;gap:1px;border:1px solid #C8C4D0;border-radius:4px;padding:0 5px;background:#fff;color:#4D4958;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:18px;line-height:1;vertical-align:middle}
+.m{color:#5E5A69}
+.card{background:#fff;border:1px solid #DDDAE3;border-radius:10px;max-width:max-content}
+main p{width:0;min-width:100%;box-sizing:border-box}
+.mw:has(.card)>:not(.card):not(:has(.card)):not(:first-child){width:0;min-width:100%;box-sizing:border-box}
+.mw>.card{max-width:none}
+.memo{border:1px dashed #A9A4B5;border-radius:8px;padding:8px 12px;margin-top:10px;font-size:12px;color:#4D4958;width:0;min-width:100%;box-sizing:border-box}
+.memo b{display:block;font-size:11px;font-weight:500;color:#5E5A69;margin-bottom:2px}
+.memo ul{margin:0;padding-left:18px}
+.c{grid-template-columns:minmax(180px,266px) 124px 124px 124px 124px 84px}
+</style>
+</helmet>
+<div style="zoom: 1.077; height: 820px; overflow: hidden; display: flex; flex-direction: column; background: #FBFBFC; color: #242229; font-family: 'Noto Sans JP', system-ui, sans-serif; font-size: 13px; line-height: 1.5">
+<header style="flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 16px; background: #FFFFFF; border-bottom: 2px solid #C2565F">
+<span style="display: inline-flex; align-items: center; gap: 8px; font-weight: 700; margin-right: 6px; white-space: nowrap"><svg width="26" height="26" viewBox="8 6 100 104" aria-hidden="true" style="flex: none; display: block"><g transform="translate(-13 -9) scale(0.95)"><path d="M60 40 C52 31 33 33 29 52 C25 71 36 98 50 100 C55 101 57 98 60 98 C63 98 65 101 70 100 C84 98 95 71 91 52 C87 33 68 31 60 40 Z" fill="#C2565F"/><path d="M60 40 C60 31 63 25 68 21" fill="none" stroke="#C2565F" stroke-width="4.5" stroke-linecap="round"/><path d="M67 29 C73 20 84 20 88 25 C84 33 73 34 67 29 Z" fill="#C2565F"/></g><rect x="57" y="47" width="46" height="60" rx="8" fill="#F8F9FA" stroke="#BABFC7" stroke-width="1.5"/><rect x="62.5" y="53" width="35" height="12" rx="3" fill="#B3AADF"/><g fill="#3D3E45"><rect x="62.5" y="70" width="9" height="8" rx="2"/><rect x="75.5" y="70" width="9" height="8" rx="2"/><rect x="88.5" y="70" width="9" height="8" rx="2"/><rect x="62.5" y="81.5" width="9" height="8" rx="2"/><rect x="75.5" y="81.5" width="9" height="8" rx="2"/><rect x="88.5" y="81.5" width="9" height="8" rx="2"/><rect x="62.5" y="93" width="9" height="8" rx="2"/><rect x="75.5" y="93" width="9" height="8" rx="2"/></g><rect x="88.5" y="93" width="9" height="8" rx="2" fill="#E07B1A"/></svg>林檎の経理帳</span>
+<a href="Start.dc.html" class="b" aria-label="はじめの画面" title="はじめの画面" style="display: inline-flex; align-items: center; padding: 0 10px; text-decoration: none"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true" style="flex: none" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 7.5L8 2.25l6 5.25"/><path d="M3.75 6.25v7.5h8.5v-7.5"/><path d="M6.5 13.75v-3.5h3v3.5"/></svg></a>
+<button class="b" aria-label="戻る" style="padding: 0 10px"><svg width="10" height="10" viewBox="0 0 12 12" aria-hidden="true" style="vertical-align: -1px; flex: none"><path d="M7.8 2l-4 4 4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+<button class="b" aria-label="進む" style="padding: 0 10px"><svg width="10" height="10" viewBox="0 0 12 12" aria-hidden="true" style="vertical-align: -1px; flex: none"><path d="M4.2 2l4 4-4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+<span style="padding: 0 4px; white-space: nowrap">サンプル事業所</span>
+<details class="year-menu">
+  <summary class="b">2026年 <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" style="margin-left: 6px; vertical-align: -1px; flex: none"><path d="M2 4.2l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
+  <div class="year-menu-list" role="menu">
+    <button type="button" role="menuitemradio" aria-checked="true">2026年</button>
+    <button type="button" role="menuitemradio" aria-checked="false">2025年 修正版</button>
+    <button type="button" role="menuitemradio" aria-checked="false">2025年</button>
+    <button type="button" role="menuitemradio" aria-checked="false">2024年</button>
+    <button type="button" role="menuitemradio" aria-checked="false" disabled>2023年：見つかりません</button>
+    <a href="Nendo.dc.html" role="menuitem">年度（繰越・確定）</a>
+  </div>
+</details>
+<span style="background: #FFF4BF; color: #6B5600; border: 1px solid #F2D675; border-radius: 6px; padding: 4px 10px; font-weight: 500">未確定</span>
+<div style="margin-left: auto; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px">
+<a href="Search.dc.html" class="b" style="display: inline-flex; align-items: center; gap: 8px; text-decoration: none; min-width: 180px; color: #5E5A69"><span class="k">&#8984;F</span> 仕訳を検索</a>
+<a href="Split.dc.html" class="b" aria-label="並べて表示" title="並べて表示" style="display: inline-flex; align-items: center; gap: 6px; text-decoration: none"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true" style="flex: none" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="1.75" y="2.75" width="12.5" height="10.5" rx="1.5"/><path d="M8 2.75v10.5"/></svg></a>
+<button class="b" aria-label="別ウインドウで開く" title="別ウインドウで開く" style="display: inline-flex; align-items: center; gap: 6px"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true" style="flex: none" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3H3.75a1.5 1.5 0 0 0-1.5 1.5v7.75a1.5 1.5 0 0 0 1.5 1.5h7.75a1.5 1.5 0 0 0 1.5-1.5V9"/><path d="M9.75 2.25h4v4M13.5 2.5L7.75 8.25"/></svg></button>
+<button class="b" aria-label="表示の大きさ" title="表示の大きさ" style="display: inline-flex; align-items: center; gap: 6px"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true" style="flex: none" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="6.75" cy="6.75" r="4.5"/><path d="M10.2 10.2l3.8 3.8M4.75 6.75h4M6.75 4.75v4"/></svg>100%<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" style="flex: none"><path d="M2 4.2l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+</div>
+</header>
+<div style="display: flex; flex: 1 1 0; min-height: 0">
+<nav class="nv" aria-label="画面の切り替え" style="flex: 0 0 184px; overflow-y: auto; padding: 12px 10px; box-sizing: border-box">
+<div class="g0" style="margin-bottom: 8px">
+<div class="gl"><i></i>入力</div>
+<a href="Main.dc.html">出納帳</a>
+<a href="Card.dc.html">カード</a>
+<a href="Furikae.dc.html">振替伝票</a>
+<a href="Anbun.dc.html">按分一括</a>
+</div>
+<div class="g1" style="margin-bottom: 8px">
+<div class="gl"><i></i>帳票</div>
+<a href="Nikki.dc.html">仕訳日記帳</a>
+<a href="Motocho.dc.html">総勘定元帳・補助元帳</a>
+<a href="HojoZandaka.dc.html">補助残高一覧表</a>
+<a class="on" href="Shisan.dc.html" aria-current="page">合計残高試算表</a>
+<a href="Suii.dc.html">年間推移試算表</a>
+<a href="Rireki.dc.html">訂正・削除の履歴</a>
+</div>
+<div class="g2" style="margin-bottom: 8px">
+<div class="gl"><i></i>資産</div>
+<a href="Daicho.dc.html">資産管理台帳</a>
+</div>
+<div class="g3" style="margin-bottom: 8px">
+<div class="gl"><i></i>設定</div>
+<a href="Kamoku.dc.html">勘定科目・補助科目</a>
+<a href="Tekiyo.dc.html">摘要</a>
+<a href="Nendo.dc.html">年度（繰越・確定）</a>
+<a href="Import.dc.html">データの取り込み</a>
+<a href="Jimu.dc.html">事務手続の書類</a>
+</div>
+<div style="margin-bottom: 12px">
+<a href="#" style="margin-left: 0; padding-left: 10px">使い方</a>
+</div>
+</nav>
+<main style="flex: 1 1 0; min-width: 0; overflow: auto; padding: 14px 16px 20px; box-sizing: border-box">
+<div class="mw" style="max-width: max-content">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px">
+<h1 style="margin: 0 8px 0 0; font-size: 20px; font-weight: 700">合計残高試算表</h1>
+<div role="group" aria-label="表示する帳票" style="display: flex">
+<a class="b" href="Shisan.dc.html" aria-current="page" style="display: inline-flex; align-items: center; text-decoration: none; border-radius: 6px 0 0 6px; background: #E9E6F4; border-color: #A79DD3; color: #685C9C; font-weight: 700">貸借対照表</a>
+<a class="b" href="ShisanPL.dc.html"  style="display: inline-flex; align-items: center; text-decoration: none; border-radius: 0 6px 6px 0; border-left: 0">損益計算書</a></div>
+<button class="b">期間：全期間 <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" style="margin-left: 6px; vertical-align: -1px; flex: none"><path d="M2 4.2l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+<label style="display: inline-flex; align-items: center; gap: 6px; min-height: 34px"><input type="checkbox" checked> 取引のない勘定科目を隠す</label>
+<div style="margin-left: auto; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px"><a href="Print.dc.html" class="b" style="display: inline-flex; align-items: center; text-decoration: none">印刷・PDF</a><button class="b">書き出し（CSV）</button></div>
+</div>
+<div class="card" style="overflow-x: auto"><div style="min-width: 780px">
+<div class="r c h"><div>勘定科目</div><div class="n">開始残高</div><div class="n">借方合計</div><div class="n">貸方合計</div><div class="n">終了残高</div><div class="n">比率（%）</div></div>
+<sc-for list="{{rows}}" as="row" hint-placeholder-count="14">
+<sc-if value="{{row.a}}" hint-placeholder-val="{{true}}"><div class="r c" style=""><div style="padding-left: 8px">{{row.n}}</div><div class="n">{{row.z}}</div><div class="n">{{row.d}}</div><div class="n">{{row.c}}</div><div class="n">{{row.e}}</div><div class="n">{{row.r}}</div></div></sc-if>
+<sc-if value="{{row.s}}" hint-placeholder-val="{{false}}"><div class="r c" style="background: #F4F2FB; font-weight: 500"><div style="padding-left: 24px">{{row.n}}</div><div class="n">{{row.z}}</div><div class="n">{{row.d}}</div><div class="n">{{row.c}}</div><div class="n">{{row.e}}</div><div class="n">{{row.r}}</div></div></sc-if>
+<sc-if value="{{row.k}}" hint-placeholder-val="{{false}}"><div class="r c" style="background: #E9E6F4; font-weight: 700"><div style="padding-left: 24px">{{row.n}}</div><div class="n">{{row.z}}</div><div class="n">{{row.d}}</div><div class="n">{{row.c}}</div><div class="n">{{row.e}}</div><div class="n">{{row.r}}</div></div></sc-if>
+</sc-for>
+</div></div>
+<div style="display: flex; flex-wrap: wrap; gap: 16px; margin-top: 10px; font-size: 12px; color: #4D4958">
+<span>クリック・<span class="k">return</span> 総勘定元帳へ</span>
+<span>月ごとは年間推移試算表</span>
+<span>比率は、資産の部合計（負債・純資産の部合計）を100とした割合です。</span>
+</div>
+<div class="memo"><b>設計メモ（アプリには出ない）</b><ul>
+<li>月を選ぶと、期間の左右に <span class="k"><svg width="10" height="10" viewBox="0 0 12 12" aria-hidden="true" style="vertical-align: -1px; flex: none"><path d="M7.8 2l-4 4 4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span> <span class="k"><svg width="10" height="10" viewBox="0 0 12 12" aria-hidden="true" style="vertical-align: -1px; flex: none"><path d="M4.2 2l4 4-4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span> が出て、前の月・次の月へ移れる。</li>
+<li>按分一括の登録があって、年度を確定していないときの「未確定 今の時点の金額」の印は、合計残高試算表（損益計算書）と同じ。</li>
+</ul></div>
+</div>
+</main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1380,"height":884}}'>
+class Component extends DCLogic {
+renderVals() {
+const cur = 'Shisan.dc.html';
+const g = [{"label": "入力", "items": [["出納帳", "Main.dc.html"], ["カード", "Card.dc.html"], ["振替伝票", "Furikae.dc.html"], ["按分一括", "Anbun.dc.html"]]}, {"label": "帳票", "items": [["仕訳日記帳", "Nikki.dc.html"], ["総勘定元帳・補助元帳", "Motocho.dc.html"], ["補助残高一覧表", "HojoZandaka.dc.html"], ["合計残高試算表", "Shisan.dc.html"], ["年間推移試算表", "Suii.dc.html"], ["訂正・削除の履歴", "Rireki.dc.html"]]}, {"label": "資産", "items": [["資産管理台帳", "Daicho.dc.html"]]}, {"label": "設定", "items": [["勘定科目・補助科目", "Kamoku.dc.html"], ["摘要", "Tekiyo.dc.html"], ["年度（繰越・確定）", "Nendo.dc.html"], ["データの取り込み", "Import.dc.html"], ["事務手続の書類", "Jimu.dc.html"]]}];
+const nav = g.map(x => ({label: x.label, items: x.items.map(i => ({t: i[0], href: i[1], on: i[1] === cur, off: i[1] !== cur}))}));
+const T = (keys, rows) => rows.map(r => { const o = {}; keys.forEach((k, i) => { o[k] = r[i]; }); o.p = !o.b; return o; });
+
+return Object.assign({nav}, {
+rows: T(['n','z','d','c','e','r','kind'], [
+['現金','52,300','35,500','1,280','86,520','4.71','a'],
+['普通預金','1,240,000','250,000','68,000','1,422,000','77.34','a'],
+['現預金合計','1,292,300','285,500','69,280','1,508,520','82.05','s'],
+['売掛金','220,000','330,000','220,000','330,000','17.95','a'],
+['その他の流動資産合計','220,000','330,000','220,000','330,000','17.95','s'],
+['流動資産合計','1,512,300','615,500','289,280','1,838,520','100.00','s'],
+['資産の部合計','1,512,300','615,500','289,280','1,838,520','100.00','k'],
+['事業主借','0','0','30,000','30,000','1.63','a'],
+['流動負債合計','0','0','30,000','30,000','1.63','s'],
+['負債の部合計','0','0','30,000','30,000','1.63','k'],
+['元入金','1,512,300','0','0','1,512,300','82.26','a'],
+['青色申告控除前所得','0','39,280','335,500','296,220','16.11','a'],
+['純資産の部合計','1,512,300','39,280','335,500','1,808,520','98.37','k'],
+['負債・純資産の部合計','1,512,300','39,280','365,500','1,838,520','100.00','k']
+]).map(r => Object.assign(r, {h: r.kind === 'h', a: r.kind === 'a', s: r.kind === 's', k: r.kind === 'k'}))
+});
+}
+}
+</script>
+</body>
+</html>

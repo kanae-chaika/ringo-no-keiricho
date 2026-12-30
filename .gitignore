@@ -1,0 +1,10 @@
+# 公開しない文書（本家のヘルプ・解析メモ・検討メモ）
+docs/private/
+
+.DS_Store
+node_modules/
+dist/
+src-tauri/target/
+
+.yarn/*
+!.yarn/releases

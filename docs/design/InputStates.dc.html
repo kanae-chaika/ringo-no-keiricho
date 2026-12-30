@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>入力の動き</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+input:focus,button:focus,a:focus,select:focus,[tabindex]:focus{outline:2px solid #685C9C;outline-offset:-2px}
+input:focus,select:focus{outline-color:#4F86AE}
+select{appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2 4.2l4 4 4-4' fill='none' stroke='%23242229' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 10px center!important;padding-right:28px!important}
+a:focus{outline-color:#685C9C}
+.b:focus{outline-color:#5E5A69}
+.b[style*="#C93A45"]:focus{outline-color:#8A3238;outline-offset:0}
+.b[style*="#E9E6F4"]:focus{outline-color:#685C9C}
+[role="tablist"] .b:focus,.b[role="tab"]:focus,.b[aria-pressed]:focus,[aria-label="表示する帳票"] .b:focus{outline-color:#685C9C}
+.b[style*="#3A383D"]:focus{outline-color:#685C9C;outline-offset:2px}
+.nv a:focus{outline-color:#685C9C}
+input{accent-color:#3A383D}
+a{color:#685C9C}a:hover{color:#685C9C}
+.nv a{display:block;padding:3px 10px;border-radius:6px;color:#242229;text-decoration:none}
+.nv a:hover{background:#EAE7EE;color:#242229}
+.nv .gl{font-size:13px;font-weight:700;color:#242229;padding:2px 10px 4px}
+.nv .gl i{display:none}
+.nv>div+div{border-top:1px solid #DDDAE3;padding-top:8px}
+.nv>div>a{margin-left:10px;padding-left:12px}
+.nv a:hover{background:#EAE7EE;color:#242229}.nv a.on{background:#E9E6F4;color:#685C9C;font-weight:700}
+.r{display:grid;align-items:center;border-bottom:1px solid #E8E5EC;min-height:34px}
+.r>div{padding:6px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.h{background:#EEEEF0;color:#4D4958;font-size:12px;font-weight:500}
+.n{text-align:right;font-variant-numeric:tabular-nums}
+.r>div.n{overflow:visible;text-overflow:clip}
+.b{border:1px solid #C8C4D0;background:#fff;border-radius:6px;padding:0 12px;min-height:34px;font:inherit;color:#242229;cursor:pointer}
+.b:hover{background:#F0EEF3}
+.b:has(>.k:first-child){padding-left:8px;padding-right:8px}
+.k{font-family:-apple-system,BlinkMacSystemFont,system-ui,sans-serif;font-size:11px;gap:1px;border:1px solid #C8C4D0;border-radius:4px;padding:0 5px;background:#fff;color:#4D4958;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:18px;line-height:1;vertical-align:middle}
+.m{color:#5E5A69}
+.card{background:#fff;border:1px solid #DDDAE3;border-radius:10px;max-width:max-content}
+main p{width:0;min-width:100%;box-sizing:border-box}
+.mw:has(.card)>:not(.card):not(:has(.card)):not(:first-child){width:0;min-width:100%;box-sizing:border-box}
+.mw>.card{max-width:none}
+.memo{border:1px dashed #A9A4B5;border-radius:8px;padding:8px 12px;margin-top:10px;font-size:12px;color:#4D4958;width:0;min-width:100%;box-sizing:border-box}
+.memo b{display:block;font-size:11px;font-weight:500;color:#5E5A69;margin-bottom:2px}
+.memo ul{margin:0;padding-left:18px}
+.g{display:grid;grid-template-columns:64px minmax(90px,117px) minmax(80px,104px) 84px 84px;}
+.f{border:2px solid #4F86AE;border-radius:6px;background:#fff;padding:2px 6px;min-height:calc(1.5em + 8px);box-sizing:border-box}
+.r>div.x{padding:3px 2px;overflow:visible}
+.w{border:1px solid #C8C4D0;border-radius:6px;background:#fff;padding:3px 7px;min-height:calc(1.5em + 8px);box-sizing:border-box;overflow:hidden;text-overflow:ellipsis}
+.st{flex:1 1 360px;padding:14px;box-sizing:border-box}
+.st h2{margin:0 0 4px;font-size:15px}
+.st p{margin:0 0 10px;color:#4D4958;font-size:12px}
+.mini{border:1px solid #E8E5EC;border-radius:8px;overflow:hidden}
+.fr{display:grid;grid-template-columns:96px minmax(0,1fr);gap:6px 14px;align-items:start;padding:8px 16px;border-bottom:1px solid #E8E5EC}
+.fr>label,.fr>.lb{padding-top:7px;font-weight:500}
+.fi{font:inherit;padding:6px 9px;border:1px solid #C8C4D0;border-radius:6px;background:#fff;color:#242229;box-sizing:border-box}
+.nt{border:1px dashed #A9A4B5;border-radius:8px;padding:6px 10px;margin:0 0 8px;font-size:12px;font-weight:400;color:#4D4958;box-sizing:border-box;width:fit-content;max-width:100%}
+.nt b{font-weight:700}
+.st>.nt:not(:first-child){margin-top:10px}
+</style>
+</helmet>
+<div style="zoom: 1.077; min-height: 820px; box-sizing: border-box; display: flex; flex-direction: column; background: #FBFBFC; color: #242229; font-family: 'Noto Sans JP', system-ui, sans-serif; font-size: 13px; line-height: 1.5">
+<div style="padding: 20px 24px">
+<div class="nt"><b>入力の動き（出納帳の1行）</b><br>決まった操作の決まりを、場面ごとに並べたもの。青い枠が現在入力している欄、灰色の枠がほかの入力できる欄。</div>
+<div style="display: flex; flex-wrap: wrap; gap: 14px">
+
+<section class="card st"><div class="nt"><b>1. 空のまま tab → 前の行の値が入る</b><br>いちばん下に、空の新しい行がある。入力できる欄の枠は、押す前から見える。いちばん下の行が赤い間は、新しい行を出さない。</div>
+<div class="mini" style="margin-bottom: 10px"><div class="r g h"><div>日付</div><div>相手科目</div><div>補助科目</div><div class="n">収入</div><div class="n">支出</div></div>
+<div class="r g"><div>1/20</div><div>売上高</div><div>C社</div><div class="n">5,500</div><div></div></div>
+<div class="r g" style="border-bottom: 0"><div class="x"><div class="w"></div></div><div class="x"><div class="w"></div></div><div class="x"><div class="w"></div></div><div class="x"><div class="w"></div></div><div class="x"><div class="w"></div></div></div></div>
+<div class="nt">押すと入力が始まり、入る予定の値を薄く見せる。対象は日付・相手科目・補助科目。何も入れていない（薄い文字のままの）行は、離れたら残さない。tab で入れた前の行の値は、手で打った値と同じに扱い、日付だけの行も、入力途中として赤いまま残す。</div>
+<div class="mini"><div class="r g h"><div>日付</div><div>相手科目</div><div>補助科目</div><div class="n">収入</div><div class="n">支出</div></div>
+<div class="r g"><div>1/20</div><div>売上高</div><div>C社</div><div class="n">5,500</div><div></div></div>
+<div class="r g" style="background: #E4EEF6"><div class="x"><div class="f" style="color: #6B7280; font-style: italic">1/20</div></div><div class="x"><div class="w" style="color: #6B7280; font-style: italic">売上高</div></div><div class="x"><div class="w" style="color: #6B7280; font-style: italic">C社</div></div><div class="x"><div class="w"></div></div><div class="x"><div class="w"></div></div></div></div>
+</section>
+
+<section class="card st"><div class="nt"><b>2. KANA を打つと候補がすぐ出る</b><br>return を押さなくても出る。名前の一部でも探せて、よく使う順に並ぶ。</div>
+<div class="mini"><div class="r g" style="background: #E4EEF6"><div class="x"><div class="w">1/22</div></div><div class="x"><div class="f">ts</div></div><div class="x"><div class="w"></div></div><div class="x"><div class="w"></div></div><div class="x"><div class="w"></div></div></div></div>
+<div role="listbox" aria-label="勘定科目の候補" style="margin: 6px 0 0 64px; max-width: 300px; border: 1px solid #A9C7DE; border-radius: 8px; overflow: hidden">
+<div role="option" aria-selected="true" style="display: flex; gap: 10px; padding: 6px 10px; background: #E4EEF6"><span style="font-family: ui-monospace, Menlo, monospace; width: 122px">TSUUSHINHI</span><b>通信費</b></div>
+<div role="option" aria-selected="false" style="display: flex; gap: 10px; padding: 6px 10px"><span style="font-family: ui-monospace, Menlo, monospace; width: 122px">SETTAIKOUSAIHI</span><span>接待交際費</span></div>
+<div style="padding: 5px 10px; font-size: 11px; color: #5E5A69; border-top: 1px solid #E8E5EC"><span class="k">tab</span> 確定して次へ　<span class="k">return</span> 確定だけ　<span class="k">esc</span> やめる</div></div>
+</section>
+
+<section class="card st"><div class="nt"><b>3. 補助科目がある勘定科目だけ、補助科目に止まる</b><br>止まったら選択肢が自動で開く。補助科目がない勘定科目では tab で通りすぎる。shift + tab で戻るときは通る。<br>補助科目がある勘定科目では、必ず選ぶ。選ばずに行を離れると赤い行になり、「補助科目を選んでください」と出る。</div>
+<div class="mini"><div class="r g" style="background: #E4EEF6"><div class="x"><div class="w">1/22</div></div><div class="x"><div class="w">通信費</div></div><div class="x"><div class="f"></div></div><div class="n" style="color: #5E5A69">—</div><div class="x"><div class="w"></div></div></div></div>
+<div role="listbox" aria-label="補助科目の候補" style="margin: 6px 0 0 160px; max-width: 260px; border: 1px solid #A9C7DE; border-radius: 8px; overflow: hidden">
+<div role="option" aria-selected="true" style="display: flex; gap: 10px; padding: 6px 10px; background: #E4EEF6"><span style="font-family: ui-monospace, Menlo, monospace; width: 70px">DENWA</span><b>電話</b></div>
+<div role="option" aria-selected="false" style="display: flex; gap: 10px; padding: 6px 10px"><span style="font-family: ui-monospace, Menlo, monospace; width: 70px">WEB</span><span>WEBサービス</span></div></div>
+</section>
+
+<section class="card st"><div class="nt"><b>4. 金額は収入・支出の片方だけに止まる</b><br>相手科目が借方の勘定科目（経費など）なら支出、貸方の勘定科目（売上など）なら収入に止まる。もう片方はクリックで入力できる。</div>
+<div class="mini"><div class="r g h"><div>日付</div><div>相手科目</div><div>補助科目</div><div class="n">収入</div><div class="n">支出</div></div>
+<div class="r g" style="background: #E4EEF6"><div class="x"><div class="w">1/22</div></div><div class="x"><div class="w">通信費</div></div><div class="x"><div class="w">電話</div></div><div class="n" style="color: #8A8F98">—</div><div class="x"><div class="f"></div></div></div>
+<div class="r g"><div class="x"><div class="w">1/23</div></div><div class="x"><div class="w">売上高</div></div><div class="x"><div class="w">C社</div></div><div class="x"><div class="f"></div></div><div class="n" style="color: #8A8F98">—</div></div></div>
+</section>
+
+<section class="card st"><div class="nt"><b>5. 間違いは欄のすぐ下に赤で出す</b><br>確認の窓は出さない。修正するまでその行は「入力途中」のまま残り、ほかの行の入力は続けられる。</div>
+<div class="mini"><div class="r g" style="background: #FFE4E4"><div><div class="f" style="border-color: #F0888C">2/30</div></div><div>消耗品費</div><div></div><div></div><div class="n">1,280</div></div></div>
+<div role="alert" style="margin-top: 6px; color: #8A3238; font-weight: 500">2月30日はありません。日付を修正してください。</div>
+<div class="nt">摘要の先頭に、式になる記号（= + - と、全角の ＝ ＋ － −）は使えない。CSV を Excel で開くと、式として読まれるため。</div>
+<div class="mini"><div class="r g" style="grid-template-columns: 64px minmax(80px,104px) minmax(110px,1fr) 84px; background: #FFE4E4"><div>1/23</div><div>支払手数料</div><div><div class="f" style="border-color: #F0888C">-振込手数料</div></div><div class="n">440</div></div></div>
+<div role="alert" style="margin-top: 6px; color: #8A3238; font-weight: 500">摘要の先頭に「-」は使えません</div>
+</section>
+
+<section class="card st"><div class="nt"><b>6. 行を離れると自動で確定・保存</b><br>必要な欄（日付・相手科目・金額）がそろった行は、離れた時点で確定する。取り消しとやり直しは何回でもできる。</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center">
+<span style="background: #DDF1F2; color: #1F6468; border-radius: 6px; padding: 4px 10px; font-weight: 500">保存しました 14:02</span>
+<button class="b"><span class="k">&#8984;Z</span> 取り消す</button><button class="b"><span class="k">&#8679;&#8984;Z</span> やり直す</button>
+<span class="m" style="font-size: 12px">日付の欄：<span class="k">T</span> 今日　<span class="k">+</span> <span class="k">-</span> 1日ずつ</span></div>
+</section>
+
+<section class="card st"><div class="nt"><b>7. 入力途中の行は背景を赤くする</b><br>必要な欄がそろっていない行は、離れたあとに背景が赤くなる。帳票には入らない。入力している最中の行は赤くしない。保存は止めない。足りない欄は赤い枠にし、理由は1つの行に1つの文でまとめる。</div>
+<div class="mini"><div class="r g h"><div>日付</div><div>相手科目</div><div>補助科目</div><div class="n">収入</div><div class="n">支出</div></div>
+<div class="r g"><div>1/22</div><div>通信費</div><div>電話</div><div></div><div class="n">5,500</div></div>
+<div class="r g" style="background: #FFE4E4; border-bottom: 0"><div><div class="f" style="border-color: #F0888C"></div></div><div><div class="f" style="border-color: #F0888C"></div></div><div></div><div></div><div><div class="f" style="border-color: #F0888C"></div></div></div>
+<div role="alert" style="padding: 0 8px 8px; background: #FFE4E4; border-bottom: 1px solid #E8E5EC; color: #8A3238; font-weight: 500">日付・相手科目・金額を入れてください</div>
+<div class="r g" style="background: #E4EEF6"><div class="x"><div class="f">1/24</div></div><div class="x"><div class="w"></div></div><div class="x"><div class="w"></div></div><div class="x"><div class="w"></div></div><div class="x"><div class="w"></div></div></div></div>
+<div class="nt" style="margin-top: 10px">最後の欄の tab で、すぐ下の行の日付へ進む。下に行が無く、足りない欄があるときは、新しい行を出さず、その行を赤くして、いちばん左の足りない欄に入る。日付の shift + tab で、すぐ上の行の最後の欄へ戻る。入力済みの行にも、赤い行にも止まる。</div>
+</section>
+
+<section class="card st"><div class="nt"><b>8. 入力途中の行が残っているとき</b><br>帳票の画面の上に件数を出す。年度の確定はできない。繰越はできる（警告を出す）。</div>
+<div role="status" style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; background: #FFE4E4; color: #8A3238; border-radius: 6px; padding: 6px 10px; font-weight: 500"><span>入力途中の行が3件あります（帳票に入っていません）</span><a href="Main.dc.html" style="color: #8A3238">行を見る</a></div>
+<div class="nt">「行を見る」で移った出納帳・振替伝票には、見出しの下に残りの件数と「次へ」を出す。「次へ」は日付順で次の入力途中の行へ移り、最後の次は最初に回る。全部直すと消える。</div>
+<div role="status" style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; background: #FFE4E4; color: #8A3238; border-radius: 6px; padding: 6px 10px; font-weight: 500"><span style="min-width: 12em">入力途中の行　残り3件</span><button class="b" style="min-height: 28px">次へ</button></div>
+<div class="nt">出納帳では、振替伝票で入れた入力途中の行も赤く残す。残高には入れない。押すと、行の下に伝票を開いて修正できる。行が赤く出るので、表の上の知らせは出さない。</div>
+<div class="mini"><div class="r g h"><div>日付</div><div>相手科目</div><div>摘要</div><div class="n">収入</div><div class="n">支出</div></div>
+<div class="r g"><div>1/22</div><div>通信費</div><div>電話</div><div></div><div class="n">5,500</div></div>
+<div class="r g" style="background: #FFE4E4; border-bottom: 0"><div>1/31</div><div>通信費</div><div><span style="background: #EAE7EE; color: #4D4958; border-radius: 4px; padding: 1px 6px; font-size: 11px">振伝</span></div><div></div><div class="n">8,000</div></div>
+<div role="alert" style="padding: 0 8px 8px; background: #FFE4E4; color: #8A3238; font-weight: 500">差額 1,000　借方と貸方の合計を合わせてください</div></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px"><button class="b" disabled style="min-height: 30px; color: #5E5A69; background: #F0EEF3; cursor: not-allowed">確定する</button><span style="color: #8A3238; font-weight: 500">入力途中の行が3件あるので確定できません</span></div>
+</section>
+
+<section class="card st"><div class="nt"><b>9. 経費の支出には「按分」ボタンが出る</b><br>経費の行を入力している間だけ、支出（カードでは金額）の枠の中の左に出る。支出には全額を入れる。tab では止まらない。<span class="k">%</span> のキーでも開く。</div>
+<div class="mini"><div class="r h" style="grid-template-columns: 48px minmax(72px,1fr) minmax(48px,.7fr) 48px minmax(112px,auto) 64px"><div>日付</div><div>相手科目</div><div>補助科目</div><div class="n">収入</div><div class="n">支出</div><div class="n">残高</div></div>
+<div class="r" style="grid-template-columns: 48px minmax(72px,1fr) minmax(48px,.7fr) 48px minmax(112px,auto) 64px; background: #E4EEF6; border-bottom: 0"><div class="x"><div class="w" style="padding: 2px">1/22</div></div><div class="x"><div class="w">通信費</div></div><div class="x"><div class="w">電話</div></div><div class="n" style="color: #5E5A69">—</div><div class="x n"><div class="f" style="display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 2px 6px 2px 3px"><button class="b" aria-pressed="false" style="min-height: 22px; padding: 0 6px; font-size: 11px; flex: none">按分</button><span>10,000</span></div></div><div class="n">76,520</div></div></div>
+<div class="nt">押すと行の下が開き、事業用の割合を入れる。もう一度押すか、割合を空のままほかの欄や行へ移ると、按分をやめる。</div>
+<div class="mini"><div class="r h" style="grid-template-columns: 48px minmax(72px,1fr) minmax(48px,.7fr) 48px minmax(112px,auto) 64px"><div>日付</div><div>相手科目</div><div>補助科目</div><div class="n">収入</div><div class="n">支出</div><div class="n">残高</div></div>
+<div class="r" style="grid-template-columns: 48px minmax(72px,1fr) minmax(48px,.7fr) 48px minmax(112px,auto) 64px; background: #E4EEF6; border-bottom: 0"><div class="x"><div class="w" style="padding: 2px">1/22</div></div><div class="x"><div class="w">通信費</div></div><div class="x"><div class="w">電話</div></div><div class="n" style="color: #5E5A69">—</div><div class="x n"><div class="w" style="display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 2px 6px 2px 3px"><button class="b" aria-pressed="true" style="background: #E9E6F4; border-color: #A79DD3; color: #685C9C; font-weight: 700; min-height: 22px; padding: 0 6px; font-size: 11px; flex: none">按分</button><span>10,000</span></div></div><div class="n">76,520</div></div>
+<div style="display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 4px 10px; padding: 0 8px 8px; background: #E4EEF6; font-size: 12px; color: #4D4958"><span style="display: inline-flex; align-items: center; gap: 6px"><label for="pc1">事業用</label><input id="pc1" value="85" inputmode="numeric" style="width: 44px; box-sizing: border-box; font: inherit; text-align: right; padding: 2px 6px; border: 2px solid #4F86AE; border-radius: 6px; background: #fff; color: #242229">%</span><span>通信費 8,500</span><span>事業主貸 1,500</span></div></div>
+</section>
+
+<section class="card st"><div class="nt"><b>10. 初めて個別に按分したときの案内</b><br>勘定科目・補助科目ごとに、その年度の1件目だけ出す。間違いではないので赤くしない。確認の窓も出さない。行を離れると消える。</div>
+<div class="mini"><div class="r h" style="grid-template-columns: 48px minmax(72px,1fr) minmax(48px,.7fr) 48px minmax(112px,auto) 64px"><div>日付</div><div>相手科目</div><div>補助科目</div><div class="n">収入</div><div class="n">支出</div><div class="n">残高</div></div>
+<div class="r" style="grid-template-columns: 48px minmax(72px,1fr) minmax(48px,.7fr) 48px minmax(112px,auto) 64px; background: #E4EEF6; border-bottom: 0"><div class="x"><div class="w" style="padding: 2px">1/22</div></div><div class="x"><div class="w">通信費</div></div><div class="x"><div class="w">電話</div></div><div class="n" style="color: #5E5A69">—</div><div class="x n"><div class="w" style="display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 2px 6px 2px 3px"><button class="b" aria-pressed="true" style="background: #E9E6F4; border-color: #A79DD3; color: #685C9C; font-weight: 700; min-height: 22px; padding: 0 6px; font-size: 11px; flex: none">按分</button><span>10,000</span></div></div><div class="n">76,520</div></div>
+<div style="display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 4px 10px; padding: 0 8px 8px; background: #E4EEF6; font-size: 12px; color: #4D4958"><span style="display: inline-flex; align-items: center; gap: 6px"><label for="pc2">事業用</label><input id="pc2" value="85" inputmode="numeric" style="width: 44px; box-sizing: border-box; font: inherit; text-align: right; padding: 2px 6px; border: 2px solid #4F86AE; border-radius: 6px; background: #fff; color: #242229">%</span><span>通信費 8,500</span><span>事業主貸 1,500</span></div></div>
+<div role="status" style="display: flex; gap: 6px; margin-top: 6px; color: #242229"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" style="flex: none; position: relative; top: 2px"><circle cx="7" cy="7" r="6" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M7 6.2v3.6M7 4v.4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span>個別に按分すると、「通信費」の補助科目「電話」は按分一括に登録できません</span></div>
+<div class="nt">補助科目のない勘定科目のとき</div>
+<div role="status" style="display: flex; gap: 6px; margin-top: 0; color: #242229"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" style="flex: none; position: relative; top: 2px"><circle cx="7" cy="7" r="6" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M7 6.2v3.6M7 4v.4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span>個別に按分すると、「消耗品費」は按分一括に登録できません</span></div>
+</section>
+
+<section class="card st"><div class="nt"><b>11. 按分した行の印と、按分できないとき</b><br>按分した行には、摘要の後ろに事業用の割合を出す。摘要が長いときは、摘要のほうを「…」で切る。</div>
+<div class="mini"><div class="r h" style="grid-template-columns: 48px minmax(72px,.5fr) 72px minmax(130px,1.6fr) 64px 64px"><div>日付</div><div>相手科目</div><div>補助科目</div><div>摘要</div><div class="n">支出</div><div class="n">残高</div></div>
+<div class="r" style="grid-template-columns: 48px minmax(72px,.5fr) 72px minmax(130px,1.6fr) 64px 64px"><div>1/22</div><div>通信費</div><div>電話</div><div style="display: flex; align-items: center; gap: 6px"><span style="min-width: 0; overflow: hidden; text-overflow: ellipsis">1月分</span><span style="flex: none; background: #EAE7EE; color: #4D4958; border-radius: 4px; padding: 1px 6px; font-size: 11px">事業用 85%</span></div><div class="n">10,000</div><div class="n">76,520</div></div>
+<div class="r" style="grid-template-columns: 48px minmax(72px,.5fr) 72px minmax(130px,1.6fr) 64px 64px; border-bottom: 0"><div>1/25</div><div>通信費</div><div>電話</div><div style="display: flex; align-items: center; gap: 6px"><span style="min-width: 0; overflow: hidden; text-overflow: ellipsis">携帯電話の機種変更の手数料と、1月分の通話料</span><span style="flex: none; background: #EAE7EE; color: #4D4958; border-radius: 4px; padding: 1px 6px; font-size: 11px">事業用 85%</span></div><div class="n">3,300</div><div class="n">73,220</div></div></div>
+<div class="nt">同じ勘定科目・補助科目を前に按分していたら、「按分」を押すと、前回の割合が入った状態で開く。数字を打つと置き換わる。押さなければ開かず、按分もしない。</div>
+<div class="mini"><div class="r h" style="grid-template-columns: 48px minmax(72px,1fr) minmax(48px,.7fr) 48px minmax(112px,auto) 64px"><div>日付</div><div>相手科目</div><div>補助科目</div><div class="n">収入</div><div class="n">支出</div><div class="n">残高</div></div>
+<div class="r" style="grid-template-columns: 48px minmax(72px,1fr) minmax(48px,.7fr) 48px minmax(112px,auto) 64px; background: #E4EEF6; border-bottom: 0"><div class="x"><div class="w" style="padding: 2px">1/28</div></div><div class="x"><div class="w">通信費</div></div><div class="x"><div class="w">電話</div></div><div class="n" style="color: #5E5A69">—</div><div class="x n"><div class="w" style="display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 2px 6px 2px 3px"><button class="b" aria-pressed="true" style="background: #E9E6F4; border-color: #A79DD3; color: #685C9C; font-weight: 700; min-height: 22px; padding: 0 6px; font-size: 11px; flex: none">按分</button><span>4,200</span></div></div><div class="n">69,020</div></div>
+<div style="display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 4px 10px; padding: 0 8px 8px; background: #E4EEF6; font-size: 12px; color: #4D4958"><span style="display: inline-flex; align-items: center; gap: 6px"><label for="pc3">事業用</label><input id="pc3" value="85" inputmode="numeric" style="width: 44px; box-sizing: border-box; font: inherit; text-align: right; padding: 2px 6px; border: 2px solid #4F86AE; border-radius: 6px; background: #fff; color: #242229">%</span><span>通信費 3,570</span><span>事業主貸 630</span></div></div>
+<div class="nt">按分一括に登録した勘定科目・補助科目では、押しても開かず、理由を出す。</div>
+<div class="mini"><div class="r h" style="grid-template-columns: 48px minmax(72px,1fr) minmax(48px,.7fr) 48px minmax(112px,auto) 64px"><div>日付</div><div>相手科目</div><div>補助科目</div><div class="n">収入</div><div class="n">支出</div><div class="n">残高</div></div>
+<div class="r" style="grid-template-columns: 48px minmax(72px,1fr) minmax(48px,.7fr) 48px minmax(112px,auto) 64px; background: #E4EEF6; border-bottom: 0"><div class="x"><div class="w" style="padding: 2px">1/22</div></div><div class="x"><div class="w">通信費</div></div><div class="x"><div class="w">WEB</div></div><div class="n" style="color: #5E5A69">—</div><div class="x n"><div class="f" style="display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 2px 6px 2px 3px"><button class="b" aria-pressed="false" style="min-height: 22px; padding: 0 6px; font-size: 11px; flex: none">按分</button><span>10,000</span></div></div><div class="n">66,520</div></div></div>
+<div role="status" style="display: flex; gap: 6px; margin-top: 6px; color: #242229"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" style="flex: none; position: relative; top: 2px"><circle cx="7" cy="7" r="6" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M7 6.2v3.6M7 4v.4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span>この勘定科目・補助科目は按分一括に登録しているため、個別に按分できません</span></div>
+</section>
+
+<section class="card st"><div class="nt"><b>12. 按分一括の仕訳は、年度を確定すると帳簿に入る</b><br>年の途中は、今の時点の金額を見せる。年度を確定すると、12月31日の仕訳として自動で帳簿に入る。</div>
+<div class="nt">確定する前</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-bottom: 12px"><b>期末に入れる按分の仕訳</b><span style="background: #FFF4BF; color: #6B5600; border: 1px solid #F2D675; border-radius: 6px; padding: 2px 10px; font-size: 12px"><b>未確定</b>&ensp;今の時点の金額</span><span style="font-size: 12px">まだ帳簿に入っていません。年度を確定すると入ります。</span></div>
+<div class="nt">確定したあと</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-bottom: 12px"><b>期末に入れる按分の仕訳</b><span style="background: #DDF1F2; color: #1F6468; border-radius: 6px; padding: 2px 8px; font-size: 12px; font-weight: 500">帳簿に入っています</span></div>
+<div class="nt">確定を解除している間（前に確定したときの仕訳が、帳簿に残っている）</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-bottom: 12px"><b>期末に入れる按分の仕訳</b><span style="background: #FFF4BF; color: #6B5600; border: 1px solid #F2D675; border-radius: 6px; padding: 2px 10px; font-size: 12px"><b>未確定</b>&ensp;今の時点の金額</span><span style="font-size: 12px">帳簿には、前に確定したときの金額が入っています。確定し直すと、今の金額が反映されます。</span></div>
+<div class="nt">確定を解除している間の、損益計算書などの印</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-bottom: 12px"><span style="background: #FFF4BF; color: #6B5600; border: 1px solid #F2D675; border-radius: 6px; padding: 2px 10px; font-size: 12px"><b>未確定</b>&ensp;今の時点の金額</span><span style="font-size: 12px">帳簿には、前に確定したときの金額が入っています。</span></div>
+<div class="nt">確定する前に、損益計算書などを印刷・出力しようとしたとき。確定を解除している間は、仕訳日記帳・総勘定元帳もこの文にする。</div>
+<div style="background: #FFE4E4; border: 1px solid #F0888C; border-radius: 10px; padding: 12px 14px; margin-bottom: 12px">
+<div role="alert" style="margin-bottom: 10px; color: #8A3238; font-weight: 500">按分の金額がまだ確定していません。印刷・出力の前に、年度を確定してください。</div>
+<div style="display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px"><button class="b">やめる</button><button class="b">このまま出力</button><button class="b" style="background: #3A383D; border-color: #3A383D; color: #fff; font-weight: 700">確定へ進む</button></div></div>
+<div class="nt">確定する前に、仕訳日記帳・総勘定元帳を印刷・出力しようとしたとき</div>
+<div style="background: #FFE4E4; border: 1px solid #F0888C; border-radius: 10px; padding: 12px 14px; margin-bottom: 0">
+<div role="alert" style="margin-bottom: 10px; color: #8A3238; font-weight: 500">按分の仕訳がまだ帳簿に入っていません。印刷・出力の前に、年度を確定してください。</div>
+<div style="display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px"><button class="b">やめる</button><button class="b">このまま出力</button><button class="b" style="background: #3A383D; border-color: #3A383D; color: #fff; font-weight: 700">確定へ進む</button></div></div>
+</section>
+
+<section class="card st" style="flex: 1 1 540px; max-width: 620px"><div class="nt"><b>13. 減価償却する資産を追加する</b><br>資産管理台帳の「＋ 減価償却する資産を追加」を押すと、ボタンの場所に開く。資産の種類を選ぶと、耐用年数と償却率が入る。下の計算は、入力するとすぐ変わる。</div>
+<form class="mini" aria-label="減価償却する資産を追加">
+<div class="fr"><label for="as1">資産の名前</label><div><input id="as1" class="fi" value="デジタルカメラ" style="width: 220px; max-width: 100%"></div></div>
+<div class="fr"><label for="as2">勘定科目</label><div><select id="as2" class="fi"><option>工具器具備品</option><option>車両運搬具</option><option>建物</option></select></div></div>
+<div class="fr"><label for="as3">取得日</label><div><input id="as3" class="fi" value="2026/5/20" style="width: 120px; max-width: 100%"></div></div>
+<div class="fr"><label for="as4">取得価額</label><div><input id="as4" class="fi" value="360,000" style="width: 120px; max-width: 100%; text-align: right" inputmode="numeric"> 円</div></div>
+<div class="fr"><label for="as5">償却方法</label><div><select id="as5" class="fi"><option>定額法</option></select></div></div>
+<div class="fr"><label for="as8">資産の種類</label><div><select id="as8" class="fi" style="max-width: 100%"><option>パソコン（4年）</option><option selected>カメラ（5年）</option><option>コピー機（5年）</option><option>事務机・事務いす 金属製（15年）</option><option>事務机・事務いす 金属製以外（8年）</option><option>軽自動車（4年）</option><option>普通の乗用車（6年）</option><option>自転車（2年）</option><option>一覧にないもの・中古（年数を入れる）</option></select></div></div>
+<div class="fr"><label for="as6">耐用年数</label><div><input id="as6" class="fi" value="5" style="width: 56px; max-width: 100%; text-align: right" inputmode="numeric"> 年<span class="m" style="margin-left: 12px">償却率 0.200</span></div></div>
+<div class="fr"><label for="as7">事業割合</label><div><input id="as7" class="fi" value="80" style="width: 56px; max-width: 100%; text-align: right" inputmode="numeric"> %</div></div>
+<div class="fr" style="background: #FAF9FB"><div class="lb">この内容だと</div>
+<div style="padding-top: 7px"><div>今期の償却費 <b>48,000円</b>（5月から12月の8か月分）</div>
+<div>経費に入る額 <b>38,400円</b></div>
+<div class="m" style="font-size: 12px; margin-top: 4px">追加すると、12月31日の仕訳として帳簿に入ります。</div></div></div>
+<div style="display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding: 12px 16px">
+<button type="button" class="b">やめる</button>
+<button type="button" class="b" style="background: #3A383D; border-color: #3A383D; color: #fff; font-weight: 700">追加</button></div>
+</form>
+</section>
+
+<section class="card st" style="flex: 1 1 540px; max-width: 620px"><div class="nt"><b>14. 減価償却する資産を修正・削除する</b><br>資産管理台帳で、資産の名前の横の「修正」を押すと、追加と同じ場所に、今の内容が入った状態で開く。</div>
+<form class="mini" aria-label="ノートパソコンを修正">
+<div class="fr"><label for="ae1">資産の名前</label><div><input id="ae1" class="fi" value="ノートパソコン" style="width: 220px; max-width: 100%"></div></div>
+<div class="fr"><label for="ae2">勘定科目</label><div><select id="ae2" class="fi"><option>工具器具備品</option><option>車両運搬具</option><option>建物</option></select></div></div>
+<div class="fr"><label for="ae3">取得日</label><div><input id="ae3" class="fi" value="2024/4/10" style="width: 120px; max-width: 100%"></div></div>
+<div class="fr"><label for="ae4">取得価額</label><div><input id="ae4" class="fi" value="240,000" style="width: 120px; max-width: 100%; text-align: right" inputmode="numeric"> 円</div></div>
+<div class="fr"><label for="ae5">償却方法</label><div><select id="ae5" class="fi"><option>定額法</option></select></div></div>
+<div class="fr"><label for="ae8">資産の種類</label><div><select id="ae8" class="fi" style="max-width: 100%"><option selected>パソコン（4年）</option><option>カメラ（5年）</option><option>コピー機（5年）</option><option>事務机・事務いす 金属製（15年）</option><option>事務机・事務いす 金属製以外（8年）</option><option>軽自動車（4年）</option><option>普通の乗用車（6年）</option><option>自転車（2年）</option><option>一覧にないもの・中古（年数を入れる）</option></select></div></div>
+<div class="fr"><label for="ae6">耐用年数</label><div><input id="ae6" class="fi" value="4" style="width: 56px; max-width: 100%; text-align: right" inputmode="numeric"> 年<span class="m" style="margin-left: 12px">償却率 0.250</span></div></div>
+<div class="fr"><label for="ae7">事業割合</label><div><input id="ae7" class="fi" value="90" style="width: 56px; max-width: 100%; text-align: right" inputmode="numeric"> %</div></div>
+<div class="fr" style="background: #FAF9FB"><div class="lb">この内容だと</div>
+<div style="padding-top: 7px"><div>今期の償却費 <b>60,000円</b></div>
+<div>経費に入る額 <b>54,000円</b></div>
+<div class="m" style="font-size: 12px; margin-top: 4px">保存すると、12月31日の仕訳にも反映されます。</div></div></div>
+<div style="display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding: 12px 16px">
+<button type="button" class="b" style="color: #8A3238; margin-right: auto">この資産を削除</button>
+<button type="button" class="b">やめる</button>
+<button type="button" class="b" style="background: #3A383D; border-color: #3A383D; color: #fff; font-weight: 700">保存</button></div>
+</form>
+</section>
+
+<section class="card st"><div class="nt"><b>15. 表示の大きさを変える</b><br>上の段の右端の「100%」を押すと開く。－ と ＋ で10%ずつ、80%から150%まで変わる。文字だけでなく、画面全体の大きさが変わる。</div>
+<div style="display: flex; flex-direction: column; align-items: flex-end; gap: 6px; width: 200px">
+<button class="b" aria-label="表示の大きさ" title="表示の大きさ" aria-expanded="true" style="display: inline-flex; align-items: center; gap: 6px"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true" style="flex: none" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="6.75" cy="6.75" r="4.5"/><path d="M10.2 10.2l3.8 3.8M4.75 6.75h4M6.75 4.75v4"/></svg>110%<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" style="flex: none"><path d="M2 4.2l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+<div role="group" aria-label="表示の大きさ" style="box-sizing: border-box; width: 100%; background: #fff; border: 1px solid #A9C7DE; border-radius: 8px; padding: 12px">
+<div style="display: flex; align-items: center; justify-content: space-between"><button class="b" aria-label="縮小" style="font-size: 16px; line-height: 1; width: 36px; height: 32px; padding: 0">－</button><b style="font-size: 15px">110%</b><button class="b" aria-label="拡大" style="font-size: 16px; line-height: 1; width: 36px; height: 32px; padding: 0">＋</button></div>
+<div style="display: flex; justify-content: space-between; margin-top: 8px; font-size: 12px; color: #4D4958"><span>縮小 <span class="k">&#8984;−</span></span><span>拡大 <span class="k">&#8984;＋</span></span></div>
+<div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #E8E5EC; margin-top: 10px; padding-top: 10px"><span>100%に戻す</span><span class="k">&#8984;0</span></div>
+</div></div>
+</section>
+
+<section class="card st"><div class="nt"><b>16. 年度を作った直後か、データを取り込んだあとに、事務手続の書類が無いとき</b><br>新しい帳簿か翌年の帳簿を作ると、その年度の出納帳が開く。書類が無ければ、その上にこの窓を1回だけ出す。取り込むために作った帳簿では、取り込みの途中に出さず、取り込まずにほかの画面へ移ったときに出す。データを取り込んだあとは、書類が無ければ毎回出し、見出しを「2027年の帳簿に取り込みました」にする。帳簿を開き直しただけでは出さない。</div>
+<div style="background: #B4B3B7; border-radius: 8px; overflow: hidden; padding: 24px 16px; display: flex; justify-content: center">
+<div role="alertdialog" aria-labelledby="pd" style="box-sizing: border-box; width: 100%; max-width: 480px; background: #fff; border-radius: 12px; box-shadow: 0 12px 40px rgba(36,34,41,.3); padding: 20px 22px"><b id="pd" style="display: block; font-size: 15px; margin-bottom: 8px">2027年の帳簿を作りました</b>
+<div style="margin-bottom: 18px"><b>事務手続の書類がまだありません。</b><br>青色申告特別控除の最高額（75万円）を受けるために必要な書類です。<br>詳細は使い方の<a href="Tsukaikata.dc.html">青色申告特別控除を受けるためには</a>にあります。</div>
+<div style="display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px"><button class="b">あとで作る</button><button class="b" style="background: #3A383D; border-color: #3A383D; color: #fff; font-weight: 700">書類を作る</button></div></div></div>
+</section>
+
+<section class="card st"><div class="nt"><b>17. 履歴に残る削除をするとき</b><br>帳簿に入った行・伝票と、勘定科目・補助科目を消すときに出す。入力途中の行・伝票を消すときは出さない。開始残高が0円の勘定科目・補助科目は、履歴に残らないので、説明が「削除しても、&#8984;Z で戻せます。」になる。消したあとも <span class="k">&#8984;Z</span> で戻せる。</div>
+<div style="background: #B4B3B7; border-radius: 8px; overflow: hidden; padding: 24px 16px; display: flex; justify-content: center">
+<div role="alertdialog" aria-labelledby="dd" style="box-sizing: border-box; width: 100%; max-width: 480px; background: #fff; border-radius: 12px; box-shadow: 0 12px 40px rgba(36,34,41,.3); padding: 20px 22px"><b id="dd" style="display: block; font-size: 15px; margin-bottom: 8px">この伝票を削除しますか？</b>
+<div style="margin-bottom: 18px">削除したことは、訂正・削除の履歴に残ります。</div>
+<div style="display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px"><button class="b">やめる</button><button class="b" style="background: #C93A45; border-color: #C93A45; color: #fff; font-weight: 700">削除</button></div></div></div>
+<div class="nt">見出しは、行のときは「この行を削除しますか？」、勘定科目・補助科目のときは「「普通預金」を削除しますか？」。<span class="k">return</span> で削除、<span class="k">esc</span> でやめる。</div>
+</section>
+
+<section class="card st"><div class="nt"><b>18. 開始残高の貸借が合っていないとき</b><br>帳簿を開いているすべての画面で、見出しの上に出す。合えば消える。勘定科目・補助科目の画面では「勘定科目を見る」を出さない。</div>
+<div role="status" style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; background: #FFE4E4; color: #8A3238; border-radius: 6px; padding: 6px 10px; font-weight: 500"><span>開始残高の貸借が合っていません（差額 12,000）</span><a href="Kamoku.dc.html" style="color: #8A3238">勘定科目を見る</a></div>
+<div style="margin-top: 10px; font-size: 20px; font-weight: 700">出納帳</div>
+</section>
+
+<section class="card st" style="flex: 1 1 660px"><div class="nt"><b>19. ブックマークを追加する・変更する・並べ替える</b><br>「変更」を押すと、伝票の表の場所に、ブックマークの中身が入った状態で開く。「ブックマークを追加」では、出していた伝票の中身が入った状態で開き、見出しが「ブックマークを追加」になる。伝票の表と見分けられるように、入力中の行や候補の一覧まで、表を紫にする。名前・勘定科目・補助科目・金額・摘要を変えられ、行も足せる。日付と番号は無い。前に作った伝票は変わらない。</div>
+<form class="mini" aria-label="ブックマークを変更" style="background: #F4F2FB; border-color: #A79DD3">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 10px 12px; border-bottom: 1px solid #E8E5EC; background: #E9E6F4"><b>ブックマークを変更</b><label for="bmn" class="m" style="margin-left: 8px">名前</label><input id="bmn" class="fi" value="通信費・光熱費" style="width: 200px; max-width: 100%"></div>
+<div style="overflow-x: auto"><div style="min-width: 600px">
+<div class="r h" style="background: #E9E6F4; grid-template-columns: minmax(84px,1fr) minmax(72px,.8fr) 78px minmax(84px,1fr) minmax(72px,.8fr) 78px minmax(84px,1fr)"><div>借方科目</div><div>補助科目</div><div class="n">借方金額</div><div>貸方科目</div><div>補助科目</div><div class="n">貸方金額</div><div>摘要</div></div>
+<div class="r" style="grid-template-columns: minmax(84px,1fr) minmax(72px,.8fr) 78px minmax(84px,1fr) minmax(72px,.8fr) 78px minmax(84px,1fr); background: #E9E6F4"><div class="x"><div class="w">通信費</div></div><div class="x"><div class="w">電話</div></div><div class="x"><div class="f n" style="border-color: #685C9C">8,500</div></div><div class="x"><div class="w">普通預金</div></div><div class="x"><div class="w">A銀行</div></div><div class="x"><div class="w n">20,500</div></div><div class="x"><div class="w">電話代</div></div></div>
+<div class="r" style="grid-template-columns: minmax(84px,1fr) minmax(72px,.8fr) 78px minmax(84px,1fr) minmax(72px,.8fr) 78px minmax(84px,1fr)"><div>水道光熱費</div><div></div><div class="n">12,000</div><div></div><div></div><div class="n"></div><div>電気代</div></div>
+</div></div>
+<div style="display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding: 10px 12px"><button type="button" class="b">やめる</button><button type="button" class="b" style="background: #3A383D; border-color: #3A383D; color: #fff; font-weight: 700">保存</button></div>
+</form>
+<div class="nt">金額は空のままでもよい（毎月変わるものは、伝票を作ってから入れる）。貸借が合っていなくても保存できる。<span class="k">esc</span> でもやめられる。名前を空にしたときなど、保存できず、欄の下に赤で理由を出す。<br>左に点々の印がある行をドラッグするか、<span class="k">option</span> + <span class="k">&#8593;</span> <span class="k">&#8595;</span> で並べ替える。ドラッグ中は、持ち上げた行を薄くし、落とす位置に線を出す。<span class="k">⌃1</span> などの数字は、並べ替えたあとの順番に付く。</div>
+<div style="max-width: 260px"><div style="display: flex; align-items: center; gap: 6px; padding: 6px; opacity: .4"><svg width="8" height="14" viewBox="0 0 8 14" aria-hidden="true" style="flex: none; margin-left: 4px; color: #6A6675"><path d="M2 2h.01M6 2h.01M2 7h.01M6 7h.01M2 12h.01M6 12h.01" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><span class="k">⌃1</span>家賃の支払い</div><div style="display: flex; align-items: center; gap: 6px; padding: 6px"><svg width="8" height="14" viewBox="0 0 8 14" aria-hidden="true" style="flex: none; margin-left: 4px; color: #6A6675"><path d="M2 2h.01M6 2h.01M2 7h.01M6 7h.01M2 12h.01M6 12h.01" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><span class="k">⌃2</span>通信費・光熱費</div><div style="height: 2px; background: #685C9C"></div><div style="display: flex; align-items: center; gap: 6px; padding: 6px"><svg width="8" height="14" viewBox="0 0 8 14" aria-hidden="true" style="flex: none; margin-left: 4px; color: #6A6675"><path d="M2 2h.01M6 2h.01M2 7h.01M6 7h.01M2 12h.01M6 12h.01" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><span class="k">⌃3</span>売上の入金</div></div>
+</section>
+
+<section class="card st"><div class="nt"><b>20. 保存できない変更を残して閉じるとき</b><br><span class="k">&#8984;Q</span> かウインドウを閉じる操作で、保存し直しても保存できないときに出す。消える変更を1件ずつ並べ、多いときは一覧の中だけをスクロールする。消えるものが無いときは、出さずに閉じる。</div>
+<div style="background: #B4B3B7; border-radius: 8px; overflow: hidden; padding: 24px 16px; display: flex; justify-content: center">
+<div role="alertdialog" aria-labelledby="ud" style="box-sizing: border-box; width: 100%; max-width: 480px; background: #fff; border-radius: 12px; box-shadow: 0 12px 40px rgba(36,34,41,.3); padding: 20px 22px"><b id="ud" style="display: block; font-size: 15px; margin-bottom: 8px">保存できていない変更が3件あります</b>
+<div>保存せずに閉じると、この変更は消えます。</div>
+<div style="margin-top: 10px; border: 1px solid #E8E5EC; border-radius: 8px; max-height: 230px; overflow-y: auto">
+<div style="display: flex; gap: 10px; padding: 7px 12px"><b style="flex: none">修正</b><div style="flex: 1 1 0; min-width: 0">伝票 2　4/3　消耗品費 / 現金<br>包装紙</div><span style="flex: none; font-variant-numeric: tabular-nums">1,750</span></div>
+<div style="display: flex; gap: 10px; padding: 7px 12px; border-top: 1px solid #E8E5EC"><b style="flex: none">削除</b><div style="flex: 1 1 0; min-width: 0">伝票 4　4/15　消耗品費 / 現金<br>値札シール</div><span style="flex: none; font-variant-numeric: tabular-nums">880</span></div>
+<div style="display: flex; gap: 10px; padding: 7px 12px; border-top: 1px solid #E8E5EC"><b style="flex: none">修正</b><div style="flex: 1 1 0; min-width: 0">勘定科目　通信費 → 通信費・郵便</div></div></div>
+<div style="margin: 10px 0 18px; background: #FFE4E4; color: #8A3238; border-radius: 8px; padding: 8px 12px; font-weight: 500; overflow-wrap: anywhere">保存できなかった理由<br>保存先のディスクの空き容量が足りません。いらないファイルを消して空きを増やすと、保存できます。<br>保存先: <span style="font-family: ui-monospace, Menlo, monospace">/Users/sample/Documents/2026_見本の青果店.keiricho/2026.json</span></div>
+<div style="display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px"><button class="b">やめる</button><button class="b" style="background: #C93A45; border-color: #C93A45; color: #fff; font-weight: 700">保存せずに閉じる</button></div></div></div>
+<div class="nt">初めの選択は「やめる」。<span class="k">esc</span> でもやめる。修正は、変えたあとの内容を出す。理由は、起きたことと直し方を書く。</div>
+</section>
+
+</div></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1380,"height":884}}'>
+class Component extends DCLogic {
+renderVals() {
+const cur = '';
+const g = [{"label": "入力", "items": [["出納帳", "Main.dc.html"], ["カード", "Card.dc.html"], ["振替伝票", "Furikae.dc.html"], ["按分一括", "Anbun.dc.html"]]}, {"label": "帳票", "items": [["仕訳日記帳", "Nikki.dc.html"], ["総勘定元帳・補助元帳", "Motocho.dc.html"], ["補助残高一覧表", "HojoZandaka.dc.html"], ["合計残高試算表", "Shisan.dc.html"], ["年間推移試算表", "Suii.dc.html"], ["訂正・削除の履歴", "Rireki.dc.html"]]}, {"label": "資産", "items": [["資産管理台帳", "Daicho.dc.html"]]}, {"label": "設定", "items": [["勘定科目・補助科目", "Kamoku.dc.html"], ["摘要", "Tekiyo.dc.html"], ["年度（繰越・確定）", "Nendo.dc.html"], ["データの取り込み", "Import.dc.html"], ["事務手続の書類", "Jimu.dc.html"]]}];
+const nav = g.map(x => ({label: x.label, items: x.items.map(i => ({t: i[0], href: i[1], on: i[1] === cur, off: i[1] !== cur}))}));
+const T = (keys, rows) => rows.map(r => { const o = {}; keys.forEach((k, i) => { o[k] = r[i]; }); o.p = !o.b; return o; });
+
+return Object.assign({nav}, {});
+}
+}
+</script>
+</body>
+</html>
