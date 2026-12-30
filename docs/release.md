@@ -23,6 +23,18 @@ Mac 用の `.dmg` は、GitHub Actions（`.github/workflows/release.yml`）が�
 https://github.com/kanae-chaika/ringo-no-keiricho/releases/latest/download/ringo-no-keiricho.dmg
 ```
 
+## 紹介ページ
+
+`site/` を、GitHub Actions（`.github/workflows/pages.yml`）が GitHub Pages に公開する。`main` で `site/` を変えると、公開し直す。
+
+```text
+https://kanae-chaika.github.io/ringo-no-keiricho/
+```
+
+- 初めて公開する前に、リポジトリの「Settings」→「Pages」→「Build and deployment」の「Source」で「GitHub Actions」を選ぶ。選ぶまでは、公開の Actions は失敗する。
+- 先に Releases で1つ目の版を公開する。版が無いと、ダウンロードのボタンが「見つからない」のページになる。
+- 選んだあとは、Actions の「Pages」→「Run workflow」で公開する。
+
 ## 署名
 
 | Apple の鍵（secrets） | できるもの | 使う人の手間 |
