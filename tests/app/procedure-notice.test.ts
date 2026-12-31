@@ -281,11 +281,13 @@ describe('窓を出さないとき', () => {
     expect(openNoticeDialog()).toBeNull()
   })
 
-  it('アプリを起動し直して、最後に開いた帳簿として開いたとき', async () => {
+  it('アプリを起動し直して、同じ帳簿を開いたとき', async () => {
     const { storage, wrapper } = await createAndOpen({ filing: 'blue', year: 2027 })
     wrapper.unmount()
 
-    await mountApp(storage, NOW)
+    const { session } = await mountApp(storage, NOW)
+    await session.openBook(yearFolderOf(OFFICE, 2027))
+    await flushPromises()
 
     expect(openNoticeDialog()).toBeNull()
   })

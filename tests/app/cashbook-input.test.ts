@@ -2396,7 +2396,7 @@ describe('入力している間に、開く要求で別の帳簿へ切り替わ�
       lines: [{ debit: supplies(1280), credit: cash(1280), text: '架空の筆記具' }],
     })
     expect(store.saveError.value).not.toBeNull()
-    expect(store.settings.value?.lastBook).toBe(FOLDER)
+    expect(store.folder.value).toBe(FOLDER)
     expect(saveText.mock.calls.filter(([folder]) => folder === OTHER_FOLDER)).toEqual([])
   })
 
@@ -2440,7 +2440,7 @@ describe('入力している間に、開く要求で別の帳簿へ切り替わ�
       lines: [{ debit: supplies(1280), credit: cash(1280), text: '架空の筆記具' }],
     })
     expect(store.saveError.value).not.toBeNull()
-    expect(store.settings.value?.lastBook).toBe(FOLDER)
+    expect(store.folder.value).toBe(FOLDER)
     expect(saveText.mock.calls.filter(([folder]) => folder === OTHER_FOLDER)).toEqual([])
   })
 

@@ -12,12 +12,12 @@ describe('アプリの設定', () => {
     const second = await loadSettings(storage, sequenceRandom())
 
     expect(first.deviceId).toMatch(/^d_[0-9a-z]{12}$/)
-    expect(first).toMatchObject({ recentBooks: [], lastBook: null, books: {}, zoomPercent: 100 })
+    expect(first).toMatchObject({ recentBooks: [], books: {}, zoomPercent: 100 })
     expect(await storage.readSettings()).not.toBeNull()
     expect(second.deviceId).toBe(first.deviceId)
   })
 
-  it('最近開いた帳簿の一覧・最後に開いた帳簿・帳簿ごとの見ていた画面が、読み直しても残る', async () => {
+  it('最近開いた帳簿の一覧・帳簿ごとの見ていた画面が、読み直しても残る', async () => {
     const { storage, store } = await setupStore()
     const created = await store.createLedger({ name: '架空の事業所', filing: 'blue', year: TEST_YEAR })
     if (!created.ok) throw new Error('帳簿を作れなかった')
@@ -27,7 +27,6 @@ describe('アプリの設定', () => {
     const settings = await loadSettings(storage, sequenceRandom())
 
     expect(settings.recentBooks).toEqual([{ folder: created.folder, officeName: '架空の事業所', year: TEST_YEAR, lastOpenedAt: expect.any(String) }])
-    expect(settings.lastBook).toBe(created.folder)
     expect(settings.books).toEqual({ [created.folder]: { page: 'cashbook', yearFile: null } })
   })
 })
@@ -38,7 +37,6 @@ describe('設定の文字列', () => {
     deviceId: 'd_aaaaaaaaaaaa',
     deviceName: 'ノートパソコン',
     recentBooks: [{ folder: FOLDER, officeName: '架空の事業所', year: 2026, lastOpenedAt: '2026-12-12T09:30:00+09:00' }],
-    lastBook: FOLDER,
     books: { [FOLDER]: { page: 'cashbook', yearFile: null } },
     zoomPercent: 110,
   }
@@ -80,7 +78,6 @@ describe('設定の文字列', () => {
       ...valid,
       deviceName: 1,
       recentBooks: [{ folder: 1, officeName: '架空の事業所', year: 2026, lastOpenedAt: '2026-12-12T09:30:00+09:00' }, 'x', valid.recentBooks[0], { folder: FOLDER }],
-      lastBook: 1,
       books: 'x',
       zoomPercent: 'x',
     })
@@ -89,7 +86,6 @@ describe('設定の文字列', () => {
       deviceId: valid.deviceId,
       deviceName: null,
       recentBooks: [valid.recentBooks[0]],
-      lastBook: null,
       books: {},
       zoomPercent: 100,
     })
@@ -126,7 +122,6 @@ describe('設定の文字列', () => {
       deviceId: 'd_aaaaaaaaaaaa',
       deviceName: 'ノートパソコン',
       recentBooks: [],
-      lastBook: null,
       books: {},
       zoomPercent: 100,
     })
@@ -138,13 +133,13 @@ describe('設定の文字列', () => {
 
     const { store } = await setupStore({ storage })
 
-    expect(store.settings.value).toMatchObject({ deviceId: 'd_aaaaaaaaaaaa', recentBooks: [], lastBook: null, books: {} })
+    expect(store.settings.value).toMatchObject({ deviceId: 'd_aaaaaaaaaaaa', recentBooks: [], books: {} })
     expect(await store.listRecentBooks()).toEqual([])
   })
 
-  it('書き出した設定に、前の形の項目を入れない', async () => {
+  it('旧設定を読み、帳簿を開いたときは現在の項目で設定を保存する', async () => {
     const storage = createTestStorage()
-    await storage.writeSettings(PREVIOUS_FORMAT)
+    await storage.writeSettings(JSON.stringify({ ...valid, lastBook: FOLDER }))
     const { store } = await setupStore({ storage })
     const created = await store.createLedger({ name: '架空の事業所', filing: 'blue', year: TEST_YEAR })
     if (!created.ok) throw new Error('帳簿を作れなかった')
@@ -152,7 +147,7 @@ describe('設定の文字列', () => {
 
     const saved: unknown = JSON.parse((await storage.readSettings())!)
 
-    expect(Object.keys(saved as Record<string, unknown>).sort()).toEqual(['books', 'deviceId', 'deviceName', 'lastBook', 'recentBooks', 'zoomPercent'])
+    expect(Object.keys(saved as Record<string, unknown>).sort()).toEqual(['books', 'deviceId', 'deviceName', 'recentBooks', 'zoomPercent'])
   })
 
   it('壊れた設定を読み込むと、端末の ID を作り直して保存する', async () => {

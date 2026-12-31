@@ -84,7 +84,7 @@ async function addSaleToPrevious(work: LedgerStore): Promise<void> {
   await work.flushSaves()
 }
 
-// 前の年の帳簿を、最近開いた帳簿の一覧・最後に開いた帳簿・見ていた画面の記録から外し、読み書きできる範囲からも外す。年度のフォルダの中身は残る。
+// 前の年の帳簿を、最近開いた帳簿の一覧と見ていた画面の記録から外し、読み書きできる範囲からも外す。年度のフォルダの中身は残る。
 // 画面には、開いている帳簿を一覧から外す操作が無いので、設定のファイルと保存先を直接使って用意する
 async function forgetPrevious({ target }: Prepared): Promise<void> {
   const text = await target.storage.readSettings()
@@ -95,7 +95,6 @@ async function forgetPrevious({ target }: Prepared): Promise<void> {
     serializeSettings({
       ...settings,
       recentBooks: settings.recentBooks.filter((book) => book.folder !== PREVIOUS_FOLDER),
-      lastBook: settings.lastBook === PREVIOUS_FOLDER ? null : settings.lastBook,
       books,
     }),
   )

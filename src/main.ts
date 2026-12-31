@@ -6,7 +6,7 @@ import { BOOK_WINDOW, createBookWindow } from './stores/bookWindow'
 import './styles/colors.css'
 import './styles/base.css'
 
-// 保存先・store・セッションを作って画面に配り、起動する（最後に開いた事業所があれば開く）。
+// 保存先・store・セッションを作って画面に配り、起動する。
 async function main(): Promise<void> {
   const storage = await createStorage()
   const now = () => new Date()

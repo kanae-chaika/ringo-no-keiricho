@@ -3,7 +3,7 @@ import { enableAutoUnmount, flushPromises } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
 import { alertTexts, clickRow, fieldIn, focusField, focusNewRow, leaveTable, newRow, press, readSavedYear, rowByColumn, rowContaining, settle, tableRows, typeAndTab } from './cashbookInput'
 import { mountApp, textOf } from './mountApp'
-import { TEST_YEAR, createTestStorage } from './support'
+import { TEST_YEAR, createTestStorage, yearFolderOf } from './support'
 
 enableAutoUnmount(afterEach)
 
@@ -11,6 +11,7 @@ enableAutoUnmount(afterEach)
 // 保存先はブラウザ用の実装（メモリ）。開き直すときは、store とセッションを作り直す。
 const NOW = () => new Date('2026-05-20T09:30:00+09:00')
 const OFFICE = '架空の事業所'
+const FOLDER = yearFolderOf(OFFICE, TEST_YEAR)
 
 const ENTERED_ROW = { 番号: '1', 日付: '5/3', 相手科目: '消耗品費', 補助科目: '', 摘要: '架空の筆記具', 収入: '', 支出: '1,280', 残高: '-1,280' }
 
@@ -37,8 +38,9 @@ describe('閉じて開き直す', () => {
     expect(saved.vouchers[0].lines).toHaveLength(1)
     first.wrapper.unmount()
 
-    // 起動すると、最後に開いた帳簿（同じ年度のフォルダ）が開く
     const second = await mountApp(storage, NOW)
+    await second.session.openBook(FOLDER)
+    await flushPromises()
 
     expect(textOf(second.wrapper.get('main').get('h1'))).toBe('出納帳')
     expect(rowByColumn(rowContaining(second.wrapper, '架空の筆記具'))).toEqual(ENTERED_ROW)
@@ -61,6 +63,8 @@ describe('閉じて開き直す', () => {
     first.wrapper.unmount()
 
     const second = await mountApp(storage, NOW)
+    await second.session.openBook(FOLDER)
+    await flushPromises()
 
     const row = rowContaining(second.wrapper, '架空の途中の行')
     expect(row.classList.contains('draft')).toBe(true)
@@ -87,6 +91,8 @@ describe('閉じて開き直す', () => {
     first.wrapper.unmount()
 
     const second = await mountApp(storage, NOW)
+    await second.session.openBook(FOLDER)
+    await flushPromises()
 
     const row = rowContaining(second.wrapper, '架空の日付なし')
     expect(row.classList.contains('draft')).toBe(true)

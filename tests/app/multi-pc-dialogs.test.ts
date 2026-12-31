@@ -45,7 +45,7 @@ function requireDialog(): HTMLElement {
 
 // 同じ保存先を使う、ほかのパソコンのアプリ（端末の ID だけが違う）
 async function launchOtherDevice(shared: LedgerStorage): Promise<LedgerStore> {
-  let settingsText: string | null = serializeSettings({ deviceId: OTHER_DEVICE, deviceName: null, recentBooks: [], lastBook: null, books: {}, zoomPercent: 100 })
+  let settingsText: string | null = serializeSettings({ deviceId: OTHER_DEVICE, deviceName: null, recentBooks: [], books: {}, zoomPercent: 100 })
   const storage: LedgerStorage = {
     ...shared,
     async readSettings() {

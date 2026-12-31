@@ -74,7 +74,7 @@ function createSampleFiles(): { officeText: string; yearText: string } {
 }
 
 // まだ何も入っていないブラウザ用の保存先に、見本の年度のフォルダ（直下に office.json と <年>.json）と、それを最近開いた帳簿の一覧に入れた設定を書く。
-// 起動しただけでは開かず、はじめの画面に出す（最後に開いた帳簿は無い）。
+// 見本は、はじめの画面の一覧から開けるようにする。
 export async function writeSampleBook(storage: LedgerStorage): Promise<void> {
   const { officeText, yearText } = createSampleFiles()
   const folder = await storage.createYearFolder(`${SAMPLE_YEAR}_${SAMPLE_OFFICE_NAME}`)
@@ -86,7 +86,6 @@ export async function writeSampleBook(storage: LedgerStorage): Promise<void> {
       deviceId: SAMPLE_DEVICE_ID,
       deviceName: null,
       recentBooks: [{ folder, officeName: SAMPLE_OFFICE_NAME, year: SAMPLE_YEAR, lastOpenedAt: SAMPLE_SAVED_AT }],
-      lastBook: null,
       books: {},
       zoomPercent: DEFAULT_ZOOM_PERCENT,
     }),

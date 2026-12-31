@@ -147,6 +147,8 @@ async function mountHistory(options: MountOptions = {}) {
   const { storage: inner, folder, store: setup } = await setupSampleLedger({ editYear: (year) => withHistory(year, options.changes ?? CHANGES) })
   const storage: LedgerStorage = options.saveCsv === undefined ? inner : { ...inner, saveCsv: options.saveCsv }
   const mounted = await mountApp(storage, options.now ?? NOW)
+  await mounted.session.openBook(folder)
+  await flushPromises()
   await openPage(mounted.wrapper, PAGE_NAME)
   return { ...mounted, storage, folder, setup }
 }

@@ -257,7 +257,7 @@ export function createAppSession(deps: AppSessionDeps) {
     return true
   }
 
-  // 起動。設定を読み、OS から開く要求が来ていればその帳簿を、なければ最後に開いた帳簿を開く。どちらもなければ（開けなければ）はじめの画面。
+  // 起動。OS から開く要求が来ていればその帳簿を開く。要求がなければ、はじめの画面で帳簿を選べるようにする。
   // 途中で例外になったときは、はじめの画面で理由を出す（画面が出ないままにしないため）。
   async function start(): Promise<void> {
     try {
@@ -283,12 +283,7 @@ export function createAppSession(deps: AppSessionDeps) {
       store.clearRecentBooks().catch((error: unknown) => console.error('最近開いた帳簿の一覧を消せない', error))
     })
     if (await openRequestedBook()) return
-    const lastBook = store.settings.value?.lastBook ?? null
-    if (lastBook === null) {
-      view.value = 'start'
-      return
-    }
-    await openSelectedBook(lastBook)
+    view.value = 'start'
   }
 
   // 開く窓で年度のフォルダを選ばせ、その帳簿を開く。選ばなかったときは何もしない。
