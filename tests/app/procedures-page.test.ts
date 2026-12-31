@@ -1153,10 +1153,10 @@ describe('確定済みの年度', () => {
 })
 
 describe('2026年以前の年度の説明', () => {
-  it('2026年の年度では、いつから使うかと繰越で引き継がれることを出す', async () => {
+  it('2026年の年度では、いつから使うかと繰越で引き継がれることを、備え付けの文より先に出す', async () => {
     const { wrapper } = await mountPage([{ name: OFFICE_A, year: 2026 }])
 
-    expect(textOf(wrapper.get('main'))).toContain(compact('2027年の帳簿から使います。ここで作った書類は繰越すれば引き継がれます。'))
+    expect(textOf(wrapper.get('main'))).toContain(compact('2027年の帳簿から使います。ここで作った書類は繰越すれば引き継がれます。その期の1月1日から備え付けておく必要があります。'))
   })
 
   it('2027年の年度では、繰越で引き継がれることを出さない', async () => {
