@@ -1,4 +1,4 @@
-import { AppUpdateError } from '../storage/types'
+import { AppUpdateError, UNREGISTERED_BOOK } from '../storage/types'
 
 // Tauri のコマンドの失敗は文字列で届く。
 export function errorMessage(error: unknown): string {
@@ -93,7 +93,7 @@ const PRINT_REASONS: Record<Cause, string> = {
 const EXPECTED_REFUSALS = [
   '同じ名前のファイルが既にあるので、書き出しませんでした',
   '帳簿の中には書き出せません',
-  '窓で選んでいない帳簿です',
+  UNREGISTERED_BOOK,
   '帳簿が選んだときと違います',
   '帳簿の場所がフォルダではありません',
   'ファイルの名前がありません',
@@ -124,14 +124,23 @@ const EXPECTED_REFUSALS = [
   '帳簿の外を指しています',
 ]
 
+function matchesRefusal(text: string, reason: string): boolean {
+  return text === reason || text.startsWith(`${reason}: `)
+}
+
+export function isBookUnregistered(message: string): boolean {
+  return matchesRefusal(message, UNREGISTERED_BOOK)
+}
+
 function isExpectedRefusal(text: string): boolean {
   if (text.startsWith('同じ名前の帳簿（') && text.endsWith('）が既にあるので、作りませんでした')) return true
-  return EXPECTED_REFUSALS.some((reason) => text === reason || text.startsWith(`${reason}: `))
+  return EXPECTED_REFUSALS.some((reason) => matchesRefusal(text, reason))
 }
 
 function classifyError(error: unknown) {
   const text = errorMessage(error)
-  const code = OS_ERROR_CODE.exec(text)?.[1]
+  // 未登録の理由に付いたフォルダ名の末尾は、OS のエラー番号として扱わない。
+  const code = isBookUnregistered(text) ? undefined : OS_ERROR_CODE.exec(text)?.[1]
   return { text, cause: code === undefined ? undefined : CAUSES.get(Number(code)), hasCode: code !== undefined }
 }
 
@@ -221,7 +230,8 @@ export function isBookFileMissing(message: string): boolean {
 export function describeSaveFailure(error: unknown, displayedPath?: string): string {
   const { text, cause } = classifyError(error)
   if (cause !== undefined) return SAVE_REASONS[cause]
-  return SAVE_UNKNOWN + (displayedPath === undefined ? text : withoutErrorPaths(text, [displayedPath]))
+  const detail = displayedPath === undefined ? text : withoutErrorPaths(text, [displayedPath])
+  return isBookUnregistered(text) ? detail : SAVE_UNKNOWN + detail
 }
 
 export function describeOutputFailure(error: unknown, kind: 'csv' | 'pdf' | 'print'): string {

@@ -7,6 +7,9 @@
 // 開く窓で選んだ、取り込むファイル1つの読み取り（pickImportFile。上限は 64MiB。要件定義.md 12章）。
 import type { ZoomAction } from '@core/input'
 
+// Tauri のフォルダ登録検査（src-tauri/src/paths.rs）とメモリ実装が返す拒否理由。
+export const UNREGISTERED_BOOK = 'この帳簿を選んだ記録がありません。'
+
 export type DirEntry = {
   name: string
   isDirectory: boolean

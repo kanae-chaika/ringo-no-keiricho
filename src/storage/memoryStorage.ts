@@ -2,6 +2,7 @@
 // 読み書きの決まり（窓で作った年度のフォルダの外を断る、拡張子を付ける、同じ名前の年度のフォルダを作らない、端末の ID の形）は Tauri 用と同じにする。
 // 年度のフォルダの中のフォルダ（backups/<名前>/ など）は、ファイルの相対パスの中にだけある（書くときに要るフォルダを作るのと同じ）。
 import { MAX_IMPORT_BYTES, withBom } from '@core/io'
+import { UNREGISTERED_BOOK } from './types'
 import type { CsvSaveResult, DirEntry, ImportFilePick, LedgerStorage, PaperOrientation, PdfSaveResult, PrintResult } from './types'
 
 // 窓の代わり。保存の窓の代わりは、名前の初めの値を受け取って年度のフォルダの場所を返し、開く窓の代わりは場所を返す。選ばなかったときは null。
@@ -98,7 +99,7 @@ export function createMemoryStorage(options: MemoryStorageOptions = {}): LedgerS
 
   function filesOf(folder: string): Map<string, string> {
     const files = yearFolders.get(folder)
-    if (files === undefined) throw new Error(`窓で選んでいない帳簿です: ${folder}`)
+    if (files === undefined) throw new Error(`${UNREGISTERED_BOOK}: ${folder}`)
     return files
   }
 

@@ -30,6 +30,14 @@ describe('帳簿を保存できなかった理由の文', () => {
     expect(describeSaveFailure(`${TEMP}: Unknown (os error 999)`)).toContain('os error 999')
   })
 
+  it('選んだ記録がない場合は、場所の末尾がエラー番号の形でも登録の拒否として伝える', () => {
+    const folder = '/架空/帳簿 (os error 13)'
+    const reason = 'この帳簿を選んだ記録がありません。'
+    const error = `${reason}: ${folder}`
+    expect(describeSaveFailure(error, folder)).toBe(reason)
+    expect(describeSaveFailure(error)).toBe(error)
+  })
+
   it.each([
     'ファイルを差し替えられない（/架空/(os error 28)/2026.json）',
     '書き込めない (os error 28',
