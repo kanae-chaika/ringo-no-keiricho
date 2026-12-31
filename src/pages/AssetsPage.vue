@@ -471,7 +471,7 @@ function confirmDelete(): void {
 
 // command + Z で取り消し、shift + command + Z でやり直し。
 // ボタンか「修正」で開いた入力欄がある間は、取り消しは入力欄を閉じるだけにし、やり直しは何もしない（カードの設定と同じ扱い）。
-// 資産が無くて初めから出ている入力欄では、帳簿の取り消し・やり直しをする。ただし打ちかけの値があれば、取り消しは値を初めに戻すだけにする
+// 資産が無くて初めから出ている入力欄では、帳簿の取り消し・やり直しをする。ただし打ちかけの値があれば、取り消しは値を初めに戻すだけにし、やり直しは何もしない（勘定科目の画面と同じ扱い）
 const onKeydown = usePaneKeydown(handlePaneKey)
 function handlePaneKey(event: KeyboardEvent): void {
   if (isComposingKey(event)) return
@@ -482,8 +482,8 @@ function handlePaneKey(event: KeyboardEvent): void {
     if (undoRedo === 'undo') closeForm()
     return
   }
-  if (undoRedo === 'undo' && editor.value !== null && hasTypedValues(editor.value)) {
-    closeForm()
+  if (editor.value !== null && hasTypedValues(editor.value)) {
+    if (undoRedo === 'undo') closeForm()
     return
   }
   if (undoRedo === 'redo') store.redo()

@@ -383,7 +383,7 @@ describe('資産を追加する', () => {
     expect(journalRows(wrapper)).toEqual(CAMERA_JOURNAL)
   })
 
-  it('初めから出ている入力欄は、勘定科目の「表示」が ⌘Z・⇧⌘Z で変わると、表示する勘定科目を選び直す。打った値は残り、表示しない勘定科目では登録しない', async () => {
+  it('初めから出ている入力欄は、勘定科目の「表示」が ⌘Z・⇧⌘Z で変わると、表示する勘定科目を選び直す。打ちかけの値がある間は、⇧⌘Z でやり直さず、値を残す', async () => {
     const { wrapper, store } = await mountAssetsPage(hideAssetAccounts)
     const shown = openYearOf(store).accounts.find((item) => isAssetAccount(item))
     if (shown === undefined) throw new Error('資産の勘定科目が無い')
@@ -408,9 +408,17 @@ describe('資産を追加する', () => {
 
     await press('z', { metaKey: true, shiftKey: true })
     await settle(store)
-    expect([account().element.value, choices()]).toEqual([shown.id, [shown.id]])
+    expect([account().element.value, choices()]).toEqual(['', []])
     expect(['資産の名前', '取得日', '取得価額'].map((label) => input(wrapper, label).element.value)).toEqual(['デジタルカメラ', '5/20', '360000'])
 
+    await press('z', { metaKey: true })
+    await press('z', { metaKey: true, shiftKey: true })
+    await settle(store)
+    expect([account().element.value, choices()]).toEqual([shown.id, [shown.id]])
+
+    await input(wrapper, '資産の名前').setValue('デジタルカメラ')
+    await input(wrapper, '取得日').setValue('5/20')
+    await input(wrapper, '取得価額').setValue('360000')
     await pressInForm(wrapper, store, '追加')
     expect(openYearOf(store).assets.map((asset) => asset.accountId)).toEqual([shown.id])
     expect(journalRows(wrapper)[0][3]).toBe(compact(shown.name))
