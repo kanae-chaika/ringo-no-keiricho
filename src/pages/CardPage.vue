@@ -353,7 +353,7 @@ function selectCard(cardId: string): void {
 
 // 期間を変えると、入力している行が表から消えることがあるので、先に行を離れる。期間の選択は、決算整理を出さない
 function changePeriod(next: Period): void {
-  if (next.type === 'closing') return
+  if (next.type !== 'all' && next.type !== 'month') return
   leaveActiveRow()
   period.value = next
 }

@@ -1,8 +1,8 @@
 // 帳票の計算の対象・期間・並び順。仕訳日記帳・元帳・試算表・繰越は、ここを使う。
 import type { CardUse, Voucher } from '../model'
 
-// 期間。全期間・月（1〜12月）・決算整理の3種類。
-export type Period = { type: 'all' } | { type: 'month'; month: number } | { type: 'closing' }
+// 期間。全期間・月（1〜12月）・月の範囲・決算整理。
+export type Period = { type: 'all' } | { type: 'month'; month: number } | { type: 'closing' } | { type: 'range'; from: number; to: number }
 
 // 確定した伝票。帳票の計算に入れるのは、これだけ。
 export type ConfirmedVoucher = Extract<Voucher, { draft: false }>
@@ -98,6 +98,8 @@ export function isInPeriod(voucher: Voucher, period: Period): boolean {
       return true
     case 'closing':
       return voucher.closing
+    case 'range':
+      return !voucher.closing && (!hasVoucherDate(voucher) || (period.from <= monthOf(voucher) && monthOf(voucher) <= period.to))
     case 'month':
       return !voucher.closing && (!hasVoucherDate(voucher) || monthOf(voucher) === period.month)
   }
@@ -111,8 +113,9 @@ export function isBeforePeriod(voucher: DatedVoucher, period: Period): boolean {
       return false
     case 'closing':
       return !voucher.closing
+    case 'range':
     case 'month':
-      return !voucher.closing && monthOf(voucher) < period.month
+      return !voucher.closing && monthOf(voucher) < (period.type === 'range' ? period.from : period.month)
   }
 }
 
@@ -148,7 +151,7 @@ export function sortVouchersByNo<V extends Voucher>(vouchers: readonly V[]): V[]
 }
 
 // 伝票が属する区分。元帳の月ごとの合計の行の単位で、isInPeriod の月・決算整理と同じ区分にする。
-export type VoucherPeriod = Exclude<Period, { type: 'all' }>
+export type VoucherPeriod = Extract<Period, { type: 'month' | 'closing' }>
 
 export function periodOfVoucher(voucher: DatedVoucher): VoucherPeriod {
   return voucher.closing ? { type: 'closing' } : { type: 'month', month: monthOf(voucher) }

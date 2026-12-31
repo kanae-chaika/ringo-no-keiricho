@@ -13,7 +13,7 @@ import { TRIAL_ACCOUNT, createTrialBalanceYear } from '../fixtures/trialBalanceB
 import { click, clickableByName, compact, hasClickable, mountApp, textOf, tableBodyOfHeading } from './mountApp'
 import { checkboxStates, chooseOption, optionTexts, paperText, printHeader, printHeading, printReceiver, savePdf, selectByLabel, selectNames, selectedText, toggleCheckbox, withPrintReceiver } from './printPage'
 import { setupSampleLedger } from './transferLedger'
-import { choosePeriod, openPage, periodText } from './transferPage'
+import { chooseMonth, choosePeriod, openPage, periodText } from './transferPage'
 
 enableAutoUnmount(afterEach)
 
@@ -520,6 +520,76 @@ describe('期間での絞り込み', () => {
 
     // 勘定科目の「期首商品棚卸高」は合計の行と同じ名前なので、名前の違う貸倒引当金繰入で確かめる
     expect(rowCells(wrapper, '貸倒引当金繰入').slice(0, 5)).toEqual(['貸倒引当金繰入', '0', '9,000', '0', '9,000'])
+  })
+
+  it('開始と終了の月を選ぶと試算表とCSVを同じ範囲で集計し、元帳と印刷へ期間を引き継ぐ', async () => {
+    const csv = csvReceiver()
+    const { wrapper, receiver } = await mountTrialBalance({
+      saveCsv: csv.saveCsv,
+      editYear: (year) => {
+        const edited = addVouchers(year, [
+          [ACCOUNT.supplies, ACCOUNT.cash, 1700],
+          [ACCOUNT.supplies, ACCOUNT.cash, 2500],
+          [ACCOUNT.supplies, ACCOUNT.cash, 4000],
+        ])
+        const april = edited.vouchers[edited.vouchers.length - 2]
+        const closing = edited.vouchers[edited.vouchers.length - 1]
+        april.date = '2024-04-01'
+        closing.date = '2024-12-31'
+        closing.closing = true
+        return edited
+      },
+    })
+
+    const monthly: number[][] = []
+    for (const month of ['1月', '2月', '3月']) {
+      await choosePeriod(wrapper, month)
+      monthly.push(withoutCommas(rowCells(wrapper, '現金').slice(1, 5)).map(Number))
+    }
+    const monthlyTotals = [1, 2].map((column) => monthly.reduce((total, row) => total + row[column], 0))
+
+    await choosePeriod(wrapper, '期間を指定')
+    await chooseMonth(wrapper.get('main'), '開始の月', '1月')
+    await chooseMonth(wrapper.get('main'), '終了の月', '3月')
+    expect(withoutCommas(rowCells(wrapper, '現金').slice(2, 4)).map(Number)).toEqual(monthlyTotals)
+
+    await chooseMonth(wrapper.get('main'), '開始の月', '2月')
+    const rangeRow = ['現金', '290,000', '8,000', '14,700', '283,300']
+    expect(monthly[0][3]).toBe(290_000)
+    expect(rowCells(wrapper, '現金').slice(0, 5)).toEqual(rangeRow)
+
+    await exportCsv(wrapper)
+    expect(csv.calls.map((call) => call.name)).toEqual([`${SAMPLE_YEAR}年2月〜3月_${SAMPLE_OFFICE_NAME}_合計残高試算表_貸借対照表.csv`])
+    expect(parseCsv(csv.calls[0].text).find(([name]) => name === '現金')?.slice(0, 5)).toEqual(withoutCommas(rangeRow))
+
+    await clickRow(rowNamed(wrapper, '現金'))
+    expect(shownLedger(wrapper)).toEqual({ accountName: '現金', ending: '283,300' })
+    const ledgerRows = wrapper.get('[role="table"][aria-label="現金の元帳"]').findAll('[role="row"]')
+    const opening = ledgerRows.map((row) => row.findAll('[role="cell"]').map(textOf)).find((cells) => cells[4] === '前期繰越')
+    expect(opening?.at(-1)).toBe('290,000')
+    await goBack(wrapper)
+    expect(rowCells(wrapper, '現金').slice(0, 5)).toEqual(rangeRow)
+
+    await openPrint(wrapper)
+    expect(paperText(wrapper)).toContain(compact(`${SAMPLE_YEAR}年2月1日 〜 ${SAMPLE_YEAR}年3月31日`))
+    expect(sheetRows(printedSheets(wrapper)[0])).toContain(rangeRow.join('|'))
+
+    await chooseMonth(wrapper.get('form[aria-label="印刷の設定"]'), '終了の月', '4月')
+    const updatedRow = ['現金', '290,000', '8,000', '17,200', '280,800']
+    expect(paperText(wrapper)).toContain(compact(`${SAMPLE_YEAR}年2月1日 〜 ${SAMPLE_YEAR}年4月30日`))
+    expect(paperText(wrapper)).toContain(updatedRow.join(''))
+    expect(sheetRows(printedSheets(wrapper)[0])).toContain(updatedRow.join('|'))
+    await savePdf(wrapper)
+    expect(receiver.pdfCalls.map((call) => call.name)).toEqual([`${SAMPLE_YEAR}年2月〜4月_${SAMPLE_OFFICE_NAME}_合計残高試算表_貸借対照表.pdf`])
+
+    await click(clickableByName(printHeader(wrapper), `${PAGE_NAME}へ戻る`))
+    expect(rowCells(wrapper, '現金').slice(0, 5)).toEqual(rangeRow)
+    await chooseMonth(wrapper.get('main'), '終了の月', '12月')
+    expect(rowCells(wrapper, '現金').slice(0, 5)).toEqual(updatedRow)
+    await choosePeriod(wrapper, '決算整理')
+    expect(rowCells(wrapper, '現金').slice(0, 5)).toEqual(['現金', '280,800', '0', '4,000', '276,800'])
+    await choosePeriod(wrapper, '全期間')
+    expect(rowCells(wrapper, '現金').slice(0, 5)).toEqual(['現金', '0', '518,000', '241,200', '276,800'])
   })
 })
 

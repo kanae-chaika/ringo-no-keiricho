@@ -7,6 +7,15 @@ import { isParagraphSplitAtLines, splitIntoPages, splitTextAtLineStarts } from '
 // 返す範囲は { group: まとまりの番号, from: 始めの行, to: 終わりの行の次 }。
 
 describe('splitIntoPages', () => {
+  it('元帳は先頭ページを全部使い、繰越行を除いた高さに収まらない伝票だけを分ける', () => {
+    expect(splitIntoPages(100, [[100], [40, 40], [30, 30, 30]], 20)).toEqual([
+      [{ group: 0, from: 0, to: 1 }],
+      [{ group: 1, from: 0, to: 2 }],
+      [{ group: 2, from: 0, to: 2 }],
+      [{ group: 2, from: 2, to: 3 }],
+    ])
+  })
+
   it('収まるまとまりは、同じページに続けて入れる', () => {
     expect(splitIntoPages(100, [[30, 30], [20]])).toEqual([[{ group: 0, from: 0, to: 2 }, { group: 1, from: 0, to: 1 }]])
   })

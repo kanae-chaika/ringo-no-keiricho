@@ -36,6 +36,14 @@ export type YearlyTrend = {
   incomeStatement: YearlyTrendRow<YearlyTrendIncomeAmounts>[]
 }
 
+// 金額の欄の値（列の順）。貸借対照表は開始残高・各月・決算整理、損益計算書は各月・決算整理・合計
+export function yearlyTrendAmounts(row: YearlyTrendRow<YearlyTrendBalanceAmounts | YearlyTrendIncomeAmounts>): (number | null)[] | null {
+  if (row.type === 'heading') return null
+  const amounts = row.amounts
+  if ('opening' in amounts) return [amounts.opening, ...amounts.months, amounts.closing]
+  return [...amounts.months, amounts.closing, amounts.total]
+}
+
 type AmountRow = Exclude<TrialBalanceRow, { type: 'heading' }>
 
 // 行を見分ける値。勘定科目は id、合計の行と計算の行は key（同じ key の計算の行が2つあるので、位置と組で比べる）

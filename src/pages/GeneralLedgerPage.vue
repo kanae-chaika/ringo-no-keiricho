@@ -307,7 +307,7 @@ watch(
     <div class="head">
       <h1 class="title">総勘定元帳・補助元帳</h1>
       <AllocationStatementNotice />
-      <PeriodSelect v-model="period" has-closing-option />
+      <PeriodSelect v-model="period" has-closing-option has-range-option />
       <ChoiceSwitch :model-value="kind" :choices="KINDS" label="元帳の種類" @update:model-value="showKind" />
       <div class="head-actions">
         <ExportFailure kind="csv" :failure="exportFailure" />

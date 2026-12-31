@@ -107,7 +107,7 @@ function openPrint(): void {
   <div ref="page" class="mw">
     <div class="head">
       <h1 class="title">補助残高一覧表</h1>
-      <PeriodSelect v-model="period" has-closing-option />
+      <PeriodSelect v-model="period" has-closing-option has-range-option />
       <AccountFilterSelect v-model="account" :choices="accountChoices" :all-label="ALL_SUB_ACCOUNT_ACCOUNTS_NAME" />
       <div class="head-actions">
         <ExportFailure kind="csv" :failure="exportFailure" />

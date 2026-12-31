@@ -12,7 +12,7 @@ import { fieldIn, rowContaining, tableRows } from './cashbookInput'
 import { click, clickableByName, compact, hasClickable, mountApp, selectedTabName, textOf, tableBodyOfHeading, tableOfHeading } from './mountApp'
 import { setupSampleLedger } from './transferLedger'
 import { paperText, printHeading, selectByLabel, selectedText } from './printPage'
-import { choosePeriod, elementsWithText, filledLines, openPage, periodText, selectTab } from './transferPage'
+import { chooseMonthRange, choosePeriod, elementsWithText, filledLines, openPage, periodText, selectTab } from './transferPage'
 
 enableAutoUnmount(afterEach)
 
@@ -842,6 +842,20 @@ function rowContainingText(wrapper: VueWrapper, text: string): Element {
 }
 
 describe('期間での絞り込み', () => {
+  it('2月〜3月の元帳は1月末から始まり、CSVと印刷にも同じ残高を出す', async () => {
+    const receiver = csvReceiver()
+    const { wrapper } = await mountLedger({ saveCsv: receiver.saveCsv })
+    await chooseAccount(wrapper, '普通預金')
+    await chooseMonthRange(wrapper, '2月', '3月')
+    expect(shownRows(wrapper).map((cells) => cells[7])).toEqual(['1,244,500', '1,174,500', '', ''])
+    await exportCsv(wrapper, EXPORT_SHOWN)
+    expect(receiver.calls[0].name).toBe(`${SAMPLE_YEAR}年2月〜3月_${SAMPLE_OFFICE_NAME}_総勘定元帳_普通預金.csv`)
+    expectCsvMatchesScreen(wrapper, '普通預金', csvBodyAt(receiver, 0))
+    await click(clickableByName(wrapper.get('main'), PRINT))
+    expect(paperText(wrapper)).toContain(compact('2024年2月1日 〜 2024年3月31日'))
+    expect(paperText(wrapper)).toContain('1,174,500')
+  })
+
   it('期間を選ぶと、期首・記入・合計・期末残高・件数がその期間の分になり、前の月・次の月へ移れる', async () => {
     const { wrapper } = await mountLedger()
     await chooseAccount(wrapper, '普通預金')

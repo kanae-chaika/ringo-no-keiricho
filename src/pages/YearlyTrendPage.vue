@@ -7,7 +7,7 @@
 // 表示する帳票は session が持ち、画面を離れても残す（帳簿を開き直すと貸借対照表に戻る）。
 import { computed, useTemplateRef } from 'vue'
 import { csvFileName } from '@core/io'
-import { YEARLY_TREND_COLUMN_LABELS, buildYearlyTrend, buildYearlyTrendCsvRows } from '@core/ledger'
+import { YEARLY_TREND_COLUMN_LABELS, buildYearlyTrend, buildYearlyTrendCsvRows, yearlyTrendAmounts } from '@core/ledger'
 import type { YearlyTrendBalanceAmounts, YearlyTrendIncomeAmounts, YearlyTrendRow } from '@core/ledger'
 import type { Statement } from '@core/model'
 import BookTable from '../components/BookTable.vue'
@@ -96,16 +96,8 @@ function rowClass(row: TrendRow, shown: Statement): string {
 const rows = computed<ShownRow[]>(() => {
   const shown = statement.value
   const source: TrendRow[] = shown === 'balanceSheet' ? trend.value.balanceSheet : trend.value.incomeStatement
-  return source.map((row, index) => ({ key: rowKey(row, index), source: row, amounts: amountsOf(row), className: rowClass(row, shown) }))
+  return source.map((row, index) => ({ key: rowKey(row, index), source: row, amounts: yearlyTrendAmounts(row), className: rowClass(row, shown) }))
 })
-
-// 金額の欄の値（列の順）。貸借対照表は開始残高・各月・決算整理、損益計算書は各月・決算整理・合計
-function amountsOf(row: TrendRow): (number | null)[] | null {
-  if (row.type === 'heading') return null
-  const amounts = row.amounts
-  if ('opening' in amounts) return [amounts.opening, ...amounts.months, amounts.closing]
-  return [...amounts.months, amounts.closing, amounts.total]
-}
 
 const amountText = (amount: number | null): string => (amount === null ? '' : formatAmount(amount))
 
@@ -144,6 +136,7 @@ async function saveCsv(): Promise<void> {
       <ChoiceSwitch v-model="statement" :choices="STATEMENTS" label="表示する帳票" />
       <div class="head-actions">
         <ExportFailure kind="csv" :failure="exportFailure" />
+        <button type="button" class="b" @click="session.openPrint({ type: 'yearlyTrend', statement })">印刷・PDF</button>
         <button type="button" class="b" @click="saveCsv">書き出し（CSV）</button>
       </div>
     </div>

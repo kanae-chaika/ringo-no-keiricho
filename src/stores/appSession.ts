@@ -40,6 +40,7 @@ export type PrintRequest =
   | { type: 'ledger'; period: Period; account: JournalAccountChoice }
   | { type: 'subsidiaryLedger'; period: Period; account: JournalAccountChoice; subAccount: SubAccountChoice }
   | { type: 'subAccountBalances'; period: Period; account: JournalAccountChoice | null }
+  | { type: 'yearlyTrend'; statement: Statement }
   | { type: 'trialBalance'; period: Period; statement: Statement; layout: TrialBalanceLayout; isInactiveHidden: boolean }
   | { type: 'history'; condition: HistoryCondition }
   | { type: 'procedures'; from: string }
