@@ -188,7 +188,6 @@ describe('閉じ方', () => {
     const { wrapper } = await mountCurrent()
     await openSplit(wrapper, '仕訳日記帳')
     await openInPane(leftPane(wrapper), '資産管理台帳')
-    await click(clickableByName(leftPane(wrapper), '＋ 減価償却する資産を追加'))
     const form = leftPane(wrapper).get('form')
     const name = form.get<HTMLInputElement>('input.name-input')
     const header = wrapper.get('header').element
