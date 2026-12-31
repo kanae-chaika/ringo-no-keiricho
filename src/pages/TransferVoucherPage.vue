@@ -35,7 +35,7 @@ import DraftReviewNotice from '../components/DraftReviewNotice.vue'
 import PeriodSelect from '../components/PeriodSelect.vue'
 import StepMark from '../components/StepMark.vue'
 import TransferVoucherTable from '../components/TransferVoucherTable.vue'
-import { useDragReorder } from '../components/dragReorder'
+import { reorderStep, useDragReorder } from '../components/dragReorder'
 import { periodName } from '../components/format'
 import { isComposingKey, keyLabel, undoRedoKey } from '../components/keyboard'
 import { useLeaveOnBlankPress } from '../components/outsidePress'
@@ -378,11 +378,11 @@ function moveBookmarkTo(bookmarkId: string, gapIndex: number): boolean {
 
 // 行のボタンにフォーカスがあるときの option + ↑ / ↓ で、1つ上・下へ動かす。動かしたあとも、同じボタンにフォーカスを残す
 async function onBookmarkKeydown(bookmarkId: string, index: number, event: KeyboardEvent): Promise<void> {
-  if (isComposingKey(event) || !event.altKey || event.metaKey || event.ctrlKey || event.shiftKey) return
-  if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return
+  const step = reorderStep(event)
+  if (step === null) return
   event.preventDefault()
   const focused = event.target
-  if (!moveBookmarkTo(bookmarkId, event.key === 'ArrowUp' ? index - 1 : index + 2)) return
+  if (!moveBookmarkTo(bookmarkId, step < 0 ? index - 1 : index + 2)) return
   // 行の要素は ID で作るので同じ要素のまま動くが、動かすとフォーカスが外れることがあるため、戻す
   await nextTick()
   if (focused instanceof HTMLElement) focused.focus()
@@ -559,9 +559,7 @@ onBeforeUnmount(() => {
             @keydown="onBookmarkKeydown(bookmark.id, index, $event)"
           >
             <!-- つかめることを示す点々の印。並べ替えられないときは出さない（幅は残す） -->
-            <svg class="grip" width="8" height="14" viewBox="0 0 8 14" aria-hidden="true">
-              <path d="M2 2h.01M6 2h.01M2 7h.01M6 7h.01M2 12h.01M6 12h.01" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" />
-            </svg>
+            <span class="grip" aria-hidden="true"></span>
             <button type="button" class="b choose" :disabled="isLedgerLocked || isEditingBookmark" @click="chooseBookmark(bookmark.id)">
               <span v-if="index < SHORTCUT_BOOKMARK_COUNT" class="k">{{ keyLabel(`⌃${index + 1}`) }}</span><span class="bookmark-name">{{ bookmark.name }}</span>
             </button>
@@ -656,15 +654,6 @@ onBeforeUnmount(() => {
   user-select: none;
   -webkit-user-select: none;
 }
-/* つかめることを示す点々の印 */
-.grip {
-  flex: none;
-  margin-left: 4px;
-  color: var(--gray-muted);
-}
-.bookmark:not(.reorderable) .grip {
-  visibility: hidden;
-}
 .choose {
   display: flex;
   flex: 1 1 0;
@@ -694,23 +683,11 @@ onBeforeUnmount(() => {
   white-space: nowrap;
 }
 /* 並べ替えられる行（ドラッグで持ち上げられる）。行の大半を占める、名前のボタンの上でも grab にする */
-.reorderable,
 .reorderable .choose {
   cursor: grab;
 }
-.sorting,
-.sorting .reorderable,
 .sorting .b {
   cursor: grabbing;
-}
-/* ドラッグで持ち上げた行（docs/design/InputStates.dc.html の19） */
-.dragging {
-  opacity: 0.4;
-}
-/* 落とす位置の線（docs/design/InputStates.dc.html の19） */
-.drop-line {
-  height: 2px;
-  background: var(--purple-text);
 }
 .note {
   margin: 6px 6px 2px;

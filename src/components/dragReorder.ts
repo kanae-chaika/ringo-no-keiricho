@@ -1,7 +1,8 @@
-// 縦に並んだ一覧の行を、つかんで動かして並べ替える（振替伝票のブックマーク）。
+// 縦に並んだ一覧の行を、つかんで動かして並べ替える。
 // ブラウザのドラッグ（draggable）は、落とせる場所が行の上だけに限られるので使わず、押したまま動かした位置から、落とす位置を決める。
 import { onScopeDispose, ref } from 'vue'
 import type { Ref } from 'vue'
+import { isComposingKey } from './keyboard'
 
 // 押してから、これだけ動いたらドラッグとみなす（px）。それまでは、ふつうに押したものとして扱う
 const DRAG_START_DISTANCE = 4
@@ -13,11 +14,12 @@ type DragReorderOptions = {
   // 行の ID（上から順）
   ids: () => string[]
   canDrag: () => boolean
+  canDrop?: (event: PointerEvent) => boolean
   // 行と行の間の位置（0がいちばん上）へ動かす
   move: (id: string, gapIndex: number) => void
 }
 
-export function useDragReorder({ list, rowSelector, ids, canDrag, move }: DragReorderOptions) {
+export function useDragReorder({ list, rowSelector, ids, canDrag, canDrop, move }: DragReorderOptions) {
   // 持ち上げている行と、落とす位置（行と行の間）。放しても並びが変わらない所では、落とす位置は null
   const draggingId = ref<string | null>(null)
   const gapIndex = ref<number | null>(null)
@@ -44,7 +46,7 @@ export function useDragReorder({ list, rowSelector, ids, canDrag, move }: DragRe
       if (Math.hypot(event.clientX - pressed.x, event.clientY - pressed.y) < DRAG_START_DISTANCE) return
       draggingId.value = pressed.id
     }
-    gapIndex.value = gapAt(pressed.id, event.clientX, event.clientY)
+    gapIndex.value = canDrop?.(event) === false ? null : gapAt(pressed.id, event.clientX, event.clientY)
   }
 
   function onUp(event: PointerEvent): void {
@@ -54,7 +56,7 @@ export function useDragReorder({ list, rowSelector, ids, canDrag, move }: DragRe
     clear()
     if (id === null) return
     ignoreNextClick()
-    if (gap !== null) move(id, gap)
+    if (gap !== null && canDrag()) move(id, gap)
   }
 
   // esc でやめる
@@ -64,7 +66,13 @@ export function useDragReorder({ list, rowSelector, ids, canDrag, move }: DragRe
     event.stopPropagation()
     clear()
     // 放したときの click で、行を選んだことにしない
-    window.addEventListener('pointerup', ignoreNextClick, { capture: true, once: true })
+    window.addEventListener('pointerup', releaseCancelledDrag, true)
+    window.addEventListener('pointercancel', clear, true)
+  }
+
+  function releaseCancelledDrag(): void {
+    clear()
+    ignoreNextClick()
   }
 
   function clear(): void {
@@ -75,6 +83,8 @@ export function useDragReorder({ list, rowSelector, ids, canDrag, move }: DragRe
     window.removeEventListener('pointerup', onUp)
     window.removeEventListener('pointercancel', clear)
     window.removeEventListener('keydown', onKeydown, true)
+    window.removeEventListener('pointerup', releaseCancelledDrag, true)
+    window.removeEventListener('pointercancel', clear, true)
   }
 
   // 行の pointerdown で呼ぶ
@@ -90,6 +100,13 @@ export function useDragReorder({ list, rowSelector, ids, canDrag, move }: DragRe
 
   onScopeDispose(clear)
   return { draggingId, gapIndex, press, clear }
+}
+
+export function reorderStep(event: KeyboardEvent): -1 | 1 | null {
+  if (isComposingKey(event) || !event.altKey || event.metaKey || event.ctrlKey || event.shiftKey) return null
+  if (event.key === 'ArrowUp') return -1
+  if (event.key === 'ArrowDown') return 1
+  return null
 }
 
 // ドラッグの終わりに続けて届く click を、ボタンに渡さない

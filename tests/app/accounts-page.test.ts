@@ -2,10 +2,19 @@
 import { DOMWrapper, enableAutoUnmount, flushPromises } from '@vue/test-utils'
 import type { VueWrapper } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { parseOfficeFile, parseYearFile } from '@core/io'
+import { parseOfficeFile, parseYearFile, serializeOfficeFile } from '@core/io'
+import { buildGeneralLedgerCsvRows, listGeneralLedgerAccounts } from '@core/ledger/generalLedger'
+import { listSubAccountChoices } from '@core/ledger/subAccountBalances'
+import { buildTrialBalance } from '@core/ledger/trialBalance'
+import { buildTrialBalanceCsvRows } from '@core/ledger/trialBalanceCsv'
+import { buildYearlyTrend } from '@core/ledger/yearlyTrend'
+import { buildYearlyTrendCsvRows } from '@core/ledger/yearlyTrendCsv'
 import type { OfficeFile, YearFile } from '@core/model'
 import { asClosedYear } from '../fixtures/closedYear'
+import { subAccountBalancesPaper, trialBalancePaper } from '../../src/components/printPaper'
+import type { Paper } from '../../src/components/printPaper'
 import type { LedgerStorage } from '../../src/storage/types'
+import { formatDateTime } from '../../src/stores/dateTime'
 import type { LedgerStore } from '../../src/stores/ledger'
 import { activeField, focusField, typeComposing } from './cashbookInput'
 import { confirmDelete, dialogButtonNames, dialogTitle, focusedButtonName } from './deleteConfirm'
@@ -3398,5 +3407,289 @@ describe('確定申告の欄の「家事消費」「その他の収入」', () =
     await store.flushSaves()
     expect(await storage.readText(FOLDER, 'office.json')).toBe(before.office)
     expect(await storage.readText(FOLDER, `${TEST_YEAR}.json`)).toBe(before.year)
+  })
+})
+
+type ReorderPoint = { x: number; y: number }
+
+// happy-dom は行の位置を計算しない。押す場所と放す場所を同じ仮の配置から求める。
+function arrangeAccountRows(wrapper: VueWrapper) {
+  const rows = main(wrapper).findAll('.rows .r:not(.h)').map(({ element }) => element)
+  const height = 32
+  const left = 240
+  const width = 720
+  const rectangles = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+    const index = rows.findIndex((row) => row.contains(this))
+    const members = rows.filter((row) => this.contains(row))
+    if (index >= 0) return new DOMRect(left, index * height, width, height)
+    if (members.length > 0) return new DOMRect(left, rows.indexOf(members[0]) * height, width, members.length * height)
+    if (categoryList(wrapper).element.contains(this)) return new DOMRect(0, 0, left, rows.length * height)
+    return new DOMRect()
+  })
+  return {
+    restore: () => rectangles.mockRestore(),
+    center: (name: string): ReorderPoint => {
+      const index = rows.indexOf(rowOf(wrapper, name).element)
+      if (index === -1) throw new Error(`「${name}」が並べ替えの表にない`)
+      return { x: left + 40, y: (index + 0.5) * height }
+    },
+  }
+}
+
+async function dragAccountRow(
+  wrapper: VueWrapper,
+  name: string,
+  destination: { row: string } | { target: Element; point: ReorderPoint },
+  cancelWithEscape = false,
+) {
+  const layout = arrangeAccountRows(wrapper)
+  try {
+    const source = cellOf(wrapper, name, COLUMN.name).element
+    const target = 'row' in destination ? rowOf(wrapper, destination.row).element : destination.target
+    const to = 'row' in destination ? layout.center(destination.row) : destination.point
+    const sendPointer = (element: Element, type: string, { x, y }: ReorderPoint) => {
+      element.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, button: 0, clientX: x, clientY: y }))
+    }
+    sendPointer(source, 'pointerdown', layout.center(name))
+    sendPointer(target, 'pointermove', to)
+    await flushPromises()
+    if (cancelWithEscape) window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true }))
+    sendPointer(target, 'pointerup', to)
+    await flushPromises()
+  } finally {
+    layout.restore()
+  }
+}
+
+function renderedOrder(wrapper: VueWrapper, names: string[]): string[] {
+  const displayed = main(wrapper).findAll('.rows .r').map(({ element }) => compact(element.children[COLUMN.name]?.textContent ?? ''))
+  return displayed.filter((name) => names.includes(name))
+}
+
+async function optionArrow(wrapper: VueWrapper, label: string, key: 'ArrowUp' | 'ArrowDown', isComposing: boolean) {
+  const button = entrance(wrapper, label).element
+  button.focus()
+  expect(document.activeElement).toBe(button)
+  button.dispatchEvent(new KeyboardEvent('keydown', { key, altKey: true, isComposing, bubbles: true, cancelable: true }))
+  await flushPromises()
+}
+
+function printedNames(paper: Paper): string[] {
+  return paper.groups.flat().flatMap((item) => {
+    const cell = item.type === 'row' ? item.cells[0] : undefined
+    return cell?.type === 'text' ? [cell.segments.map(({ text }) => text).join('')] : []
+  })
+}
+
+describe('勘定科目・補助科目の並べ替え', () => {
+  it('追加した科目を通信費の直後へドラッグでき、区分外・左右の範囲外・Escape では動かない', async () => {
+    const { wrapper, store, storage, session } = await mountAccountsPage()
+    const category = '販売費及び一般管理費'
+    const targetName = '通信費'
+    const name = 'サーバー代'
+    await click(categoryButton(wrapper, category))
+    await byLabel(wrapper, `${category}の新しい勘定科目の名前`).setValue(name)
+    await addNewAccount(wrapper)
+    const account = yearAccount(store, name)
+    const target = yearAccount(store, targetName)
+    const expense = (counterpartAccountId: string, expenseInput: string) => store.saveCashbookRow({
+      voucherId: null,
+      tab: { accountId: ACCOUNT.cash, subAccountId: null, accountName: '現金', subAccountName: null },
+      input: { dateInput: '5/3', counterpartAccountId, subAccountId: null, text: '', incomeInput: '', expenseInput, businessPercentInput: null },
+    })
+    expect(expense(target.id, '1500')).not.toBeNull()
+    expect(expense(account.id, '2300')).not.toBeNull()
+    await store.flushSaves()
+
+    const yearBefore = await readYear(storage)
+    const officeBefore = await readOffice(storage)
+    const original = yearBefore.accounts.map(({ id }) => id)
+    const moved = original.filter((id) => id !== account.id)
+    moved.splice(moved.indexOf(target.id) + 1, 0, account.id)
+    expect(moved).not.toEqual(original)
+    const following = yearBefore.accounts[original.indexOf(target.id) + 1]
+    expect(following.category).toBe('sga')
+    expect(original.indexOf(following.id)).toBeLessThan(original.indexOf(account.id))
+
+    await dragAccountRow(wrapper, name, { target: categoryButton(wrapper, '現預金').element, point: { x: 100, y: 16 } })
+    await dragAccountRow(wrapper, name, { target: main(wrapper).element, point: { x: 1000, y: 16 } })
+    await dragAccountRow(wrapper, name, { row: following.name }, true)
+    expect(store.year.value?.accounts.map(({ id }) => id)).toEqual(original)
+
+    await dragAccountRow(wrapper, name, { row: following.name })
+
+    const names = [targetName, name]
+    expect(renderedOrder(wrapper, [...names, following.name])).toEqual([...names, following.name])
+    await store.flushSaves()
+    const saved = await readYear(storage)
+    expect(saved.accounts.map(({ id }) => id)).toEqual(moved)
+    expect((await readOffice(storage)).accounts.map(({ id }) => id)).toEqual(moved)
+    expect(saved.vouchers).toEqual(yearBefore.vouchers)
+    expect(saved.history).toEqual(yearBefore.history)
+
+    const period = { type: 'all' } as const
+    const ledger = listGeneralLedgerAccounts(saved, period)
+    expect(ledger.map(({ accountName }) => accountName).filter((item) => names.includes(item))).toEqual(names)
+    const ledgerCsv = buildGeneralLedgerCsvRows(saved, period, ledger.map(({ accountId }) => accountId))
+    expect([...new Set(ledgerCsv.map(([item]) => item).filter((item) => names.includes(item)))]).toEqual(names)
+
+    const { incomeStatement } = buildTrialBalance(saved, { period, isInactiveHidden: true })
+    expect(incomeStatement.filter((row) => row.type === 'account' && names.includes(row.name))).toMatchObject([
+      { accountId: target.id, name: targetName, amounts: { debitTotal: 1500 } },
+      { accountId: account.id, name, amounts: { debitTotal: 2300 } },
+    ])
+    expect(printedNames(trialBalancePaper(incomeStatement)).filter((item) => names.includes(item))).toEqual(names)
+    expect(buildTrialBalanceCsvRows(incomeStatement).map(([item]) => item).filter((item) => names.includes(item))).toEqual(names)
+    const trend = buildYearlyTrend(saved)
+    expect(trend.incomeStatement.map(({ name: item }) => item).filter((item) => names.includes(item))).toEqual(names)
+    expect(buildYearlyTrendCsvRows(trend, 'incomeStatement').map(([item]) => item).filter((item) => names.includes(item))).toEqual(names)
+
+    await pressUndo()
+    await store.flushSaves()
+    expect((await readYear(storage)).accounts).toEqual(yearBefore.accounts)
+    expect((await readOffice(storage)).accounts).toEqual(officeBefore.accounts)
+    await pressUndo(true)
+    await store.flushSaves()
+
+    const openedCount = store.openedCount.value
+    await session.openBook(FOLDER)
+    expect(store.openedCount.value).toBeGreaterThan(openedCount)
+    expect(store.year.value?.accounts.map(({ id }) => id)).toEqual(moved)
+  })
+
+  it('補助科目は同じ親の中だけでドラッグでき、開始残高とともに保存される', async () => {
+    const { wrapper, store, storage, session } = await mountAccountsPage()
+    const parent = '普通預金'
+    const otherParent = '定期積立'
+    const first = 'A銀行'
+    const second = 'B銀行'
+    const parentId = yearAccount(store, parent).id
+    for (const [accountId, name, opening] of [
+      [parentId, first, 800],
+      [parentId, second, 200],
+      [yearAccount(store, otherParent).id, '別の銀行', 100],
+    ] as const) {
+      expect(store.changeAccounts({ type: 'addSubAccount', accountId, name, kana: '', opening })).toEqual({ ok: true })
+    }
+    await store.flushSaves()
+    const yearBefore = await readYear(storage)
+    const otherBefore = yearAccount(store, otherParent)
+    const before = yearAccount(store, parent).subAccounts
+    await selectRow(wrapper, parent)
+
+    await dragAccountRow(wrapper, first, { row: otherParent })
+    expect(renderedOrder(wrapper, [first, second])).toEqual([first, second])
+    expect(store.year.value?.accounts).toEqual(yearBefore.accounts)
+
+    await dragAccountRow(wrapper, first, { row: second })
+    expect(renderedOrder(wrapper, [first, second])).toEqual([second, first])
+    await store.flushSaves()
+
+    const saved = await readYear(storage)
+    expect(saved.accounts.find(({ id }) => id === parentId)?.subAccounts).toEqual([before[1], before[0]])
+    expect(saved.accounts.find(({ id }) => id === otherBefore.id)).toEqual(otherBefore)
+    const office = await readOffice(storage)
+    expect(office.accounts.find(({ id }) => id === parentId)?.subAccounts.map(({ id }) => id)).toEqual([before[1].id, before[0].id])
+    const period = { type: 'all' } as const
+    expect(listSubAccountChoices(saved, period, parentId).map(({ name }) => name).filter((name) => [first, second].includes(name))).toEqual([second, first])
+    expect(printedNames(subAccountBalancesPaper(saved, { period, accountId: parentId })).filter((name) => [first, second].includes(name))).toEqual([second, first])
+
+    const openedCount = store.openedCount.value
+    await session.openBook(FOLDER)
+    expect(store.openedCount.value).toBeGreaterThan(openedCount)
+    expect(yearAccount(store, parent).subAccounts).toEqual([before[1], before[0]])
+  })
+
+  it('Option と矢印で一段移動し、フォーカスを残す。日本語変換中は動かない', async () => {
+    const { wrapper } = await mountAccountsPage()
+    const names = ['現金', '小口現金', '当座預金']
+    const label = '現金の名前を変更'
+
+    expect(renderedOrder(wrapper, names)).toEqual(names)
+    await optionArrow(wrapper, label, 'ArrowDown', true)
+    expect(renderedOrder(wrapper, names)).toEqual(names)
+
+    await optionArrow(wrapper, label, 'ArrowDown', false)
+    expect(renderedOrder(wrapper, names)).toEqual(['小口現金', '現金', '当座預金'])
+    expect(document.activeElement).toBe(entrance(wrapper, label).element)
+
+    await optionArrow(wrapper, label, 'ArrowUp', false)
+    expect(renderedOrder(wrapper, names)).toEqual(names)
+    expect(document.activeElement).toBe(entrance(wrapper, label).element)
+  })
+
+  it('補助科目をキーで移動しても同じ行にフォーカスが残る', async () => {
+    const { wrapper, store } = await mountAccountsPage()
+    const parent = '普通預金'
+    const accountId = yearAccount(store, parent).id
+    const names = ['A銀行', 'B銀行', 'C銀行']
+    for (const name of names) {
+      expect(store.changeAccounts({ type: 'addSubAccount', accountId, name, kana: '', opening: 0 })).toEqual({ ok: true })
+    }
+    await selectRow(wrapper, parent)
+    const label = '普通預金の補助科目C銀行の名前を変更'
+    expect(renderedOrder(wrapper, names)).toEqual(names)
+
+    await optionArrow(wrapper, label, 'ArrowUp', false)
+
+    expect(renderedOrder(wrapper, names)).toEqual(['A銀行', 'C銀行', 'B銀行'])
+    expect(document.activeElement).toBe(entrance(wrapper, label).element)
+  })
+
+  it('事業所の順序が異なっても確定済みの年度は元の順に開き、画面からも移動できない', async () => {
+    const { wrapper, store, storage, session } = await mountAccountsPage()
+    expect(await store.closeYear()).toEqual({ ok: true })
+    await store.flushSaves()
+    const closed = await readYear(storage)
+    const office = await readOffice(storage)
+    const names = ['現金', '小口現金']
+    const cash = office.accounts.findIndex(({ name }) => name === names[0])
+    expect(office.accounts.slice(cash, cash + 2).map(({ name }) => name)).toEqual(names)
+    const reordered = office.accounts.slice()
+    reordered.splice(cash, 2, office.accounts[cash + 1], office.accounts[cash])
+    const officeText = serializeOfficeFile({ ...office, accounts: reordered })
+    await storage.saveText(FOLDER, 'office.json', officeText, office.savedBy)
+
+    await session.openBook(FOLDER, `${TEST_YEAR}.json`)
+    await click(clickableByName(wrapper.get('nav'), '勘定科目・補助科目'))
+    expect(store.office.value?.accounts.map(({ id }) => id)).toEqual(reordered.map(({ id }) => id))
+    expect(store.year.value?.status).toBe('closed')
+    expect(renderedOrder(wrapper, names)).toEqual(names)
+
+    await optionArrow(wrapper, '現金を選ぶ', 'ArrowDown', false)
+    await dragAccountRow(wrapper, names[0], { row: names[1] })
+    await store.flushSaves()
+
+    expect(renderedOrder(wrapper, names)).toEqual(names)
+    expect((await readYear(storage)).accounts).toEqual(closed.accounts)
+    expect((await readOffice(storage)).accounts).toEqual(reordered)
+    expect(store.canUndo.value).toBe(false)
+  })
+
+  it('閲覧のみで開いた未確定の年度では、キーでもドラッグでも移動できない', async () => {
+    const storage = await storageWithLedgers([{ name: OFFICE_NAME, filing: 'blue', year: TEST_YEAR }])
+    const lockedAt = formatDateTime(NOW())
+    const otherLock = { deviceId: 'd_bbbbbbbbbbbb', deviceName: null, openedAt: lockedAt, heartbeatAt: lockedAt }
+    await storage.saveText(FOLDER, 'locks/d_bbbbbbbbbbbb.json', `${JSON.stringify(otherLock)}\n`, otherLock.deviceId)
+    const { wrapper, store, session } = await mountApp(storage, NOW)
+    const opening = session.openBook(FOLDER)
+    await flushPromises()
+    const dialog = openNoticeDialog()
+    if (dialog === null) throw new Error('ほかのパソコンで開いているときの窓が出ていない')
+    await clickInDialog(dialog, '閲覧のみで開く')
+    await opening
+    expect([store.isReadOnly.value, store.year.value?.status]).toEqual([true, 'open'])
+    await click(clickableByName(wrapper.get('nav'), '勘定科目・補助科目'))
+    const names = ['現金', '小口現金']
+    const yearBefore = await readYear(storage)
+    const officeBefore = await readOffice(storage)
+
+    await optionArrow(wrapper, '現金を選ぶ', 'ArrowDown', false)
+    await dragAccountRow(wrapper, names[0], { row: names[1] })
+    await store.flushSaves()
+
+    expect(renderedOrder(wrapper, names)).toEqual(names)
+    expect(await readYear(storage)).toEqual(yearBefore)
+    expect(await readOffice(storage)).toEqual(officeBefore)
   })
 })

@@ -279,6 +279,40 @@ button.card-content::after {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* 一覧の並べ替えの印と、持ち上げた行・落とす位置（InputStates.dc.html の19） */
+.grip {
+  display: block;
+  flex: none;
+  width: 8px;
+  height: 14px;
+  margin-left: 4px;
+  visibility: hidden;
+  background: var(--gray-muted);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='14' viewBox='0 0 8 14'%3E%3Cpath d='M2 2h.01M6 2h.01M2 7h.01M6 7h.01M2 12h.01M6 12h.01' stroke='black' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E");
+}
+.reorderable .grip {
+  visibility: visible;
+}
+.reorderable {
+  cursor: grab;
+}
+.reorderable [role="button"] {
+  cursor: grab;
+  user-select: none;
+}
+.sorting,
+.sorting .reorderable,
+.sorting .reorderable [role="button"],
+.sorting .reorderable .choose {
+  cursor: grabbing;
+}
+.dragging {
+  opacity: 0.4;
+}
+.drop-line {
+  height: 2px;
+  background: var(--purple-text);
+}
 /* 欄や説明に添える、灰色の小さい説明 */
 .hp {
   font-size: 12px;
