@@ -28,8 +28,31 @@ export type ImportFilePick = { type: 'picked'; name: string; bytes: Uint8Array }
 // 印刷の結果。canceled は、印刷の窓で取りやめたとき（失敗ではない）
 export type PrintResult = 'printed' | 'canceled'
 
+// アプリの更新（src-tauri/src/app_update.rs）。newVersion は、新しいバージョンが無ければ null
+export type AppUpdateCheck = { currentVersion: string; newVersion: string | null }
+export type AppUpdateFailureKind = 'network' | 'notInstalled' | 'permission' | 'notRestored' | 'other'
+// 失敗したときは、AppUpdateError を投げる
+export class AppUpdateError extends Error {
+  constructor(readonly kind: AppUpdateFailureKind, detail: string) {
+    super(detail)
+  }
+}
+export interface AppUpdater {
+  check(): Promise<AppUpdateCheck>
+  // 落とすだけで、まだ入れ替えない。onProgress は進み具合（%）
+  download(onProgress: (percent: number) => void): Promise<void>
+  // 落としたものに入れ替える。開き直すまでは、前のバージョンのまま動く
+  install(): Promise<void>
+  // アプリを開き直す。閉じる要求・終了の要求は来ないので、保存を終えてから呼ぶ
+  restart(): Promise<void>
+  // メニューバーの「更新を確認…」を選んだことを受ける。戻り値を呼ぶと、受けるのをやめる
+  onCheckRequested(handler: () => void): () => void
+}
+
 export interface LedgerStorage {
   windows?: BookWindowBridge
+  // ブラウザ用には無い
+  updater?: AppUpdater
   // 保存の窓で置く場所と名前を選ばせ（名前の初めの値は defaultName）、空の年度のフォルダを作って場所を返す。
   // 名前に拡張子 .keiricho が無ければ付ける。選ばなかったときは null。
   // 同じ名前の年度のフォルダが既にあれば、作らずに失敗する（窓で「置き換える」を選んでも上書きしない）

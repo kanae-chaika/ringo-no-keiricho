@@ -5,6 +5,7 @@ import type { LedgerStorage } from '../storage/types'
 import { viewOnlyStorage } from '../storage/viewOnlyStorage'
 import { createLedgerStore } from './ledger'
 import { createAppSession } from './appSession'
+import { createAppUpdate, UnsavedBeforeUpdateError } from './appUpdate'
 import type { AppContext } from './appContext'
 import { connectLedger } from './ledgerLink'
 import type { ViewBook } from './yearFiles'
@@ -279,13 +280,26 @@ export async function createBookWindow(storage: LedgerStorage, now: () => Date, 
       isBusy.value = false
     }
   })
+  // アプリの更新。更新できるのは元のウインドウだけ（ブラウザ用と、閲覧のみの別ウインドウでは null）
+  const update = isMain && storage.updater
+    ? createAppUpdate({
+        updater: storage.updater,
+        save: async () => {
+          const pending = await store.saveBeforeUpdate()
+          if (pending !== null) throw new UnsavedBeforeUpdateError(pending.message)
+        },
+        finish: store.finishBeforeExit,
+      })
+    : null
   return {
+    update,
     left, hasLeft, right, printing, active, isRightActive, canCloseLeft, places, open, close, move, failure,
     showFailure, showYearMenuFailure, clearYearMenuFailure,
     isMain, canOpenWindow: !!bridge, isBusy, isSwitchingYear, isYearActionRunning, openYearBook, runYearSwitch,
     catalog: connection?.catalog ?? catalog,
     dispose() {
       stopClose?.()
+      update?.dispose()
       connection?.dispose()
       scope.stop()
       stopRightScope()

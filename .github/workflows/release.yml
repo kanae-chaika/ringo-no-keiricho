@@ -3,6 +3,8 @@ name: Release
 # 配布用の .dmg を作る。手順は docs/release.md。
 # - 版のタグ（v0.1.0 など）を push したとき: .dmg を作り、Releases の下書きに載せる。公開は人がおこなう。
 # - Actions の画面から手で動かしたとき: .dmg を作るだけ。実行の結果の画面から落として試せる。
+# 更新用の鍵が secrets にあれば、アプリの更新用のファイル（.app.tar.gz・.sig・latest.json）も作り、下書きに載せる。
+# 鍵が無いとき・公開鍵（tauri.conf.json の pubkey）が空のときは、版のタグでは失敗にし、手で動かしたときは .dmg だけを作る。
 # Apple の鍵が secrets にあれば署名と公証をし、1つも無ければ、仮の署名（ad-hoc）だけで作る。
 on:
   push:
@@ -18,6 +20,7 @@ concurrency:
 env:
   # 最新版のリンク（releases/latest/download/<名前>）を変えないために、版を入れない名前にする
   DMG_NAME: ringo-no-keiricho.dmg
+  UPDATE_NAME: ringo-no-keiricho.app.tar.gz
 
 jobs:
   build:
@@ -62,6 +65,28 @@ jobs:
             exit 1
           fi
 
+      # 更新用のファイルの無い版を公開すると、使っている人のアプリに、次の版を知らせられない
+      - name: 更新用の鍵があるかを調べる
+        id: updater
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+        run: |
+          pubkey="$(jq -r .plugins.updater.pubkey src-tauri/tauri.conf.json)"
+          missing=()
+          if [ -z "$TAURI_SIGNING_PRIVATE_KEY" ]; then missing+=("secrets の TAURI_SIGNING_PRIVATE_KEY"); fi
+          if [ -z "$pubkey" ]; then missing+=("src-tauri/tauri.conf.json の pubkey"); fi
+          if [ "${#missing[@]}" -eq 0 ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+            echo 'config={"bundle":{"createUpdaterArtifacts":true}}' >> "$GITHUB_OUTPUT"
+          elif [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            echo "::error::更新用の鍵が足りません: ${missing[*]}（docs/release.md の「更新用の鍵」）"
+            exit 1
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo 'config={}' >> "$GITHUB_OUTPUT"
+            echo "::warning::更新用の鍵が足りないので、.dmg だけを作ります: ${missing[*]}"
+          fi
+
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -77,12 +102,18 @@ jobs:
         env:
           # CI でも、.dmg の窓の背景とアイコンの位置を付ける
           TAURI_BUNDLER_DMG_IGNORE_CI: 'true'
-        run: yarn tauri build --target aarch64-apple-darwin --bundles app,dmg
+          UPDATER_CONFIG: ${{ steps.updater.outputs.config }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: yarn tauri build --target aarch64-apple-darwin --bundles app,dmg --config "$UPDATER_CONFIG"
 
       - name: .dmg を作る（Apple の署名と公証）
         if: steps.mode.outputs.signed == 'true'
         env:
           TAURI_BUNDLER_DMG_IGNORE_CI: 'true'
+          UPDATER_CONFIG: ${{ steps.updater.outputs.config }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
           APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
           APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
           APPLE_ID: ${{ secrets.APPLE_ID }}
@@ -91,7 +122,7 @@ jobs:
         # 仮の署名の設定（"-"）を消して、証明書の名前を使わせる
         run: |
           yarn tauri build --target aarch64-apple-darwin --bundles app,dmg \
-            --config '{"bundle":{"macOS":{"signingIdentity":null}}}'
+            --config '{"bundle":{"macOS":{"signingIdentity":null}}}' --config "$UPDATER_CONFIG"
 
       - name: 名前を固定して、中身を確かめる
         run: |
@@ -99,6 +130,17 @@ jobs:
           mkdir dist-dmg
           cp "$bundle"/dmg/*.dmg "dist-dmg/$DMG_NAME"
           codesign --verify --deep --strict --verbose=2 "$bundle"/macos/*.app
+
+      - name: 更新用のファイルの署名を確かめて、latest.json を作る
+        if: steps.updater.outputs.enabled == 'true'
+        run: |
+          bundle=src-tauri/target/aarch64-apple-darwin/release/bundle
+          mkdir dist-update
+          cp "$bundle"/macos/*.app.tar.gz "dist-update/$UPDATE_NAME"
+          cp "$bundle"/macos/*.app.tar.gz.sig "dist-update/$UPDATE_NAME.sig"
+          version="$(jq -r .version src-tauri/tauri.conf.json)"
+          node scripts/make-latest-json.mjs "dist-update/$UPDATE_NAME" "dist-update/$UPDATE_NAME.sig" \
+            "https://github.com/$GITHUB_REPOSITORY/releases/download/v$version/$UPDATE_NAME" dist-update/latest.json
 
       # Tauri が公証するのは中のアプリだけなので、.dmg も公証する
       - name: .dmg を公証する
@@ -120,6 +162,13 @@ jobs:
           path: dist-dmg/${{ env.DMG_NAME }}
           if-no-files-found: error
 
+      - uses: actions/upload-artifact@v4
+        if: steps.updater.outputs.enabled == 'true'
+        with:
+          name: update
+          path: dist-update
+          if-no-files-found: error
+
   # 書き込みの許可は、下書きを作るこの job だけに付ける
   draft-release:
     if: github.ref_type == 'tag'
@@ -135,6 +184,9 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: dmg
+      - uses: actions/download-artifact@v4
+        with:
+          name: update
       - name: 説明の文を作る
         run: |
           cat > notes.md <<'NOTES'
@@ -156,13 +208,14 @@ jobs:
           fi
       - name: 下書きを作る
         run: |
+          files=("$DMG_NAME" "$UPDATE_NAME" "$UPDATE_NAME.sig" latest.json)
           if [ "$(gh release view "$GITHUB_REF_NAME" --json isDraft --jq .isDraft 2>/dev/null)" = "false" ]; then
             echo "::error::$GITHUB_REF_NAME は、もう公開されています。版を上げてください"
             exit 1
           fi
           if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" "$DMG_NAME" --clobber
+            gh release upload "$GITHUB_REF_NAME" "${files[@]}" --clobber
           else
-            gh release create "$GITHUB_REF_NAME" "$DMG_NAME" --draft --verify-tag \
+            gh release create "$GITHUB_REF_NAME" "${files[@]}" --draft --verify-tag \
               --title "林檎の経理帳 $GITHUB_REF_NAME" --notes-file notes.md
           fi

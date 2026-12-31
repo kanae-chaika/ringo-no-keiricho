@@ -45,5 +45,11 @@
         "applicationFolderPosition": { "x": 480, "y": 160 }
       }
     }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "",
+      "endpoints": ["https://github.com/kanae-chaika/ringo-no-keiricho/releases/latest/download/latest.json"]
+    }
   }
 }

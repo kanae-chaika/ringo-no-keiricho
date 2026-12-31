@@ -16,6 +16,7 @@ import OpeningRebuildDialog from './components/OpeningRebuildDialog.vue'
 import ProcedureNoticeDialog from './components/ProcedureNoticeDialog.vue'
 import SaveConflictDialog from './components/SaveConflictDialog.vue'
 import UnsavedCloseDialog from './components/UnsavedCloseDialog.vue'
+import UpdateDialog from './components/UpdateDialog.vue'
 import StartPage from './pages/StartPage.vue'
 import { isComposingKey, zoomKey } from './components/keyboard'
 import { useDoubleClickGuard } from './components/rowClick'
@@ -25,7 +26,7 @@ const { store, session } = useAppContext()
 // 知らせの窓を閉じたとき、戻す先の要素が無くなっていれば、メニューの今の画面にフォーカスを置く
 const menu = ref<InstanceType<typeof AppMenu> | null>(null)
 const book = useBookWindow()
-const { left, right, printing } = book
+const { left, right, printing, update } = book
 
 useDoubleClickGuard(() => book.active.value.session.history.current.value)
 
@@ -52,6 +53,7 @@ function onExternalDrag(event: DragEvent): void {
 const stopCloseRequests = store.onCloseRequested(() => {})
 
 onMounted(() => {
+  void update?.checkAtStartup()
   window.addEventListener('keydown', onKeydown)
   window.addEventListener('dragover', onExternalDrag)
   window.addEventListener('drop', onExternalDrag)
@@ -92,6 +94,13 @@ onBeforeUnmount(() => {
        閉じる確認の窓を出している間は出さない（窓が重ならないように） -->
   <SaveConflictDialog
     v-else-if="store.isConflictNoticeShown.value"
+    @return-focus="menu?.focusCurrentPage()"
+  />
+  <!-- 更新の途中で上の窓が出たら、そちらを先に答えてもらう -->
+  <UpdateDialog
+    v-else-if="update !== null && update.dialog.value !== null && store.lockQuestion.value === null"
+    :update="update"
+    :state="update.dialog.value"
     @return-focus="menu?.focusCurrentPage()"
   />
   <!-- 開くときの知らせは、はじめの画面からも、帳簿の画面からも出る -->

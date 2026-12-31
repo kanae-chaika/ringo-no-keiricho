@@ -10,8 +10,10 @@ Mac 用の `.dmg` は、GitHub Actions（`.github/workflows/release.yml`）が�
    - `src-tauri/Cargo.toml` の `version`
 2. PR を `main` にマージする。
 3. `main` のコミットに、版のタグ（`v0.1.0` の形）を付けて push する。番号が `tauri.conf.json` と違うと、Actions は失敗する。
-4. Actions が終わったら、GitHub の Releases で下書きを開き、`.dmg` を落として試す。
-5. 説明の文を直し、「Publish release」を押す。「Set as a pre-release」は付けない（付けると、最新版のリンクの対象にならない）。
+4. Actions が終わったら、GitHub の Releases で下書きを開き、次の4つが載っているかを見て、`.dmg` を落として試す。
+   - `ringo-no-keiricho.dmg`
+   - `ringo-no-keiricho.app.tar.gz`、`ringo-no-keiricho.app.tar.gz.sig`、`latest.json`（アプリの更新用。消さない）
+5. 説明の文を直し、「Publish release」を押す。「Set as a pre-release」は付けない（付けると、最新版のリンクの対象にならず、アプリの更新でも知らせられない）。公開すると、使っている人のアプリが、次に起動したときに知らせを出す。
 
 タグを付けずに `.dmg` だけを試すときは、Actions の「Release」→「Run workflow」で動かし、実行の結果の画面から落とす。
 
@@ -22,6 +24,43 @@ Mac 用の `.dmg` は、GitHub Actions（`.github/workflows/release.yml`）が�
 ```text
 https://github.com/kanae-chaika/ringo-no-keiricho/releases/latest/download/ringo-no-keiricho.dmg
 ```
+
+アプリの更新も、同じ形のリンク（`releases/latest/download/latest.json`）を読む。
+
+## 更新用の鍵
+
+アプリの更新は、作者の鍵の署名が付いたファイルだけを受け付ける。Apple の鍵とは別のもので、お金はかからない。最初の版を公開する前に、1回だけ用意する。
+
+⚠️ 秘密鍵かパスワードを無くすと、すでに使っている人に、アプリの更新を届けられなくなる（手で `.dmg` を入れ直してもらうしかない）。秘密鍵を他人に渡すと、偽の更新を配られるおそれがある。
+
+1. 鍵を作る。聞かれたパスワードを決めて、2回入れる。
+
+   ```bash
+   corepack yarn tauri signer generate -w ~/.tauri/ringo-no-keiricho.key
+   ```
+
+2. `~/.tauri/ringo-no-keiricho.key`（秘密鍵）とパスワードの控えを、パスワード管理アプリなど、この Mac の外にも残る場所に取る。
+3. リポジトリの「Settings」→「Secrets and variables」→「Actions」→「New repository secret」で、次の2つを登録する。
+
+   | 名前 | 入れるもの |
+   |---|---|
+   | `TAURI_SIGNING_PRIVATE_KEY` | 秘密鍵のファイルの中身（下のコマンドで、クリップボードに入る） |
+   | `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` | 1で決めたパスワード |
+
+   ```bash
+   pbcopy < ~/.tauri/ringo-no-keiricho.key
+   ```
+
+4. `~/.tauri/ringo-no-keiricho.key.pub`（公開鍵）の中身を、`src-tauri/tauri.conf.json` の `plugins.updater.pubkey` に入れて、PR を `main` にマージする。公開鍵は、人に見えてよい。
+
+| 鍵の状態 | 版のタグを push したとき | Actions の画面から手で動かしたとき |
+|---|---|---|
+| 秘密鍵の登録か `pubkey` が無い | 失敗する | 警告を出し、`.dmg` だけを作る |
+| 秘密鍵と `pubkey` の組が違う | 失敗する | 失敗する |
+| そろっている | `.dmg` と更新用のファイルを下書きに載せる | `.dmg` と更新用のファイルを作る |
+
+- 公開したあとは、鍵を作り直さない。`pubkey` を変えた版は、前の版を使っている人のアプリが、更新として受け付けない。
+- 秘密鍵は、リポジトリに入れない。
 
 ## 紹介ページ
 

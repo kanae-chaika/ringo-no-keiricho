@@ -21,6 +21,7 @@ import { useBookWindow } from '../stores/bookWindow'
 import AppLogo from './AppLogo.vue'
 import ExportFailure from './ExportFailure.vue'
 import StepMark from './StepMark.vue'
+import UpdateButton from './UpdateButton.vue'
 import YearStatusBadge from './YearStatusBadge.vue'
 import ZoomControl from './ZoomControl.vue'
 import { formatHourMinute } from './format'
@@ -192,6 +193,7 @@ onBeforeUnmount(() => {
     </template>
     <div class="tools">
       <span role="status" class="saved-slot">
+        <UpdateButton :has-save-failure="saveFailureReason !== null" />
         <!-- 保存できなかったときは「保存しました」の代わりに出す（前の「保存しました」を残さない） -->
         <!-- 帳簿の保存の失敗と、「現在の時点を保存」の失敗の札は1つ。「現在の時点を保存」の結果で、帳簿の保存の失敗を隠さない -->
         <ExportFailure v-if="saveFailureReason !== null" kind="save" :failure="saveFailureReason" />
@@ -275,6 +277,8 @@ onBeforeUnmount(() => {
 /* 知らせが無いときも置いておく（読み上げの対象にするため）。右に寄せた並びの左端なので、空でも見た目は変わらない */
 .saved-slot {
   display: inline-flex;
+  align-items: center;
+  gap: 8px;
 }
 /* docs/design/InputStates.dc.html の 6 */
 .saved {

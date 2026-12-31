@@ -2975,7 +2975,9 @@ export function createLedgerStore(deps: LedgerStoreDeps) {
   // 保存できない変更が残るときは失敗し、終了を取りやめる（終わると変更が消えるため。理由は、ヘッダーか、はじめの画面に出る）。
   // 設定の書き込みが失敗しても、終了は取りやめない。
   // 「この時点に戻す」をしている間に受けたときは、終わるのを待ってから、同じ手順で進める
-  if (!isViewOnly) storage.onTerminateRequested(async () => {
+  if (!isViewOnly) storage.onTerminateRequested(finishBeforeExit)
+
+  async function finishBeforeExit(): Promise<void> {
     while (restoring.value !== null) await restoring.value
     // 自動のバックアップを待つ間に変更が入ったら、保存とバックアップをやり直す
     for (;;) {
@@ -2983,7 +2985,20 @@ export function createLedgerStore(deps: LedgerStoreDeps) {
       if (pending !== null) throw new Error(`保存できていない変更があります: ${pending.path}: ${pending.message}`)
       if (await closeSavedLedger(terminatePreparations)) return
     }
-  })
+  }
+
+  // アプリを入れ替える前に、終了の要求と同じ値を確定して保存し、その日のバックアップを取る。帳簿は開いたままにする
+  // （入れ替えに失敗したとき、そのまま使い続けられるように）。保存できない変更が残るときは、その失敗を返す（なければ null）
+  async function saveBeforeUpdate(): Promise<SaveError | null> {
+    while (restoring.value !== null) await restoring.value
+    for (;;) {
+      const pending = await commitAndSave(terminatePreparations, saveBeforeExit)
+      if (pending !== null) return pending
+      const saved = saveQueue
+      await backUpClosingLedger()
+      if (saveQueue === saved) return null
+    }
+  }
 
   // アプリの終了の要求を受けたときに、prepare（画面が持つ入力中の値の確定）を呼ぶようにする。戻り値を呼ぶと、呼ばなくなる
   function onTerminateRequested(prepare: () => void): () => void {
@@ -3068,6 +3083,8 @@ export function createLedgerStore(deps: LedgerStoreDeps) {
     },
     listCardIdsUsedInSiblings: listSiblingCardIds,
     siblingCardIds: computed(() => siblingCardIds.value),
+    saveBeforeUpdate,
+    finishBeforeExit,
     historyFailure: computed(() => historyFailure.value),
     saveCurrentPoint,
     backUpOpenLedger,

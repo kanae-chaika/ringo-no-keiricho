@@ -40,6 +40,7 @@
 | キーの印 | `base.css` の `.k` |
 | 欄や説明に添える、灰色の小さい説明 | `base.css` の `.hp` |
 | 画面の中を移る、リンクの見た目のボタン | `base.css` の `.link-button` |
+| 新しいバージョンの知らせのボタン（薄い赤）、更新の窓 | `UpdateButton`、`UpdateDialog` |
 | 事務手続の書類の説明の続き（使い方へのリンク） | `ProcedureGuide` |
 | 使い方の文（文字・キーの札・薄い文字・画面へのリンクの並び） | `UsagePhraseText` |
 | 札・タブを消す「×」のボタン（仕訳を検索の条件の札、出納帳の足したタブ、開いた画面のタブ） | `base.css` の `.remove-mark` |

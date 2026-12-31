@@ -6,6 +6,7 @@ import { computed, onBeforeUnmount, onMounted, ref, shallowReactive, shallowRef,
 import AppLogo from '../components/AppLogo.vue'
 import CreateBookDialog from '../components/CreateBookDialog.vue'
 import StepMark from '../components/StepMark.vue'
+import UpdateButton from '../components/UpdateButton.vue'
 import { formatMonthDayTime } from '../components/format'
 import { historyKey, isComposingKey, keyLabel } from '../components/keyboard'
 import { useAppContext } from '../stores/appContext'
@@ -204,7 +205,7 @@ watch(() => store.settings.value?.recentBooks, () => {
 <template>
   <div class="start">
     <div class="content">
-      <div class="brand"><AppLogo :size="48" /><b class="brand-name">林檎の経理帳</b></div>
+      <div class="brand"><AppLogo :size="48" /><b class="brand-name">林檎の経理帳</b><UpdateButton :has-save-failure="store.saveError.value !== null" /></div>
       <button v-if="session.leftBook.value !== null" type="button" class="b left-book" :title="`戻る ${keyLabel('⌘[')}`" @click="returnToBook">
         <StepMark direction="back" /><span class="left-book-name">{{ session.leftBook.value.officeName }}</span><span class="left-book-year">（{{ session.leftBook.value.year }}年）に戻る</span>
       </button>
