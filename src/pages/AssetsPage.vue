@@ -3,7 +3,7 @@
 // 減価償却する資産の表と、資産から自動で作った12月31日の仕訳（決算整理）の表を出す。
 // 「＋ 減価償却する資産を追加」か、資産の名前の横の「修正」を押すと、ボタンの場所に入力欄が開く。
 // 資産が無いときは、表とボタンの代わりに、追加の入力欄を初めから出す（見るだけのときは「資産はまだありません」の文だけ）。
-// 打ちかけの値は画面が持ち、「追加」「保存」を押すまで帳簿に書かない。値の検査と金額の計算は core（assetValuesRejections・assetAmounts）、
+// 打ちかけの値は、「追加」「保存」を押すまで帳簿に書かない。ほかの画面へ移っても pageState に残し、戻ったときに続きから入れられる。値の検査と金額の計算は core（assetValuesRejections・assetAmounts）、
 // 保存・削除は store の changeAssets に任せる（減価償却の伝票を作り直すのは core）。
 // 確定済みの年度は見るだけ（ボタンを押せなくする。store の側でも断る）。
 // 閲覧のみで開いた帳簿（ほかのパソコンで開いている帳簿）も、確定済みの年度と同じく見るだけにする。
@@ -27,8 +27,9 @@ import { vNumberInput } from '../components/numberInput'
 import { useSelectOnPress } from '../components/selectOnPress'
 import { useTypingField } from '../components/typingField'
 import { useAppContext } from '../stores/appContext'
+import type { AssetEditor, AssetForm } from '../stores/pageState'
 
-const { store } = useAppContext()
+const { store, session } = useAppContext()
 
 // 資産の表の列（見本の .c）
 const COLUMNS: BookColumn[] = [
@@ -149,24 +150,8 @@ const voucherRows = computed(() => {
 
 // ---- 入力欄 ----
 
-// 入力欄の値。日付と数は、打った文字のまま持つ
-type AssetForm = {
-  name: string
-  accountId: string
-  acquiredInput: string
-  costInput: string
-  assetType: AssetType | typeof OTHER_TYPE
-  usefulLifeInput: string
-  percentInput: string
-  openingInput: string
-  // 期首の帳簿価額の欄を、手で修正したか。修正するまでは、取得日・取得価額・耐用年数から計算した値を出す。
-  // 開いている入力欄の間だけ持ち、帳簿には保存しない
-  isOpeningEdited: boolean
-}
-
-// 開いている入力欄。assetId が null なら、新しい資産を足す欄。initial は開いたときの値（打ちかけの値があるかを、form と比べて決める）
-type Editor = { assetId: string | null; form: AssetForm; initial: AssetForm }
-const editor = shallowRef<Editor | null>(idleEditor())
+// 開いている入力欄。画面を離れても打ちかけの値を残すために、pageState に持つ
+const { assetEditor: editor } = session.pageState
 const pendingDeleteId = ref<string | null>(null)
 
 const ids = {
@@ -186,6 +171,7 @@ const reasonIds: Record<FormField, string> = {
   account: useId(),
   acquired: useId(),
   cost: useId(),
+  assetType: useId(),
   usefulLife: useId(),
   percent: useId(),
   opening: useId(),
@@ -198,19 +184,18 @@ const openingField = ref<HTMLInputElement | null>(null)
 const costPress = useSelectOnPress(costField)
 const openingPress = useSelectOnPress(openingField)
 
-// 資産の勘定科目の候補（固定資産・繰延資産の、表示する勘定科目）。入力欄で選んでいる勘定科目は、表示しない設定でも出す
-const accountOptions = computed(() => year.value.accounts.filter((account) => isAssetAccount(account) && (account.visible || account.id === editor.value?.form.accountId)))
+// 資産の勘定科目の候補（固定資産・繰延資産の、表示する勘定科目）。修正している資産の勘定科目は、表示しない設定でも出す
+const accountOptions = computed(() => year.value.accounts.filter((account) => isAssetAccount(account) && (account.visible || account.id === editor.value?.initial.accountId)))
 
-// 資産を足すときの初めの値。資産の種類は一覧の先頭、事業割合は100
+// 資産を足すときの初めの値。勘定科目と資産の種類は、選び忘れたまま登録しないように空にする。事業割合は100
 function initialForm(): AssetForm {
-  const firstType = ASSET_TYPES[0]
   return {
     name: '',
-    accountId: year.value.accounts.find((account) => isAssetAccount(account) && account.visible)?.id ?? '',
+    accountId: '',
     acquiredInput: '',
     costInput: '',
-    assetType: firstType,
-    usefulLifeInput: String(ASSET_TYPE_USEFUL_LIVES[firstType]),
+    assetType: '',
+    usefulLifeInput: '',
     percentInput: '100',
     openingInput: '',
     isOpeningEdited: false,
@@ -218,14 +203,18 @@ function initialForm(): AssetForm {
 }
 
 // ボタンも「修正」も押していないときの入力欄。資産が無い間は、追加の入力欄をいつも開いておく
-function idleEditor(): Editor | null {
+function idleEditor(): AssetEditor | null {
   if (hasAssets.value) return null
   const form = initialForm()
   return { assetId: null, form, initial: form }
 }
 
-function hasTypedValues({ form, initial }: Editor): boolean {
-  return (Object.keys(initial) as (keyof AssetForm)[]).some((key) => form[key] !== initial[key])
+function isSameForm(a: AssetForm, b: AssetForm): boolean {
+  return (Object.keys(a) as (keyof AssetForm)[]).every((key) => a[key] === b[key])
+}
+
+function hasTypedValues({ form, initial }: AssetEditor): boolean {
+  return !isSameForm(form, initial)
 }
 
 // 保存してある資産の値。取得日が年度より前の資産の期首の帳簿価額は、手で修正した値として扱う
@@ -276,10 +265,10 @@ function update(patch: Partial<AssetForm>): void {
   editor.value = { ...current, form: { ...current.form, ...patch } }
 }
 
-// 資産の種類を選ぶと、耐用年数が入る。「一覧にないもの・中古」では、入っている年数を残す
+// 資産の種類を選ぶと、耐用年数が入る。「一覧にないもの・中古」と「選んでください」では、入っている年数を残す
 function chooseAssetType(value: string): void {
   const type = ASSET_TYPES.find((item) => item === value)
-  if (type === undefined) update({ assetType: OTHER_TYPE })
+  if (type === undefined) update({ assetType: value === OTHER_TYPE ? OTHER_TYPE : '' })
   else update({ assetType: type, usefulLifeInput: String(ASSET_TYPE_USEFUL_LIVES[type]) })
 }
 
@@ -309,7 +298,8 @@ const entered = computed(() => {
     accountId: form.accountId,
     acquiredOn,
     cost,
-    assetType: form.assetType === OTHER_TYPE ? null : form.assetType,
+    // まだ選んでいないときは、fieldMessages で断る
+    assetType: form.assetType === OTHER_TYPE || form.assetType === '' ? null : form.assetType,
     usefulLife,
     businessPercent: percent.isValid ? percent.percent : Number.NaN,
     openingBookValue: form.isOpeningEdited ? amountOf(parseSearchAmountInput(form.openingInput)) : (suggestedOpening ?? Number.NaN),
@@ -334,7 +324,7 @@ const rejections = computed<AssetEditRejection[]>(() => {
   return isOpeningPending ? found.filter((rejection) => rejection !== 'invalidOpeningBookValue') : found
 })
 
-type FormField = 'name' | 'account' | 'acquired' | 'cost' | 'usefulLife' | 'percent' | 'opening'
+type FormField = 'name' | 'account' | 'acquired' | 'cost' | 'assetType' | 'usefulLife' | 'percent' | 'opening'
 
 // 欄が空か（空の欄を断る理由は「足りない欄」、空でない欄を断る理由は「間違い」）
 function isBlank(field: FormField, form: AssetForm): boolean {
@@ -347,6 +337,8 @@ function isBlank(field: FormField, form: AssetForm): boolean {
       return form.acquiredInput.trim() === ''
     case 'cost':
       return form.costInput.trim() === ''
+    case 'assetType':
+      return form.assetType === ''
     case 'usefulLife':
       return form.usefulLifeInput.trim() === ''
     case 'percent':
@@ -381,12 +373,17 @@ function alertOf(rejection: AssetEditRejection, name: string): { field: FormFiel
   }
 }
 
-// 欄ごとの、値を断る理由の文。1つの欄には、先に見つけた1つだけ
+// 欄ごとの、値を断る理由の文。1つの欄には、先に見つけた1つだけ。
+// 資産の種類を選ぶと耐用年数が入るので、選んでいない間は、空の耐用年数の理由を重ねて出さない
 const fieldMessages = computed(() => {
   const messages = new Map<FormField, string>()
-  if (entered.value === null) return messages
+  const form = editor.value?.form
+  if (form === undefined || entered.value === null) return messages
+  const isTypeMissing = form.assetType === ''
+  if (isTypeMissing) messages.set('assetType', '資産の種類を選んでください')
   for (const rejection of rejections.value) {
     const alert = alertOf(rejection, entered.value.values.name)
+    if (isTypeMissing && alert.field === 'usefulLife' && isBlank('usefulLife', form)) continue
     if (!messages.has(alert.field)) messages.set(alert.field, alert.message)
   }
   return messages
@@ -444,7 +441,7 @@ function save(): void {
   const current = editor.value
   if (current === null || entered.value === null || isLedgerLocked.value) return
   typing.trySubmit()
-  if (rejections.value.length > 0) return
+  if (fieldMessages.value.size > 0) return
   const { values } = entered.value
   const result = store.changeAssets(current.assetId === null ? { type: 'add', ...values } : { type: 'update', id: current.assetId, ...values })
   if (result.ok) closeForm()
@@ -501,16 +498,22 @@ watch(assets, (_current, previous) => {
   const isFormMissing = editor.value === null && !hasAssets.value
   if (isEditedAssetGone || isFirstAssetAdded || isFormMissing) closeForm()
 })
-// 資産が無くて初めから出ている入力欄では、帳簿の取り消し・やり直しができるので、出している間に勘定科目の「表示」が変わる。
-// 選んでいる勘定科目が表示する勘定科目でなくなったら選び直す（ほかの欄の打ちかけの値は残す）。
-// initial もそろえるのは、選び直しを打ちかけと数えて、次の command + Z が帳簿に届かなくなるのを防ぐため
-watch(() => year.value.accounts, (accounts) => {
-  const current = editor.value
-  if (current === null || current.assetId !== null || hasAssets.value) return
-  if (accounts.some((account) => account.id === current.form.accountId && isAssetAccount(account) && account.visible)) return
-  const { accountId } = initialForm()
-  editor.value = { ...current, form: { ...current.form, accountId }, initial: { ...current.initial, accountId } }
-})
+// 選んでいる勘定科目が候補から無くなったら（ほかの画面で表示しない設定にした・消した）、選んでいないことに戻す（ほかの欄の打ちかけの値は残す）
+watch(accountOptions, dropMissingAccount)
+function dropMissingAccount(): void {
+  const accountId = editor.value?.form.accountId ?? ''
+  if (accountId !== '' && !accountOptions.value.some((account) => account.id === accountId)) update({ accountId: '' })
+}
+
+// ほかの画面から戻ったとき。打ちかけの値があれば、続きから入れられるように残す。無ければ、初めの表示に戻す。
+// 離れている間の取り消しなどで、修正していた資産が変わった・無くなったときは残さない（別の内容を、打ちかけの値で書き換えないため）
+function resumeEditor(): void {
+  const kept = editor.value
+  const isSameTarget = kept !== null && (kept.assetId === null || (editedAsset.value !== null && isSameForm(formOf(editedAsset.value), kept.initial)))
+  if (!isSameTarget || !hasTypedValues(kept)) editor.value = idleEditor()
+  dropMissingAccount()
+}
+resumeEditor()
 
 onMounted(() => window.addEventListener('keydown', onKeydown))
 onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
@@ -560,7 +563,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 
     <p v-if="!hasAssets && isLedgerLocked" class="message">資産はまだありません</p>
     <div v-else class="entry" :class="{ 'is-empty': !hasAssets }">
-      <button v-if="editor === null" type="button" class="b primary" :disabled="isLedgerLocked" @click="startAdding">＋ 減価償却する資産を追加</button>
+      <!-- 入力欄を開いたままほかの画面で確定したときは、欄を隠す（打ちかけの値は、確定を取り消すと戻る） -->
+      <button v-if="editor === null || isLedgerLocked" type="button" class="b primary" :disabled="isLedgerLocked" @click="startAdding">＋ 減価償却する資産を追加</button>
       <form v-else class="asset-form" :aria-label="formLabel" @submit.prevent="save">
         <div class="fr">
           <label :for="ids.name">資産の名前</label>
@@ -584,6 +588,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
           <label :for="ids.account">勘定科目</label>
           <div>
             <select :id="ids.account" class="fi" :class="{ 'has-error': frames.has('account') }" v-bind="ariaOf('account')" :value="editor.form.accountId" @change="update({ accountId: ($event.target as HTMLSelectElement).value })">
+              <option value="">選んでください</option>
               <option v-for="account in accountOptions" :key="account.id" :value="account.id">{{ account.name }}</option>
             </select>
             <div v-if="alerts.has('account')" :id="reasonIds.account" role="alert" class="reason error-text">{{ alerts.get('account') }}</div>
@@ -645,9 +650,11 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
         <div class="fr">
           <label :for="ids.assetType">資産の種類</label>
           <div>
-            <select :id="ids.assetType" class="fi type-select" :value="editor.form.assetType" @change="chooseAssetType(($event.target as HTMLSelectElement).value)">
+            <select :id="ids.assetType" class="fi type-select" :class="{ 'has-error': frames.has('assetType') }" v-bind="ariaOf('assetType')" :value="editor.form.assetType" @change="chooseAssetType(($event.target as HTMLSelectElement).value)">
+              <option value="">選んでください</option>
               <option v-for="option in ASSET_TYPE_OPTIONS" :key="option.value" :value="option.value">{{ option.name }}</option>
             </select>
+            <div v-if="alerts.has('assetType')" :id="reasonIds.assetType" role="alert" class="reason error-text">{{ alerts.get('assetType') }}</div>
           </div>
         </div>
 
