@@ -29,7 +29,6 @@ const SEARCH_TITLE = '仕訳を検索'
 const SEARCH_BUTTON = '⌘F 仕訳を検索'
 const QUERY_LABEL = '検索する言葉'
 const NO_RESULT = '条件に合う仕訳はありません'
-const YEAR_CELL = '2024年'
 const RENT_LINE = ['地代家賃', '', '70000', '普通預金', 'A銀行', '70000', '家賃']
 const ALLOCATION_LINE = ['事業主貸', '', '49000', '地代家賃', '', '49000', '家賃の家事分']
 
@@ -100,15 +99,12 @@ async function openByButton(wrapper: VueWrapper): Promise<void> {
   await click(clickableByName(wrapper.get('header'), SEARCH_BUTTON))
 }
 
-// 結果の表の行（年度の列から始まる行。見出しと合計の行は含めない）
+// 結果の表の行（見出しと合計の行は含めない）
 function resultRows(wrapper: VueWrapper): DOMWrapper<Element>[] {
-  return wrapper
-    .get('main')
-    .findAll('.r')
-    .filter((row) => compact(row.element.children[0]?.textContent ?? '') === YEAR_CELL)
+  return wrapper.get('main').findAll('[role="listbox"][aria-label="条件に合う仕訳"] [role="option"]')
 }
 
-// 行の7つの欄の文字（空白を除く）
+// 行の6つの欄の文字（空白を除く）
 function cellsOf(row: DOMWrapper<Element>): string[] {
   return Array.from(row.element.children).map((cell) => compact(cell.textContent ?? ''))
 }
@@ -117,9 +113,9 @@ function resultCells(wrapper: VueWrapper): string[][] {
   return resultRows(wrapper).map(cellsOf)
 }
 
-// 摘要の列（5列目）
+// 摘要の列（4列目）
 function resultTexts(wrapper: VueWrapper): string[] {
-  return resultCells(wrapper).map((cells) => cells[4])
+  return resultCells(wrapper).map((cells) => cells[3])
 }
 
 // 「読み取った条件」の札の文言（× の読み上げ名「{札}を外す」から読む。並んでいる順）
@@ -154,15 +150,6 @@ function emptyFieldOption(wrapper: VueWrapper, name: string): DOMWrapper<Element
 async function chooseEmptyField(wrapper: VueWrapper, name: string): Promise<void> {
   if (emptyFieldList(wrapper) === null) await click(clickableByName(wrapper.get('main'), '空の欄を探す'))
   await click(emptyFieldOption(wrapper, name))
-}
-
-function yearButton(wrapper: VueWrapper): DOMWrapper<Element> {
-  const found = wrapper
-    .get('main')
-    .findAll('button')
-    .filter((item) => textOf(item).startsWith('年度：'))
-  if (found.length !== 1) throw new Error(`年度のボタンが${found.length}個ある（1個のはず）`)
-  return found[0]
 }
 
 function menuCurrent(wrapper: VueWrapper): string[] {
@@ -237,16 +224,6 @@ describe('開く', () => {
 })
 
 describe('画面の形', () => {
-  it('「年度：2024年」のボタンは押せない形で出し、過去の年度をまとめて探す案内は出さない', async () => {
-    const { wrapper } = await mountSampleBook()
-    await pressCommandF()
-
-    expect(textOf(yearButton(wrapper))).toBe('年度：2024年')
-    expect(yearButton(wrapper).attributes('disabled')).toBeDefined()
-    expect(textOf(wrapper.get('main'))).not.toContain('すべて')
-    expect(textOf(wrapper.get('main'))).not.toContain('過去の年')
-  })
-
   it('画面の下に「↑ ↓ 行を選ぶ」「return 入力した画面で開く」「esc 元の画面へ」の案内を出し、前の長い文は出さない（Issue 旧#31）', async () => {
     const { wrapper } = await mountSampleBook()
     await pressCommandF()
@@ -273,7 +250,7 @@ describe('画面の形', () => {
     expect(pageTitle(wrapper)).toBe(SEARCH_TITLE)
     expect(resultRows(wrapper)).toEqual([])
     expect(textOf(wrapper.get('main'))).not.toContain(NO_RESULT)
-    expect(textOf(wrapper.get('main'))).not.toContain(compact('年度 日付 借方 貸方 摘要 金額 入力した画面'))
+    expect(textOf(wrapper.get('main'))).not.toContain(compact('日付 借方 貸方 摘要 金額 入力した画面'))
   })
 
   it('条件があって1件も無いときは「条件に合う仕訳はありません」を出す', async () => {
@@ -287,18 +264,18 @@ describe('画面の形', () => {
     expect(textOf(wrapper.get('main'))).toContain(NO_RESULT)
   })
 
-  it('結果の表は、年度・日付・借方・貸方・摘要・金額・入力した画面の列で、下に件数と金額の合計を出す', async () => {
+  it('結果の表は、日付・借方・貸方・摘要・金額・入力した画面の列で、下に件数と金額の合計を出す', async () => {
     const { wrapper } = await mountSampleBook()
     await pressCommandF()
 
     await typeQuery(wrapper, '普通預金')
 
-    expect(textOf(wrapper.get('main'))).toContain(compact('年度 日付 借方 貸方 摘要 金額 入力した画面'))
+    expect(textOf(wrapper.get('main'))).toContain(compact('日付 借方 貸方 摘要 金額 入力した画面'))
     expect(resultCells(wrapper)).toEqual([
-      [YEAR_CELL, '1/20', '通信費/電話', '普通預金/A銀行', '1月分', '5,500', '出納帳'],
-      [YEAR_CELL, '2/29', '地代家賃', '普通預金/A銀行', '家賃', '70,000', '振替伝票'],
-      [YEAR_CELL, '4/30', '未払金/Aカード', '普通預金/A銀行', 'Aカード', '1,320', 'カード'],
-      [YEAR_CELL, '5/10', '普通預金/B銀行', '売上高', '見本商店', '110,000', 'データの取り込み'],
+      ['1/20', '通信費/電話', '普通預金/A銀行', '1月分', '5,500', '出納帳'],
+      ['2/29', '地代家賃', '普通預金/A銀行', '家賃', '70,000', '振替伝票'],
+      ['4/30', '未払金/Aカード', '普通預金/A銀行', 'Aカード', '1,320', 'カード'],
+      ['5/10', '普通預金/B銀行', '売上高', '見本商店', '110,000', 'データの取り込み'],
     ])
     // 5,500 + 70,000 + 1,320 + 110,000
     expect(textOf(wrapper.get('main'))).toContain('4件186,820')
@@ -310,7 +287,7 @@ describe('画面の形', () => {
 
     await typeQuery(wrapper, '12/31')
 
-    expect(resultCells(wrapper).map((cells) => [cells[4], cells[6]])).toEqual([
+    expect(resultCells(wrapper).map((cells) => [cells[3], cells[5]])).toEqual([
       ['家賃の家事分', '按分一括'],
       ['ノートパソコン', '資産管理台帳'],
     ])
@@ -440,7 +417,7 @@ describe('空の欄を探す', () => {
 
     await chooseEmptyField(wrapper, '摘要')
 
-    expect(resultCells(wrapper)).toEqual([[YEAR_CELL, '2/29', '（空）', '現金', '（空）', '3,300', '振替伝票']])
+    expect(resultCells(wrapper)).toEqual([['2/29', '（空）', '現金', '（空）', '3,300', '振替伝票']])
   })
 
   it('入力途中の仕訳は「入力途中」の印を付けて出し、件数に入れ、合計の金額には入れない', async () => {
@@ -450,9 +427,9 @@ describe('空の欄を探す', () => {
     await chooseEmptyField(wrapper, '勘定科目')
 
     expect(resultCells(wrapper)).toEqual([
-      [YEAR_CELL, '2/29', '消耗品費', '（空）', '文房具', '3,300', '振替伝票'],
-      [YEAR_CELL, '2/29', '（空）', '現金', '（空）', '3,300', '振替伝票'],
-      [YEAR_CELL, '6/1', '（空）', '現金', '入力途中の見本入力途中', '2,200', '振替伝票'],
+      ['2/29', '消耗品費', '（空）', '文房具', '3,300', '振替伝票'],
+      ['2/29', '（空）', '現金', '（空）', '3,300', '振替伝票'],
+      ['6/1', '（空）', '現金', '入力途中の見本入力途中', '2,200', '振替伝票'],
     ])
     expect(textOf(wrapper.get('main'))).toContain('3件6,600')
   })
@@ -509,7 +486,7 @@ describe('空の欄を探す', () => {
     await chooseEmptyField(wrapper, '金額')
 
     // no3 は借方 2,200・貸方の金額なし
-    expect(resultCells(wrapper).map((cells) => [cells[4], cells[5]])).toEqual([
+    expect(resultCells(wrapper).map((cells) => [cells[3], cells[4]])).toEqual([
       ['入力途中の見本入力途中', '（空）'],
       ['架空の借方の金額なし入力途中', '（空）'],
       ['架空の金額なし入力途中', '（空）'],
@@ -522,7 +499,7 @@ describe('空の欄を探す', () => {
     // 金額の選択を外すと、金額の列は借方の金額に戻る
     await removeChip(wrapper, '金額：空')
     await chooseEmptyField(wrapper, '勘定科目')
-    expect(resultCells(wrapper).find((cells) => cells[4] === '入力途中の見本入力途中')?.[5]).toBe('2,200')
+    expect(resultCells(wrapper).find((cells) => cells[3] === '入力途中の見本入力途中')?.[4]).toBe('2,200')
   })
 
   it('行の無い入力途中の伝票（日付だけ）も、空の行1つとして「入力途中」の印を付けて出す', async () => {
@@ -534,8 +511,8 @@ describe('空の欄を探す', () => {
     await chooseEmptyField(wrapper, '摘要')
 
     expect(resultCells(wrapper)).toEqual([
-      [YEAR_CELL, '2/29', '（空）', '現金', '（空）', '3,300', '振替伝票'],
-      [YEAR_CELL, '7/31', '（空）', '（空）', '（空）入力途中', '（空）', '振替伝票'],
+      ['2/29', '（空）', '現金', '（空）', '3,300', '振替伝票'],
+      ['7/31', '（空）', '（空）', '（空）入力途中', '（空）', '振替伝票'],
     ])
     expect(textOf(wrapper.get('main'))).toContain('2件3,300')
   })
@@ -547,7 +524,7 @@ describe('空の欄を探す', () => {
     await chooseEmptyField(wrapper, '補助科目')
     await typeQuery(wrapper, '番号2')
 
-    expect(resultCells(wrapper)[0]).toEqual([YEAR_CELL, '2/29', '地代家賃/（空）', '普通預金/A銀行', '家賃', '70,000', '振替伝票'])
+    expect(resultCells(wrapper)[0]).toEqual(['2/29', '地代家賃/（空）', '普通預金/A銀行', '家賃', '70,000', '振替伝票'])
   })
 })
 
@@ -602,7 +579,7 @@ describe('入力した画面で開く', () => {
     expect(rows.map((row) => row.attributes('role'))).toEqual(['option', 'option'])
     expect(rows.map((row) => row.attributes('aria-selected'))).toEqual(['false', 'true'])
     expect(rows[1].attributes('id')).toBe(activeId)
-    expect(cellsOf(rows[1])[4]).toBe('家賃の家事分')
+    expect(cellsOf(rows[1])[3]).toBe('家賃の家事分')
     // 検索欄が指す一覧は、結果の行の一覧
     const list = document.getElementById(input.getAttribute('aria-controls') ?? '')
     expect(list?.getAttribute('role')).toBe('listbox')

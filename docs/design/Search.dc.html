@@ -46,7 +46,7 @@ main p{width:0;min-width:100%;box-sizing:border-box}
 .memo{border:1px dashed #A9A4B5;border-radius:8px;padding:8px 12px;margin-top:10px;font-size:12px;color:#4D4958;width:0;min-width:100%;box-sizing:border-box}
 .memo b{display:block;font-size:11px;font-weight:500;color:#5E5A69;margin-bottom:2px}
 .memo ul{margin:0;padding-left:18px}
-.c{grid-template-columns:64px 60px minmax(96px,125px) minmax(96px,125px) minmax(130px,192px) 100px 92px}
+.c{grid-template-columns:60px minmax(96px,125px) minmax(96px,125px) minmax(130px,192px) 100px 92px}
 .tg{display:inline-block;background:#EAE7EE;color:#4D4958;border-radius:4px;padding:0 6px;font-size:11px;line-height:18px}
 .nt{border:1px dashed #A9A4B5;border-radius:8px;padding:6px 10px;margin:0 0 8px;font-size:12px;font-weight:400;color:#4D4958;box-sizing:border-box;width:fit-content;max-width:100%}
 .nt b{font-weight:700}
@@ -118,7 +118,7 @@ main p{width:0;min-width:100%;box-sizing:border-box}
 <h1 style="margin: 0 8px 0 0; font-size: 20px; font-weight: 700">仕訳を検索</h1>
 <label for="q" style="position: absolute; left: -9999px">検索する言葉</label>
 <input id="q" value="通信費 8000" style="flex: 1 1 200px; max-width: 420px; font: inherit; padding: 7px 10px; border: 2px solid #4F86AE; border-radius: 6px">
-<button class="b">年度：2026年 <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" style="margin-left: 6px; vertical-align: -1px; flex: none"><path d="M2 4.2l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="b">期間：全期間 <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" style="margin-left: 6px; vertical-align: -1px; flex: none"><path d="M2 4.2l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="b">空の欄を探す <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" style="margin-left: 6px; vertical-align: -1px; flex: none"><path d="M2 4.2l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+<button class="b">期間：全期間 <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" style="margin-left: 6px; vertical-align: -1px; flex: none"><path d="M2 4.2l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="b">空の欄を探す <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" style="margin-left: 6px; vertical-align: -1px; flex: none"><path d="M2 4.2l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 </div>
 <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; align-items: center">
 <span class="m">読み取った条件：</span>
@@ -127,18 +127,17 @@ main p{width:0;min-width:100%;box-sizing:border-box}
 <span class="m" style="font-size: 12px">勘定科目・補助科目・摘要・金額・日付・番号のどれでも探せます。</span>
 </div>
 <div class="card" style="overflow-x: auto"><div style="min-width: 700px">
-<div class="r c h"><div>年度</div><div>日付</div><div>借方</div><div>貸方</div><div>摘要</div><div class="n">金額</div><div>入力した画面</div></div>
+<div class="r c h"><div>日付</div><div>借方</div><div>貸方</div><div>摘要</div><div class="n">金額</div><div>入力した画面</div></div>
 <sc-for list="{{rows}}" as="row" hint-placeholder-count="4">
-<sc-if value="{{row.b}}" hint-placeholder-val="{{false}}"><div class="r c" style="background: #E4EEF6"><div>{{row.y}}</div><div>{{row.d}}</div><div>{{row.da}}</div><div>{{row.ca}}</div><div>{{row.m}}</div><div class="n">{{row.a}}</div><div>{{row.s}}</div></div></sc-if>
-<sc-if value="{{row.p}}" hint-placeholder-val="{{true}}"><div class="r c"><div>{{row.y}}</div><div>{{row.d}}</div><div>{{row.da}}</div><div>{{row.ca}}</div><div>{{row.m}}</div><div class="n">{{row.a}}</div><div>{{row.s}}</div></div></sc-if>
+<sc-if value="{{row.b}}" hint-placeholder-val="{{false}}"><div class="r c" style="background: #E4EEF6"><div>{{row.d}}</div><div>{{row.da}}</div><div>{{row.ca}}</div><div>{{row.m}}</div><div class="n">{{row.a}}</div><div>{{row.s}}</div></div></sc-if>
+<sc-if value="{{row.p}}" hint-placeholder-val="{{true}}"><div class="r c"><div>{{row.d}}</div><div>{{row.da}}</div><div>{{row.ca}}</div><div>{{row.m}}</div><div class="n">{{row.a}}</div><div>{{row.s}}</div></div></sc-if>
 </sc-for>
-<div class="r c" style="background: #FAF9FB; border-bottom: 0"><div></div><div></div><div class="m">3件</div><div></div><div></div><div class="n" style="font-weight: 700">24,000</div><div></div></div>
+<div class="r c" style="background: #FAF9FB; border-bottom: 0"><div></div><div class="m">3件</div><div></div><div></div><div class="n" style="font-weight: 700">24,000</div><div></div></div>
 </div></div>
 <div style="display: flex; flex-wrap: wrap; gap: 16px; margin-top: 10px; font-size: 12px; color: #4D4958">
 <span><span class="k">&#8593;</span> <span class="k">&#8595;</span> 行を選ぶ</span>
 <span><span class="k">return</span> 入力した画面で開く</span>
 <span><span class="k">esc</span> 元の画面へ</span>
-<span>年度「すべて」で過去の年も探す</span>
 </div>
 <div class="memo"><b>設計メモ（アプリには出ない）</b><ul>
 <li>「空の欄を探す」で欄を選ぶと、その欄に何も入っていない仕訳だけを出す。選んだ欄は「読み取った条件」に並び、× で外せる。</li>
@@ -153,11 +152,11 @@ main p{width:0;min-width:100%;box-sizing:border-box}
 <div style="flex: 1 1 100%; min-width: 0"><div class="nt">「摘要」を選んだとき</div>
 <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; align-items: center; font-size: 13px"><span class="m">読み取った条件：</span><span style="background: #E9E6F4; color: #685C9C; border-radius: 6px; padding: 3px 9px">摘要：空 ×</span></div>
 <div class="card" style="overflow-x: auto; font-size: 13px; color: #242229"><div style="min-width: 700px">
-<div class="r c h"><div>年度</div><div>日付</div><div>借方</div><div>貸方</div><div>摘要</div><div class="n">金額</div><div>入力した画面</div></div>
-<div class="r c" style="background: #E4EEF6"><div>2026年</div><div>2/3</div><div>旅費交通費</div><div>現金</div><div><span class="m">（空）</span></div><div class="n">640</div><div>出納帳</div></div>
-<div class="r c"><div>2026年</div><div>2/18</div><div>消耗品費</div><div>未払金 / Aカード</div><div><span class="m">（空）</span></div><div class="n">2,200</div><div>カード</div></div>
-<div class="r c"><div>2026年</div><div>3/4</div><div><span class="m">（空）</span></div><div>現金</div><div><span class="m">（空）</span> <span class="tg">入力途中</span></div><div class="n">1,500</div><div>出納帳</div></div>
-<div class="r c" style="background: #FAF9FB; border-bottom: 0"><div></div><div></div><div><span class="m">3件</span></div><div></div><div></div><div class="n" style="font-weight: 700">2,840</div><div></div></div>
+<div class="r c h"><div>日付</div><div>借方</div><div>貸方</div><div>摘要</div><div class="n">金額</div><div>入力した画面</div></div>
+<div class="r c" style="background: #E4EEF6"><div>2/3</div><div>旅費交通費</div><div>現金</div><div><span class="m">（空）</span></div><div class="n">640</div><div>出納帳</div></div>
+<div class="r c"><div>2/18</div><div>消耗品費</div><div>未払金 / Aカード</div><div><span class="m">（空）</span></div><div class="n">2,200</div><div>カード</div></div>
+<div class="r c"><div>3/4</div><div><span class="m">（空）</span></div><div>現金</div><div><span class="m">（空）</span> <span class="tg">入力途中</span></div><div class="n">1,500</div><div>出納帳</div></div>
+<div class="r c" style="background: #FAF9FB; border-bottom: 0"><div></div><div><span class="m">3件</span></div><div></div><div></div><div class="n" style="font-weight: 700">2,840</div><div></div></div>
 </div></div></div>
 </div></div>
 </div>
@@ -174,10 +173,10 @@ const nav = g.map(x => ({label: x.label, items: x.items.map(i => ({t: i[0], href
 const T = (keys, rows) => rows.map(r => { const o = {}; keys.forEach((k, i) => { o[k] = r[i]; }); o.p = !o.b; return o; });
 
 return Object.assign({nav}, {
-rows: T(['y','d','da','ca','m','a','s','b'], [
-['2026年','1/31','通信費 / 電話','普通預金 / A銀行','1月分','8,000','振替伝票',true],
-['2026年','2/28','通信費 / 電話','普通預金 / A銀行','2月分','8,000','振替伝票',false],
-['2026年','3/31','通信費 / 電話','普通預金 / A銀行','3月分','8,000','出納帳',false]
+rows: T(['d','da','ca','m','a','s','b'], [
+['1/31','通信費 / 電話','普通預金 / A銀行','1月分','8,000','振替伝票',true],
+['2/28','通信費 / 電話','普通預金 / A銀行','2月分','8,000','振替伝票',false],
+['3/31','通信費 / 電話','普通預金 / A銀行','3月分','8,000','出納帳',false]
 ])});
 }
 }
