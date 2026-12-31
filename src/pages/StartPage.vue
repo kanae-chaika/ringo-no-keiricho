@@ -6,9 +6,11 @@ import { computed, onBeforeUnmount, onMounted, ref, shallowReactive, shallowRef,
 import AppLogo from '../components/AppLogo.vue'
 import CreateBookDialog from '../components/CreateBookDialog.vue'
 import StepMark from '../components/StepMark.vue'
+import UpdateButton from '../components/UpdateButton.vue'
 import { formatMonthDayTime } from '../components/format'
 import { historyKey, isComposingKey, keyLabel } from '../components/keyboard'
 import { useAppContext } from '../stores/appContext'
+import { useBookWindow } from '../stores/bookWindow'
 import { describeOpenFailure, describeReadFailure, describeOperationFailure, isBookFileMissing, openFailureGuide, withoutErrorPaths } from '../stores/errorText'
 import type { OpenLedgerFailure, RecentBookEntry } from '../stores/ledger'
 import type { PageId } from '../stores/pages'
@@ -166,11 +168,13 @@ async function removeBook(folder: string): Promise<void> {
 // 帳簿を作る窓。出していなければ null
 const creating = ref<'new' | 'import' | null>(null)
 
+const { update } = useBookWindow()
+
 // 窓を出している間は動かさない（ヘッダーの「戻る」のキーと同じ）
 function onKeydown(event: KeyboardEvent): void {
   if (session.leftBook.value === null || event.repeat || isComposingKey(event) || historyKey(event) !== 'back') return
   event.preventDefault()
-  if (creating.value !== null || store.lockQuestion.value !== null || store.isConflictNoticeShown.value || store.closeQuestion.value !== null) return
+  if (creating.value !== null || store.lockQuestion.value !== null || store.isConflictNoticeShown.value || store.closeQuestion.value !== null || (update !== null && update.dialog.value !== null)) return
   void returnToBook()
 }
 onMounted(() => window.addEventListener('keydown', onKeydown))
@@ -204,7 +208,7 @@ watch(() => store.settings.value?.recentBooks, () => {
 <template>
   <div class="start">
     <div class="content">
-      <div class="brand"><AppLogo :size="48" /><b class="brand-name">林檎の経理帳</b></div>
+      <div class="brand"><AppLogo :size="48" /><b class="brand-name">林檎の経理帳</b><UpdateButton :has-save-failure="store.saveError.value !== null" /></div>
       <button v-if="session.leftBook.value !== null" type="button" class="b left-book" :title="`戻る ${keyLabel('⌘[')}`" @click="returnToBook">
         <StepMark direction="back" /><span class="left-book-name">{{ session.leftBook.value.officeName }}</span><span class="left-book-year">（{{ session.leftBook.value.year }}年）に戻る</span>
       </button>

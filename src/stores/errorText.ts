@@ -1,3 +1,5 @@
+import { AppUpdateError } from '../storage/types'
+
 // Tauri のコマンドの失敗は文字列で届く。
 export function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
@@ -243,4 +245,16 @@ export function describeWindowFailure(error: unknown): string {
   if (prefixes.some((prefix) => text.startsWith(prefix))
     || reasons.some((group) => Object.values(group).some((reason) => text === reason || text.startsWith(`${reason} 場所: `)))) return text
   return describeOperationFailure(error)
+}
+
+// アプリの更新（確かめる・落とす・入れ替える）ができなかった理由。続けてほかの文を出すので、1文でも句点を付ける
+export function describeUpdateFailure(error: unknown): string {
+  const detail = errorMessage(error)
+  switch (error instanceof AppUpdateError ? error.kind : 'other') {
+    case 'network': return 'インターネットにつながっているかを確かめて、もう一度試してください。'
+    case 'notInstalled': return 'アプリを「アプリケーション」フォルダに移して、開き直してから、もう一度試してください。'
+    case 'permission': return 'アプリを入れ替える許可がありません。Mac の管理者のアカウントで、もう一度試してください。'
+    case 'notRestored': return `アプリが元の場所にありません。次の場所にあるので、「アプリケーション」フォルダに戻してください: ${detail}`
+    default: return `${DETAILS}${detail}`
+  }
 }

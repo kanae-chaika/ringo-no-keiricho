@@ -1,8 +1,9 @@
 // Rust が受け持つのは、別ウインドウの管理、ファイルの読み書き、保存の窓・開く窓（取り込むファイルを読む窓を含む）、OS からの帳簿を開く要求、macOS の「終了」のメニュー・アプリの終了の要求、
-// macOS のメニューバーの「表示」（表示の大きさの項目を画面へ送る）・「ファイル」の「履歴をクリア」（選ばれたことを画面へ送る）・メニューバーの文字、印刷の窓を出すことと PDF を書くこと（紙の中身は画面が作る）だけ。
+// macOS のメニューバーの「表示」（表示の大きさの項目を画面へ送る）・「ファイル」の「履歴をクリア」（選ばれたことを画面へ送る）・アプリ名のメニューの「更新を確認…」（選ばれたことを画面へ送る）・メニューバーの文字、アプリの更新（確かめる・落とす・入れ替える・開き直す）、印刷の窓を出すことと PDF を書くこと（紙の中身は画面が作る）だけ。
 // 帳簿の中身（JSON）は解釈せず、文字列のまま渡す。
 #[cfg(target_os = "macos")]
 mod app_terminate;
+pub mod app_update;
 pub mod book_windows;
 pub mod csv_export;
 mod export_file;
@@ -17,6 +18,7 @@ mod quit_menu;
 pub mod recent_books_menu;
 pub mod storage;
 pub mod terminate_wait;
+pub mod update_menu;
 pub mod zoom_menu;
 
 use std::fs;
@@ -236,10 +238,12 @@ fn app_config_dir(app: &AppHandle) -> Result<PathBuf, String> {
 pub fn run() {
     let builder = tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         // 開く要求は setup の前（起動のとき）にも来るので、待ち行列は最初から持つ
         .manage(Mutex::new(book_windows::BookWindows::default()))
         .on_window_event(book_windows::on_event)
         .manage(OpenedYearFolders::default())
+        .manage(app_update::AppUpdate::default())
         .invoke_handler(tauri::generate_handler![
             book_windows::open_book_window,
             book_windows::take_book_window_request,
@@ -264,6 +268,11 @@ pub fn run() {
             take_opened_year_folders,
             read_settings,
             write_settings,
+            app_update::check_update,
+            app_update::download_update,
+            app_update::cancel_update_download,
+            app_update::install_update,
+            app_update::restart_app,
             #[cfg(target_os = "macos")]
             app_terminate::reply_terminate
         ])
@@ -280,12 +289,14 @@ pub fn run() {
             let menu = quit_menu::build(app)?;
             zoom_menu::add_items(app, &menu)?;
             recent_books_menu::add_item(app, &menu)?;
+            update_menu::add_item(app, &menu)?;
             menu_text::translate(&menu)?;
             Ok(menu)
         })
         .on_menu_event(|app, event| {
             zoom_menu::on_event(app, &event);
             recent_books_menu::on_event(app, &event);
+            update_menu::on_event(app, &event);
             quit_menu::on_event(app, event);
         });
     builder

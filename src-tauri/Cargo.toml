@@ -16,6 +16,10 @@ tauri-build = { version = "2", features = [] }
 [dependencies]
 tauri = { version = "2", features = [] }
 tauri-plugin-dialog = "2"
+tauri-plugin-updater = "2"
+tokio = { version = "1", features = ["rt"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
 
 # アプリの終了の要求（src/app_terminate.rs）と、印刷・PDF（src/print_page.rs）。版は Cargo.lock に入っているものにそろえる
 [target.'cfg(target_os = "macos")'.dependencies]

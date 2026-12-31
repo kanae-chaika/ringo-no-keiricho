@@ -1,13 +1,14 @@
 // Tauri 用の実装。Rust のコマンド（src-tauri/src/lib.rs）と、ウインドウの API（閉じる要求を受ける）、webview の API（倍率を変える）、
 // イベント（アプリの終了の要求・帳簿を開く要求・メニューバーの「表示」の項目・「ファイル」の「履歴をクリア」を受ける）を呼ぶ。
 // src/ の中で Tauri の API を import するのは、このファイルだけ（tests/src-boundary.test.ts）。
-import { invoke } from '@tauri-apps/api/core'
+import { Channel, invoke } from '@tauri-apps/api/core'
 import { emit, listen } from '@tauri-apps/api/event'
 import { getCurrentWebview } from '@tauri-apps/api/webview'
 import { getCurrentWindow } from '@tauri-apps/api/window'
 import type { ZoomAction } from '@core/input'
 import { withBom } from '@core/io'
-import type { BookWindowBridge, ImportFilePick, LedgerStorage } from './types'
+import { AppUpdateError } from './types'
+import type { AppUpdateCheck, AppUpdateFailureKind, AppUpdater, BookWindowBridge, ImportFilePick, LedgerStorage } from './types'
 
 // 取り込むファイルを読むコマンドが返すバイト列の、先頭の1バイト（src-tauri/src/import_file.rs の encode_import_file と同じ値）
 const IMPORT_FILE_CANCELED = 0
@@ -41,6 +42,8 @@ const YEAR_FOLDER_OPENED_EVENT = 'year-folder-opened'
 const ZOOM_REQUESTED_EVENT = 'zoom-requested'
 // メニューバーの「ファイル」の「履歴をクリア」を選んだイベント。中身は持たない（src-tauri/src/recent_books_menu.rs の CLEAR_RECENT_BOOKS_REQUESTED_EVENT と同じ名前）
 const CLEAR_RECENT_BOOKS_REQUESTED_EVENT = 'clear-recent-books-requested'
+// メニューバーの「更新を確認…」を選んだイベント。中身は持たない（src-tauri/src/update_menu.rs の UPDATE_CHECK_REQUESTED_EVENT と同じ名前）
+const UPDATE_CHECK_REQUESTED_EVENT = 'update-check-requested'
 
 function isZoomAction(value: unknown): value is ZoomAction {
   return value === 'in' || value === 'out' || value === 'reset'
@@ -64,6 +67,7 @@ export function createTauriStorage(): LedgerStorage {
 
   return {
     windows,
+    updater: appUpdater(),
     // 窓は Rust が出す。選んだ年度のフォルダだけが、読み書きできる範囲に入る（画面から渡す場所では範囲を広げられない）
     createYearFolder: (defaultName) => invoke<string | null>('create_year_folder', { defaultName }),
     pickYearFolder: () => invoke<string | null>('pick_year_folder'),
@@ -149,6 +153,34 @@ export function createTauriStorage(): LedgerStorage {
     onClearRecentBooksRequested: (handler) => {
       const unlisten = listen(CLEAR_RECENT_BOOKS_REQUESTED_EVENT, () => handler())
       unlisten.catch((error: unknown) => console.error('履歴をクリアする要求を受けられない', error))
+      // 受け始める前に外されても、受け始めたあとで外す
+      return () => {
+        void unlisten.then((stop) => stop())
+      }
+    },
+  }
+}
+
+// 更新のコマンド（src-tauri/src/app_update.rs）は、失敗の種類と内容（UpdateFailure）を返す
+async function invokeUpdate<T>(command: string, args?: Record<string, unknown>): Promise<T> {
+  try {
+    return await invoke<T>(command, args)
+  } catch (error) {
+    if (typeof error !== 'object' || error === null || !('kind' in error) || !('detail' in error)) throw error
+    throw new AppUpdateError(error.kind as AppUpdateFailureKind, String(error.detail))
+  }
+}
+
+function appUpdater(): AppUpdater {
+  return {
+    check: () => invokeUpdate<AppUpdateCheck>('check_update'),
+    download: (onProgress) => invokeUpdate('download_update', { onProgress: new Channel<number>(onProgress) }),
+    cancelDownload: () => invokeUpdate('cancel_update_download'),
+    install: () => invokeUpdate('install_update'),
+    restart: () => invokeUpdate('restart_app'),
+    onCheckRequested: (handler) => {
+      const unlisten = listen(UPDATE_CHECK_REQUESTED_EVENT, () => handler())
+      unlisten.catch((error: unknown) => console.error('更新を確かめる要求を受けられない', error))
       // 受け始める前に外されても、受け始めたあとで外す
       return () => {
         void unlisten.then((stop) => stop())
