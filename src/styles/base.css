@@ -295,10 +295,17 @@ button.card-content::after {
 }
 .reorderable {
   cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
 }
 .reorderable [role="button"] {
   cursor: grab;
-  user-select: none;
+}
+.reorderable input,
+.reorderable select,
+.reorderable textarea {
+  user-select: text;
+  -webkit-user-select: text;
 }
 .sorting,
 .sorting .reorderable,

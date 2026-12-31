@@ -11,6 +11,7 @@ type DragReorderOptions = {
   list: Readonly<Ref<HTMLElement | null>>
   // 一覧の中の、行の要素
   rowSelector: string
+  hasExtendedRowBounds?: boolean
   // 行の ID（上から順）
   ids: () => string[]
   canDrag: () => boolean
@@ -19,7 +20,7 @@ type DragReorderOptions = {
   move: (id: string, gapIndex: number) => void
 }
 
-export function useDragReorder({ list, rowSelector, ids, canDrag, canDrop, move }: DragReorderOptions) {
+export function useDragReorder({ list, rowSelector, hasExtendedRowBounds, ids, canDrag, canDrop, move }: DragReorderOptions) {
   // 持ち上げている行と、落とす位置（行と行の間）。放しても並びが変わらない所では、落とす位置は null
   const draggingId = ref<string | null>(null)
   const gapIndex = ref<number | null>(null)
@@ -27,6 +28,7 @@ export function useDragReorder({ list, rowSelector, ids, canDrag, canDrop, move 
 
   // 指している行の位置に入る。下へ動かすときはその行の下、上へ動かすときはその行の上。
   // 一覧の上・下に外れたら、いちばん上・いちばん下。左右に外れたら、動かさない
+  // 行の下に補助科目や理由が続く一覧では、次の行の上端までをその行の範囲とする。
   function gapAt(id: string, x: number, y: number): number | null {
     if (list.value === null) return null
     const { left, right } = list.value.getBoundingClientRect()
@@ -34,7 +36,10 @@ export function useDragReorder({ list, rowSelector, ids, canDrag, canDrop, move 
     const from = ids().indexOf(id)
     const rows = Array.from(list.value.querySelectorAll(rowSelector), (row) => row.getBoundingClientRect())
     if (from === -1 || rows.length === 0) return null
-    const below = rows.findIndex(({ bottom }) => y < bottom)
+    const below = rows.findIndex(({ bottom }, index) => {
+      const next = rows[index + 1]
+      return y < (hasExtendedRowBounds && next !== undefined ? next.top : bottom)
+    })
     const over = below === -1 ? rows.length - 1 : below
     if (over === from) return null
     return over > from ? over + 1 : over

@@ -937,6 +937,7 @@ function canDropAccount(event: PointerEvent): boolean {
 const accountDrag = useDragReorder({
   list: accountRows,
   rowSelector: '.account-row',
+  hasExtendedRowBounds: true,
   ids: () => accountRowIds.value,
   canDrag: () => canReorderAccounts.value,
   canDrop: canDropAccount,

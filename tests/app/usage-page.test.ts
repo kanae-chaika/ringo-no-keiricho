@@ -683,7 +683,7 @@ function blocksOf(section: Element): string[][] {
 
 describe('年度の画面・バックアップの案内', () => {
   // 「勘定科目・補助科目を変える」と「1年を締める・翌年の帳簿を作る」の間には、Issue 旧#55〜旧#58 の節が入る（下の「摘要・按分・カード・資産管理台帳の案内」で見る）
-  it.each(['blue', 'white'] as const)('「勘定科目・補助科目を変える」の箇条書きの最後に1項目足し、その後ろに「1年を締める・翌年の帳簿を作る」「バックアップと、この時点に戻す」の節が並ぶ（%s）', async (filing) => {
+  it.each(['blue', 'white'] as const)('科目の案内の最後の箇条書きに開始残高の説明があり、その後ろに年度とバックアップの節が並ぶ（%s）', async (filing) => {
     const { wrapper } = await mountUsage(filing)
     const headings = tocNames(wrapper)
 
@@ -697,7 +697,7 @@ describe('年度の画面・バックアップの案内', () => {
     const accounts = await selectSection(wrapper, ACCOUNTS_SECTION)
     const list = accounts.querySelector(':scope > ul')
     if (list === null) throw new Error('「勘定科目・補助科目を変える」に箇条書きが無い')
-    expect(list.children).toHaveLength(5)
+    expect(list.children).toHaveLength(6)
     expect(compact(list.lastElementChild?.textContent ?? '')).toBe(compact(ACCOUNTS_ADDED_ITEM))
     // 箇条書きの後ろの段落は変えない
     expect(blocksOf(accounts).slice(2)).toEqual([

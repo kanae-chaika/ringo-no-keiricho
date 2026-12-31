@@ -3482,6 +3482,26 @@ function printedNames(paper: Paper): string[] {
 }
 
 describe('勘定科目・補助科目の並べ替え', () => {
+  const accountNames = ['当座預金', '普通預金', '定期積立']
+
+  it.each([
+    ['当座預金', ['普通預金', '当座預金', '定期積立']],
+    ['普通預金', accountNames],
+  ] as const)('%sを普通預金の補助科目の上に落とすと、普通預金の行の上に落としたときと同じ順になる', async (source, expected) => {
+    const { wrapper, store } = await mountAccountsPage()
+    const parent = yearAccount(store, '普通預金')
+    expect(store.changeAccounts({ type: 'addSubAccount', accountId: parent.id, name: 'A銀行', kana: '', opening: 0 })).toEqual({ ok: true })
+    await selectRow(wrapper, parent.name)
+    const before = store.year.value?.accounts
+    expect(renderedOrder(wrapper, accountNames)).toEqual(accountNames)
+
+    await dragAccountRow(wrapper, source, { row: 'A銀行' })
+
+    expect(renderedOrder(wrapper, accountNames)).toEqual(expected)
+    expect(store.year.value?.accounts.map(({ name }) => name).filter((name) => accountNames.includes(name))).toEqual(expected)
+    if (source === parent.name) expect(store.year.value?.accounts).toEqual(before)
+  })
+
   it('追加した科目を通信費の直後へドラッグでき、区分外・左右の範囲外・Escape では動かない', async () => {
     const { wrapper, store, storage, session } = await mountAccountsPage()
     const category = '販売費及び一般管理費'
@@ -3492,6 +3512,10 @@ describe('勘定科目・補助科目の並べ替え', () => {
     await addNewAccount(wrapper)
     const account = yearAccount(store, name)
     const target = yearAccount(store, targetName)
+    const year = store.year.value
+    if (year === null) throw new Error('帳簿を開いていない')
+    const following = year.accounts[year.accounts.findIndex(({ id }) => id === target.id) + 1]
+    expect(following.category).toBe('sga')
     const expense = (counterpartAccountId: string, expenseInput: string) => store.saveCashbookRow({
       voucherId: null,
       tab: { accountId: ACCOUNT.cash, subAccountId: null, accountName: '現金', subAccountName: null },
@@ -3499,6 +3523,7 @@ describe('勘定科目・補助科目の並べ替え', () => {
     })
     expect(expense(target.id, '1500')).not.toBeNull()
     expect(expense(account.id, '2300')).not.toBeNull()
+    expect(expense(following.id, '3100')).not.toBeNull()
     await store.flushSaves()
 
     const yearBefore = await readYear(storage)
@@ -3507,8 +3532,6 @@ describe('勘定科目・補助科目の並べ替え', () => {
     const moved = original.filter((id) => id !== account.id)
     moved.splice(moved.indexOf(target.id) + 1, 0, account.id)
     expect(moved).not.toEqual(original)
-    const following = yearBefore.accounts[original.indexOf(target.id) + 1]
-    expect(following.category).toBe('sga')
     expect(original.indexOf(following.id)).toBeLessThan(original.indexOf(account.id))
 
     await dragAccountRow(wrapper, name, { target: categoryButton(wrapper, '現預金').element, point: { x: 100, y: 16 } })
@@ -3518,8 +3541,8 @@ describe('勘定科目・補助科目の並べ替え', () => {
 
     await dragAccountRow(wrapper, name, { row: following.name })
 
-    const names = [targetName, name]
-    expect(renderedOrder(wrapper, [...names, following.name])).toEqual([...names, following.name])
+    const names = [targetName, name, following.name]
+    expect(renderedOrder(wrapper, names)).toEqual(names)
     await store.flushSaves()
     const saved = await readYear(storage)
     expect(saved.accounts.map(({ id }) => id)).toEqual(moved)
@@ -3537,6 +3560,7 @@ describe('勘定科目・補助科目の並べ替え', () => {
     expect(incomeStatement.filter((row) => row.type === 'account' && names.includes(row.name))).toMatchObject([
       { accountId: target.id, name: targetName, amounts: { debitTotal: 1500 } },
       { accountId: account.id, name, amounts: { debitTotal: 2300 } },
+      { accountId: following.id, name: following.name, amounts: { debitTotal: 3100 } },
     ])
     expect(printedNames(trialBalancePaper(incomeStatement)).filter((item) => names.includes(item))).toEqual(names)
     expect(buildTrialBalanceCsvRows(incomeStatement).map(([item]) => item).filter((item) => names.includes(item))).toEqual(names)
@@ -3544,6 +3568,7 @@ describe('勘定科目・補助科目の並べ替え', () => {
     expect(trend.incomeStatement.map(({ name: item }) => item).filter((item) => names.includes(item))).toEqual(names)
     expect(buildYearlyTrendCsvRows(trend, 'incomeStatement').map(([item]) => item).filter((item) => names.includes(item))).toEqual(names)
 
+    store.changeAccounts({ type: 'move', accountId: null, id: account.id, targetId: target.id, position: 'after' })
     await pressUndo()
     await store.flushSaves()
     expect((await readYear(storage)).accounts).toEqual(yearBefore.accounts)
@@ -3555,6 +3580,11 @@ describe('勘定科目・補助科目の並べ替え', () => {
     await session.openBook(FOLDER)
     expect(store.openedCount.value).toBeGreaterThan(openedCount)
     expect(store.year.value?.accounts.map(({ id }) => id)).toEqual(moved)
+
+    await click(clickableByName(wrapper.get('nav'), '合計残高試算表'))
+    await click(clickableByName(main(wrapper), '損益計算書'))
+    const reportNames = main(wrapper).findAll('.book-row').map(({ element }) => compact(element.children[0].textContent ?? ''))
+    expect(reportNames.filter((name) => names.includes(name))).toEqual(names)
   })
 
   it('補助科目は同じ親の中だけでドラッグでき、開始残高とともに保存される', async () => {

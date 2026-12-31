@@ -248,6 +248,91 @@ describe('合わせずに、読んだ内容のまま開く帳簿', () => {
     expect(savedPaths(folder)).toEqual([YEAR_FILE])
   })
 
+  it('年度だけにある勘定科目の移動は年度だけに保存し、取り消しとやり直しができる', async () => {
+    const { storage, folder, textsAfter } = await setupLedger()
+    const { office } = await textsAfter((store) => store.changeAccounts({ type: 'rename', id: accountId(store, '小口現金'), name: '架空の電子マネー' }))
+    const { year } = await textsAfter(addAccount)
+    await writeTexts(storage, folder, { office, year })
+    const { store, savedPaths } = await openAgain(storage, folder)
+    const original = parsedYear(year).accounts
+    const id = accountId(store, '架空の電子マネー')
+    expect(openOffice(store).accounts.some((account) => account.id === id)).toBe(false)
+    expect(openYear(store).accounts).toEqual(original)
+    expect(savedPaths(folder)).toEqual([])
+
+    expect(store.changeAccounts({ type: 'move', accountId: null, id, targetId: ACCOUNT.cash, position: 'before' })).toEqual({ ok: true })
+    await store.flushSaves()
+    const movedIds = [id, ...original.filter((account) => account.id !== id).map((account) => account.id)]
+    const saved = await readTexts(storage, folder)
+    expect(parsedYear(saved.year).accounts.map((account) => account.id)).toEqual(movedIds)
+    expect(saved.office).toBe(office)
+    expect(savedPaths(folder)).toEqual([YEAR_FILE])
+
+    await store.undo()
+    await store.flushSaves()
+    expect(openYear(store).accounts).toEqual(original)
+    expect(store.canUndo.value).toBe(false)
+    expect(parsedYear((await readTexts(storage, folder)).year).accounts).toEqual(original)
+
+    await store.redo()
+    await store.flushSaves()
+    expect(savedPaths(folder)).toEqual([YEAR_FILE, YEAR_FILE, YEAR_FILE])
+    const { store: reopened } = await openAgain(storage, folder)
+    expect(openYear(reopened).accounts.map((account) => account.id)).toEqual(movedIds)
+    expect((await readTexts(storage, folder)).office).toBe(office)
+  })
+
+  it.each([
+    ['移動元', 'C銀行', 'B銀行', 'before'],
+    ['移動先', 'B銀行', 'C銀行', 'after'],
+  ] as const)('補助科目の%sが年度だけにあるときも、年度だけに並びを保存し、取り消しと再読込ができる', async (_label, source, target, position) => {
+    const { storage, folder, textsAfter } = await setupLedger()
+    const { office } = await textsAfter((store) => store.changeAccounts({ type: 'rename', id: subAccountId(store, 'A銀行'), name: 'C銀行' }))
+    const { year } = await textsAfter((store) => addBank(store, 'C銀行', 'CGINKOU', 300))
+    await writeTexts(storage, folder, { office, year })
+
+    const { store, savedPaths } = await openAgain(storage, folder)
+    const original = parsedYear(year).accounts
+    const officeAccounts = parsedOffice(office).accounts
+    expect(openOffice(store).accounts).toEqual(officeAccounts)
+    expect(openYear(store).accounts).toEqual(original)
+    expect(savedPaths(folder)).toEqual([])
+    const parentId = accountId(store, '普通預金')
+    const parent = original.find(({ id }) => id === parentId)
+    if (parent === undefined) throw new Error('年度のファイルに普通預金がない')
+    const [a, b, c] = parent.subAccounts
+    expect(parent.subAccounts.map(({ name }) => name)).toEqual(['A銀行', 'B銀行', 'C銀行'])
+    expect(officeNamesOf(openOffice(store))).not.toHaveProperty(c.id)
+    const moved = original.map((account) => account.id === parentId ? { ...account, subAccounts: [a, c, b] } : account)
+
+    expect(store.changeAccounts({
+      type: 'move', accountId: parentId, id: subAccountId(store, source), targetId: subAccountId(store, target), position,
+    })).toEqual({ ok: true })
+    await store.flushSaves()
+    const saved = await readTexts(storage, folder)
+    expect(openYear(store).accounts).toEqual(moved)
+    expect(parsedYear(saved.year).accounts).toEqual(moved)
+    expect(saved.office).toBe(office)
+    expect(savedPaths(folder)).toEqual([YEAR_FILE])
+
+    await store.undo()
+    await store.flushSaves()
+    const undone = await readTexts(storage, folder)
+    expect(openYear(store).accounts).toEqual(original)
+    expect(parsedYear(undone.year).accounts).toEqual(original)
+    expect(undone.office).toBe(office)
+    expect(store.canUndo.value).toBe(false)
+
+    await store.redo()
+    await store.flushSaves()
+    expect(savedPaths(folder)).toEqual([YEAR_FILE, YEAR_FILE, YEAR_FILE])
+    const reopened = await openAgain(storage, folder)
+    expect(openYear(reopened.store).accounts).toEqual(moved)
+    expect(openOffice(reopened.store).accounts).toEqual(officeAccounts)
+    expect(reopened.savedPaths(folder)).toEqual([])
+    expect((await readTexts(storage, folder)).office).toBe(office)
+  })
+
   it.each(NEWER)('確定済みの年度は、%sだけが新しくても、どちらのファイルの内容も合わせない', async (_fileName, newer) => {
     const { storage, folder, texts } = await setupOneSided(newer, addAccount)
     const closedYear = asClosedYear(parsedYear(texts.year), '2027-03-01T10:00:00+09:00')

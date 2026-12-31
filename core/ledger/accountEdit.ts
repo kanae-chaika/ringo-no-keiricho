@@ -386,7 +386,8 @@ export function editAccounts(lists: AccountLists, operation: AccountOperation, c
       const year = moveAccount(lists.year, operation)
       if (year === null || year === lists.year) return unchanged(lists)
       const office = moveAccount(lists.office, operation)
-      return office === null ? unchanged(lists) : { ok: true, office, year }
+      // 合わせずに開いた帳簿では、事業所に無い科目を年度だけで移動できる。
+      return { ok: true, office: office ?? lists.office, year }
     }
     case 'rename':
       return rename(lists, operation)
