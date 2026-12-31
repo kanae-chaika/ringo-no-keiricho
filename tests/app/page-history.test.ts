@@ -5,7 +5,7 @@ import { pageIdOf } from './pages'
 // ヘッダーの「戻る」「進む」が使う、画面の移動の履歴（order「2. アプリの枠」）。
 const CASHBOOK = pageIdOf('出納帳')
 const DESCRIPTIONS = pageIdOf('摘要')
-const YEARS = pageIdOf('年度（繰越・確定）')
+const YEARS = pageIdOf('繰越・確定')
 const JOURNAL = pageIdOf('仕訳日記帳')
 
 describe('画面の移動の履歴', () => {

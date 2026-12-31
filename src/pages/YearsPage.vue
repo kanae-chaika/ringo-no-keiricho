@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// 年度（繰越・確定）の画面（要件定義.md 6章、docs/design/Nendo.dc.html）。
+// 繰越・確定の画面（要件定義.md 6章、docs/design/Nendo.dc.html）。
 // 表には、開いている年度と、同じ事業所のほかの年度（年度の一覧・同じ年度のフォルダの修正版）を出す。
 // 「確定する」「確定を解除」「複製して修正版を作る」は、開いている年度の行にだけ出す（ほかの年度のファイルは、読むだけで書かない）。
 // 帳簿の変更・ファイルの書き込みは store に任せ、ここでは押したあとの結果（赤い文・窓・進み具合）だけを持つ。
@@ -64,11 +64,11 @@ const nextYear = computed(() => openedYear.value.year + 1)
 const missingNotice = computed(() => (store.openingFollow.value.type === 'missing' ? '前の年の帳簿が見つかりません' : null))
 // 前の年に合わせられない原因ごとの知らせ（要件定義.md 6章）。カードが原因のときは、年をまたぐ引き落としも合わせていない
 function conflictMessage(conflict: OpeningConflict): string {
-  if (conflict.cause === 'accountName') return `前の年の「${conflict.name}」が、この年度の別の勘定科目と同じ名前なので、開始残高を合わせられません`
-  if (conflict.cause === 'cardName') return `前の年のカード「${conflict.name}」が、この年度の別のカードと同じ名前なので、開始残高と引き落としを合わせられません`
-  if (conflict.cause === 'cardPayFromType') return `前の年のカード「${conflict.name}」の口座の種類が、この年度の設定と違うので、開始残高と引き落としを合わせられません`
-  if (conflict.cause === 'cardAccount') return `前の年のカード「${conflict.name}」の引き落とし口座が、この年度の勘定科目に無いので、開始残高と引き落としを合わせられません`
-  if (conflict.cause === 'cardSetting') return `前の年のカード「${conflict.name}」を、この年度のカードの設定に足せないので、開始残高と引き落としを合わせられません`
+  if (conflict.cause === 'accountName') return `前の年の「${conflict.name}」が、この年の別の勘定科目と同じ名前なので、開始残高を合わせられません`
+  if (conflict.cause === 'cardName') return `前の年のカード「${conflict.name}」が、この年の別のカードと同じ名前なので、開始残高と引き落としを合わせられません`
+  if (conflict.cause === 'cardPayFromType') return `前の年のカード「${conflict.name}」の口座の種類が、この年の設定と違うので、開始残高と引き落としを合わせられません`
+  if (conflict.cause === 'cardAccount') return `前の年のカード「${conflict.name}」の引き落とし口座が、この年の勘定科目に無いので、開始残高と引き落としを合わせられません`
+  if (conflict.cause === 'cardSetting') return `前の年のカード「${conflict.name}」を、この年のカードの設定に足せないので、開始残高と引き落としを合わせられません`
   return '前の年から続くカードの引き落としの合計が上限を超えるので、開始残高と引き落としを合わせられません'
 }
 
@@ -216,8 +216,8 @@ const openedYearLabel = computed(() => {
 const isOpenedYearClosed = computed(() => openedYear.value.status === 'closed')
 
 const backupAbout = computed(() => {
-  const about = backupTarget.value === 'year' ? `${openedYearLabel.value}の帳簿を、保存した時点に戻せます。ほかの年度は変わりません。` : '勘定科目などの設定を、保存した時点に戻せます。伝票は変わりません。'
-  const restoreNote = isOpenedYearClosed.value ? '確定済みの年度は、確定を解除してから戻せます。' : ''
+  const about = backupTarget.value === 'year' ? `${openedYearLabel.value}の帳簿を、保存した時点に戻せます。ほかの年は変わりません。` : '勘定科目などの設定を、保存した時点に戻せます。伝票は変わりません。'
+  const restoreNote = isOpenedYearClosed.value ? '確定済みの帳簿は、確定を解除してから戻せます。' : ''
   return `${about}${restoreNote}メモは「現在の時点を保存」で保存した行に書けます。`
 })
 
@@ -421,7 +421,7 @@ function chooseYearFolder(year: number): Promise<void> {
 <template>
   <div ref="page" class="mw">
     <div class="head">
-      <h1 class="title">年度（繰越・確定）</h1>
+      <h1 class="title">繰越・確定</h1>
       <div class="head-actions">
         <template v-if="store.creatingNextYear.value !== null">
           <span role="status" class="progress">{{ store.creatingNextYear.value }}年の帳簿を作成しています</span>
@@ -438,7 +438,7 @@ function chooseYearFolder(year: number): Promise<void> {
       <template #heading>
         <div class="table-body">
           <div class="r years-row h">
-            <div>年度</div>
+            <div>年</div>
             <div>状態</div>
             <div class="n">仕訳</div>
             <div class="n">所得金額</div>
@@ -487,7 +487,7 @@ function chooseYearFolder(year: number): Promise<void> {
     <section class="card backup">
       <div class="backup-head">
         <b class="backup-title">バックアップ</b>
-        <select v-model="backupTarget" class="b backup-control" aria-label="バックアップを見る年度">
+        <select v-model="backupTarget" class="b backup-control" aria-label="バックアップを見る年">
           <option value="year">{{ openedYearLabel }}</option>
           <option value="office">勘定科目などの設定</option>
         </select>

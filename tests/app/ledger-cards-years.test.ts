@@ -499,7 +499,7 @@ describe('確定と解除', () => {
 })
 
 describe('この時点に戻す', () => {
-  const MISSING_CARD = 'この時点の年度で使っているカード「Aカード」が、今の設定にありません。先に「勘定科目などの設定」を戻してください。'
+  const MISSING_CARD = 'この時点の帳簿で使っているカード「Aカード」が、今の設定にありません。先に「勘定科目などの設定」を戻してください。'
 
   // バックアップのファイルの名前（年度と設定のそれぞれで、いちばん新しいもの）
   async function latestBackups(storage: LedgerStorage, folder: string, year = YEAR) {
@@ -760,7 +760,7 @@ describe('この時点に戻す', () => {
     expect(await store.restoreBackup('office', withFirst.office)).toEqual({
       ok: false,
       reason: 'failed',
-      message: '今の年度で使っているカード「Aカード」を残せないので、戻せません',
+      message: '今の帳簿で使っているカード「Aカード」を残せないので、戻せません',
       isWriteFailure: false,
     })
     expect({ office: store.office.value, year: store.year.value }).toEqual(before)
@@ -783,7 +783,7 @@ describe('この時点に戻す', () => {
     expect(await store.restoreBackup('year', withCard.year)).toEqual({
       ok: false,
       reason: 'failed',
-      message: 'この時点の年度で使っているカードが、今の設定にありません。先に「勘定科目などの設定」を戻してください。',
+      message: 'この時点の帳簿で使っているカードが、今の設定にありません。先に「勘定科目などの設定」を戻してください。',
       isWriteFailure: false,
     })
     expect({ office: store.office.value, year: store.year.value }).toEqual(before)
@@ -856,7 +856,7 @@ describe('この時点に戻す', () => {
       expect(await store.restoreBackup('year', backupName)).toEqual({
         ok: false,
         reason: 'failed',
-        message: 'この時点の年度で使っているカード「Aカード」の口座の種類が、今の設定と違うので、戻せません',
+        message: 'この時点の帳簿で使っているカード「Aカード」の口座の種類が、今の設定と違うので、戻せません',
         isWriteFailure: false,
       })
 

@@ -80,7 +80,7 @@ main p{width:0;min-width:100%;box-sizing:border-box}
     <button type="button" role="menuitemradio" aria-checked="false">2026年</button>
     <button type="button" role="menuitemradio" aria-checked="false">2025年</button>
     <button type="button" role="menuitemradio" aria-checked="false" disabled>2024年：見つかりません</button>
-    <a href="Nendo.dc.html" role="menuitem">年度（繰越・確定）</a>
+    <a href="Nendo.dc.html" role="menuitem">繰越・確定</a>
   </div>
 </details>
 <span style="background: #FFF4BF; color: #6B5600; border: 1px solid #F2D675; border-radius: 6px; padding: 4px 10px; font-weight: 500">未確定</span>
@@ -117,7 +117,7 @@ main p{width:0;min-width:100%;box-sizing:border-box}
 <div class="gl"><i></i>設定</div>
 <a href="Kamoku.dc.html">勘定科目・補助科目</a>
 <a href="Tekiyo.dc.html">摘要</a>
-<a href="Nendo.dc.html">年度（繰越・確定）</a>
+<a href="Nendo.dc.html">繰越・確定</a>
 <a href="Import.dc.html">データの取り込み</a>
 <a class="on" href="Jimu.dc.html" aria-current="page">事務手続の書類</a>
 </div>
@@ -132,7 +132,7 @@ main p{width:0;min-width:100%;box-sizing:border-box}
 <div style="margin-left: auto; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px">
 <button class="b" disabled style="color: #5E5A69; background: #F0EEF3; cursor: not-allowed">PDF保存</button><button class="b" disabled style="color: #5E5A69; background: #F0EEF3; cursor: not-allowed">印刷</button></div>
 </div>
-<div style="margin-bottom: 12px">青色申告特別控除の最高額（75万円）に必要な優良な電子帳簿のための書類です。<br>その期の1月1日から備え付けておく必要があります。<br>控除の種類と条件は、使い方の<a href="Tsukaikata.dc.html">青色申告特別控除を受けるためには</a>にあります。</div>
+<div style="margin-bottom: 12px">青色申告特別控除の最高額（75万円）に必要な優良な電子帳簿のための書類です。<br>その年の1月1日から備え付けておく必要があります。<br>控除の種類と条件は、使い方の<a href="Tsukaikata.dc.html">青色申告特別控除を受けるためには</a>にあります。</div>
 <div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
 <div style="flex: 1 1 280px; max-width: 320px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px">
 <form class="card fs" aria-label="書類に入れる内容" style="max-width: none">
@@ -250,7 +250,7 @@ main p{width:0;min-width:100%;box-sizing:border-box}
 </div>
 </div></div></div>
 <div><div class="nt">2026年以前の年度（説明の下に1行足す）</div>
-<div>青色申告特別控除の最高額（75万円）に必要な優良な電子帳簿のための書類です。<br>2027年の帳簿から使います。ここで作った書類は繰越すれば引き継がれます。<br>その期の1月1日から備え付けておく必要があります。<br>控除の種類と条件は、使い方の<a href="Tsukaikata.dc.html">青色申告特別控除を受けるためには</a>にあります。</div></div>
+<div>青色申告特別控除の最高額（75万円）に必要な優良な電子帳簿のための書類です。<br>2027年の帳簿から使います。ここで作った書類は繰越すれば引き継がれます。<br>その年の1月1日から備え付けておく必要があります。<br>控除の種類と条件は、使い方の<a href="Tsukaikata.dc.html">青色申告特別控除を受けるためには</a>にあります。</div></div>
 </div></div>
 </div>
 </main>
@@ -261,7 +261,7 @@ main p{width:0;min-width:100%;box-sizing:border-box}
 class Component extends DCLogic {
 renderVals() {
 const cur = 'Jimu.dc.html';
-const g = [{"label": "入力", "items": [["出納帳", "Main.dc.html"], ["カード", "Card.dc.html"], ["振替伝票", "Furikae.dc.html"], ["按分一括", "Anbun.dc.html"]]}, {"label": "帳票", "items": [["仕訳日記帳", "Nikki.dc.html"], ["総勘定元帳・補助元帳", "Motocho.dc.html"], ["補助残高一覧表", "HojoZandaka.dc.html"], ["合計残高試算表", "Shisan.dc.html"], ["年間推移試算表", "Suii.dc.html"], ["訂正・削除の履歴", "Rireki.dc.html"]]}, {"label": "資産", "items": [["資産管理台帳", "Daicho.dc.html"]]}, {"label": "設定", "items": [["勘定科目・補助科目", "Kamoku.dc.html"], ["摘要", "Tekiyo.dc.html"], ["年度（繰越・確定）", "Nendo.dc.html"], ["データの取り込み", "Import.dc.html"], ["事務手続の書類", "Jimu.dc.html"]]}];
+const g = [{"label": "入力", "items": [["出納帳", "Main.dc.html"], ["カード", "Card.dc.html"], ["振替伝票", "Furikae.dc.html"], ["按分一括", "Anbun.dc.html"]]}, {"label": "帳票", "items": [["仕訳日記帳", "Nikki.dc.html"], ["総勘定元帳・補助元帳", "Motocho.dc.html"], ["補助残高一覧表", "HojoZandaka.dc.html"], ["合計残高試算表", "Shisan.dc.html"], ["年間推移試算表", "Suii.dc.html"], ["訂正・削除の履歴", "Rireki.dc.html"]]}, {"label": "資産", "items": [["資産管理台帳", "Daicho.dc.html"]]}, {"label": "設定", "items": [["勘定科目・補助科目", "Kamoku.dc.html"], ["摘要", "Tekiyo.dc.html"], ["繰越・確定", "Nendo.dc.html"], ["データの取り込み", "Import.dc.html"], ["事務手続の書類", "Jimu.dc.html"]]}];
 const nav = g.map(x => ({label: x.label, items: x.items.map(i => ({t: i[0], href: i[1], on: i[1] === cur, off: i[1] !== cur}))}));
 const T = (keys, rows) => rows.map(r => { const o = {}; keys.forEach((k, i) => { o[k] = r[i]; }); o.p = !o.b; return o; });
 

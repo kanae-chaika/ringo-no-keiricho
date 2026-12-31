@@ -177,7 +177,7 @@ function validateYears(root: FieldReader): void {
     const folder = row.string('folder')
     if (folder !== undefined && (folder === '' || folder.startsWith('/'))) row.addIssue('invalidValue', 'folder', '帳簿の相対パスではありません')
     if (year === undefined) continue
-    if (seen.has(year)) row.addIssue('invalidValue', 'year', '同じ年度が2つあります')
+    if (seen.has(year)) row.addIssue('invalidValue', 'year', '同じ年が2つあります')
     seen.add(year)
   }
 }
@@ -213,7 +213,7 @@ export function validateYearFile(value: unknown): FileIssue[] {
   root.oneOf('filing', FILINGS)
   const status = root.oneOf('status', YEAR_STATUSES)
   const closedAt = root.dateTimeOrNull('closedAt')
-  if (status === 'closed' && closedAt === null) root.addIssue('missingClosedAt', 'closedAt', '確定済みの年度には確定した日時が要ります')
+  if (status === 'closed' && closedAt === null) root.addIssue('missingClosedAt', 'closedAt', '確定済みの帳簿には確定した日時が要ります')
   const opening = root.object('opening')
   if (opening !== undefined) {
     opening.oneOf('mode', OPENING_MODES)

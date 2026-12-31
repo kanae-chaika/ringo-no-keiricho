@@ -37,7 +37,7 @@ import { ACCOUNT } from './support'
 
 enableAutoUnmount(afterEach)
 
-// Issue 旧#53 年度（繰越・確定）の画面のうち、「翌年を作成」（要件定義.md 6章、保存形式.md 1章・3章・3.6・4.1、docs/design/Nendo.dc.html）。
+// Issue 旧#53 繰越・確定の画面のうち、「翌年を作成」（要件定義.md 6章、保存形式.md 1章・3章・3.6・4.1、docs/design/Nendo.dc.html）。
 // order の AC3・AC6 と、人の回答【4】。画面のボタンを押し、保存先にできたファイルと、前の年のファイルの中身で確かめる。
 // 繰越の金額は tests/app/yearsPage.ts の架空の帳簿から手で計算したもの（現金 39,000、元入金 35,000 + 5,000 + 0 − 1,000 = 39,000）。
 
@@ -435,7 +435,7 @@ describe('翌年の帳簿を作れない年と、作っている途中で別の�
 
     expect(context.defaultNames).toEqual([])
     expect(context.writes).toEqual([])
-    expect(alertTexts(context.wrapper)).toEqual([compact(`年度が4桁の数字ではありません: ${last + 1}`)])
+    expect(alertTexts(context.wrapper)).toEqual([compact(`年が4桁の数字ではありません: ${last + 1}`)])
     expect(context.store.folder.value).toBe(context.folder)
     expect(openYearOf(context.store).year).toBe(last)
     await expectPreviousUntouched(context, last)

@@ -98,7 +98,7 @@ describe('種類と方法の言葉（5.10 の表）', () => {
       { target: 'year', action: 'reopen', id: null, no: null, before: null, after: null },
     )
 
-    expect(buildHistoryRows(year, ALL).map(historyKindText)).toEqual(['確定の解除', '年度の確定', '名前の変更', '開始残高', '復元', '削除', '訂正'])
+    expect(buildHistoryRows(year, ALL).map(historyKindText)).toEqual(['確定の解除', '帳簿の確定', '名前の変更', '開始残高', '復元', '削除', '訂正'])
   })
 
   it.each<[HistoryCause, string]>([
@@ -226,7 +226,7 @@ describe('CSV（5.10、5.6「CSV の書き出し」、order「人が決めたこ
   })
 
   it.each([
-    ['close', '年度の確定'],
+    ['close', '帳簿の確定'],
     ['reopen', '確定の解除'],
   ] as const)('年度の %s は、番号・変更前・変更後が空', (action, kind) => {
     expect(onlyCsvRow({ target: 'year', action, id: null, no: null, before: null, after: null, cause: 'auto' })).toBe(`${AT_CSV},,${kind},自動,,\r\n`)

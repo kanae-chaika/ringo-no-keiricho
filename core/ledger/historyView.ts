@@ -18,7 +18,7 @@ const KIND_TEXTS: Record<HistoryRow['type'], string> = {
   restoration: '復元',
   opening: '開始残高',
   accountName: '名前の変更',
-  yearClose: '年度の確定',
+  yearClose: '帳簿の確定',
   yearReopen: '確定の解除',
 }
 

@@ -53,11 +53,11 @@ const PAY_DAY_NOT_AFTER_CLOSING_MESSAGE = '当月の支払日は、締め日よ�
 const PAY_FROM_TYPE_FIXED_MESSAGE = '利用を入れたカードは、帳簿にある口座と帳簿にない口座を切り替えられません'
 const USED_CARD_MESSAGE = '仕訳で使っているカードは削除できません。'
 // 同じ年度のほかのファイルを読めず、使っているカードか確かめられないときの文
-const PAY_FROM_TYPE_UNCONFIRMED_MESSAGE = '同じ年度のほかのファイル（元の年度・修正版）を読めないので、帳簿にある口座と帳簿にない口座を切り替えられません'
-const CARD_USE_UNCONFIRMED_MESSAGE = '同じ年度のほかのファイル（元の年度・修正版）を読めないので、カードを削除できません。'
+const PAY_FROM_TYPE_UNCONFIRMED_MESSAGE = '同じ年のほかのファイル（元の帳簿・修正版）を読めないので、帳簿にある口座と帳簿にない口座を切り替えられません'
+const CARD_USE_UNCONFIRMED_MESSAGE = '同じ年のほかのファイル（元の帳簿・修正版）を読めないので、カードを削除できません。'
 const DUPLICATE_CARD_NAME_MESSAGE = '同じ名前のカードがあります'
 // 保存で、引き落とし日が年度より前になる・引き落としの合計が上限を超えるときの文
-const PAY_DATE_BEFORE_YEAR_MESSAGE = '引き落とし日が年度より前になる利用があるので、保存できません'
+const PAY_DATE_BEFORE_YEAR_MESSAGE = '引き落とし日がこの年より前になる利用があるので、保存できません'
 const OVER_LIMIT_MESSAGE = '引き落としの合計が上限を超えるので、保存できません'
 
 const ids = { name: useId(), nameReason: useId(), payFrom: useId(), closing: useId(), pay: useId(), payReason: useId() }

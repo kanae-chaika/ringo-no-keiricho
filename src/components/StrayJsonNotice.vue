@@ -9,7 +9,7 @@ const { store } = useAppContext()
 
 const message = computed(() => {
   const names = store.strayJsonFiles.value
-  return names.length === 0 ? null : `年度のフォルダに、帳簿のものでないファイルがあります（${names.join('、')}）。クラウドの同期で作られた写しかもしれません。`
+  return names.length === 0 ? null : `帳簿のフォルダに、帳簿のものでないファイルがあります（${names.join('、')}）。クラウドの同期で作られた写しかもしれません。`
 })
 </script>
 

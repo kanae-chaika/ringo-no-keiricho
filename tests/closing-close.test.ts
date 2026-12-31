@@ -12,7 +12,7 @@ import { noCards, NO_CARD_CARRY, enteredYear } from './fixtures/cardCarry'
 
 const CLOSED_AT = '2025-03-10T15:00:00+09:00'
 
-// 按分一括に登録の無い年度の確定（按分の伝票は tests/closing-allocation.test.ts で確かめる）
+// 按分一括に登録の無い帳簿の確定（按分の伝票は tests/closing-allocation.test.ts で確かめる）
 function closeWithoutAllocations(year: YearFile) {
   return closeYear(year, {
     closedAt: CLOSED_AT,

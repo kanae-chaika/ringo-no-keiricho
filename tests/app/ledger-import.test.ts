@@ -55,7 +55,7 @@ enableAutoUnmount(afterEach)
 
 // 年度のファイルを書けず、先に書いた office.json を戻せなかったときの文（Issue 旧#59 の人の回答6）
 const ROLLBACK_FAILED_MESSAGE =
-  '取り込みを保存できませんでした。勘定科目などの設定が、取り込む前と違うおそれがあります。帳簿を開き直して、年度の画面のバックアップで「勘定科目などの設定」を選び、取り込む直前の内容に戻してください。'
+  '取り込みを保存できませんでした。勘定科目などの設定が、取り込む前と違うおそれがあります。帳簿を開き直して、繰越・確定の画面のバックアップで「勘定科目などの設定」を選び、取り込む直前の内容に戻してください。'
 
 function tienBytes(change: (spec: TienSpec) => void = () => {}): Uint8Array {
   const spec = importableTienSpec()
@@ -343,9 +343,9 @@ describe('2つのファイルの保存', () => {
     allowWrites()
 
     expect((await backupsWithReason(storage, 'office', 'import')).map((backup) => backup.original)).toEqual([JSON.parse(before.office)])
-    await click(clickableByName(wrapper.get('nav'), '年度（繰越・確定）'))
+    await click(clickableByName(wrapper.get('nav'), '繰越・確定'))
     await settle(store)
-    const select = mainOf(wrapper).get<HTMLSelectElement>('select[aria-label="バックアップを見る年度"]')
+    const select = mainOf(wrapper).get<HTMLSelectElement>('select[aria-label="バックアップを見る年"]')
     // 一覧は、初めは年度のファイルのもの
     expect(select.element.value).toBe('year')
     const option = Array.from(select.element.options).find((item) => compact(item.textContent ?? '') === compact('勘定科目などの設定'))
@@ -373,9 +373,9 @@ describe('2つのファイルの保存', () => {
 
     await session.openBook(IMPORT_FOLDER)
     await settle(store)
-    await click(clickableByName(wrapper.get('nav'), '年度（繰越・確定）'))
+    await click(clickableByName(wrapper.get('nav'), '繰越・確定'))
     await settle(store)
-    const select = mainOf(wrapper).get<HTMLSelectElement>('select[aria-label="バックアップを見る年度"]')
+    const select = mainOf(wrapper).get<HTMLSelectElement>('select[aria-label="バックアップを見る年"]')
     const option = Array.from(select.element.options).find((item) => compact(item.textContent ?? '') === compact('勘定科目などの設定'))
     if (option === undefined) throw new Error('選択に「勘定科目などの設定」が無い')
     await select.setValue(option.value)

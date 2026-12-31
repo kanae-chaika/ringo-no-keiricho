@@ -18,8 +18,8 @@ import { windowHub } from './windowHub'
 import { setupSampleLedger } from './transferLedger'
 
 enableAutoUnmount(afterEach)
-const previous = '2025年（前期）'
-const earlier = '2024年（前々期）'
+const previous = '2025年（前の年）'
+const earlier = '2024年（2年前）'
 const openButton = '別ウインドウで開く'
 
 async function setup(receiver?: ReturnType<typeof printReceiver>) {
@@ -42,7 +42,7 @@ async function openCurrent(wrapper: VueWrapper, page = '出納帳') {
   await click(clickableByName(list, page))
 }
 
-it('前期と前々期を同時に表示し、どちらの窓の一覧でも場所を知らせる。閉じると選び直せる', async () => {
+it('前年度と前々年度を同時に表示し、どちらの窓の一覧でも場所を知らせる。閉じると選び直せる', async () => {
   const { main, hub } = await setup()
   const list = await menu(main.wrapper, false)
   await click(bookChoice(list, OTHER_BOOK))
@@ -123,7 +123,7 @@ it('右のカードの設定で選んだカードを別ウインドウへ引き�
   expect(child.wrapper.get('main form').attributes('aria-label')).toBe('Bカードの設定')
 })
 
-it('今期の別ウインドウに元の変更がすぐ出て、変更のキーは効かず、⌘S で今期を保存する', async () => {
+it('開いている年度の別ウインドウに元の変更がすぐ出て、変更のキーは効かず、⌘S で開いている年度を保存する', async () => {
   const { main, hub, target, folders } = await setup()
   await openCurrent(main.wrapper)
   // happy-dom では2つの App が同じ window を使う。
@@ -190,7 +190,7 @@ it('今期の別ウインドウに元の変更がすぐ出て、変更のキー�
   }
 })
 
-it.each(['右側', '別ウインドウ'])('今期の%sは伝票の訂正・削除・追加ができず、元の訂正を反映する', async place => {
+it.each(['右側', '別ウインドウ'])('開いている年度の%sは伝票の訂正・削除・追加ができず、元の訂正を反映する', async place => {
   const { main, hub, target, folders } = await setup()
   const { store } = main
   const voucher = store.saveTransferVoucher({ voucherId: null, input: slipInput(store, '5/3', '架空の文具') })!
@@ -395,7 +395,7 @@ it('元の入力を保存できなければ確認を待ち、元を閉じると�
   expect(hub.children.size).toBe(0)
 })
 
-it('アプリの終了時も別ウインドウを閉じて今期の印を消す', async () => {
+it('アプリの終了時も別ウインドウを閉じて開いている年度の印を消す', async () => {
   const { main, hub, target, folders } = await setup()
   await openCurrent(main.wrapper)
   await hub.mountChild()
@@ -404,7 +404,7 @@ it('アプリの終了時も別ウインドウを閉じて今期の印を消す'
   expect(await target.inner.listDir(folders.current, 'locks')).toEqual([])
 })
 
-it.each(['閉じる', '終了'])('「%s」の要求は、別ウインドウを閉じられなければ取りやめ、今期の印を残す', async request => {
+it.each(['閉じる', '終了'])('「%s」の要求は、別ウインドウを閉じられなければ取りやめ、開いている年度の印を残す', async request => {
   const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
   const { hub, target, folders } = await setup()
   const locks = await target.inner.listDir(folders.current, 'locks')
@@ -431,7 +431,7 @@ it('年度を切り替える前に左右の表示と別ウインドウを閉じ�
   expect(new Set(reads)).toEqual(new Set([0]))
 })
 
-it('別の期の別ウインドウで保存を頼んでも今期だけに書く', async () => {
+it('別の年の別ウインドウで保存を頼んでも開いている年度だけに書く', async () => {
   const { main, hub, target, folders } = await setup()
   const before = await folderSnapshot(target.inner, folders.previous)
   await openSplit(main.wrapper, '出納帳', previous)
@@ -468,7 +468,7 @@ it('元の帳簿をバックアップに戻す間は、別ウインドウの⌘S
   await main.store.saveCurrentPoint()
   saveCashIncome(main.store, 100, '架空の売上')
   await settle(main.store)
-  await click(clickableByName(main.wrapper.get('nav'), '年度（繰越・確定）'))
+  await click(clickableByName(main.wrapper.get('nav'), '繰越・確定'))
   const backup = main.wrapper.findAll('.backup-item').find(row => textOf(row).includes('自分で保存'))!
   const restore = 'この時点に戻す'
   await backup.get('button[aria-label$="の時点に戻す"]').trigger('click')
@@ -496,7 +496,7 @@ it('元の帳簿をバックアップに戻す間は、別ウインドウの⌘S
   }
 })
 
-it('別の期の窓の右に今期を並べた場合も、元の更新が届き、閉じれば今期を選び直せる', async () => {
+it('別の年の窓の右に開いている年度を並べた場合も、元の更新が届き、閉じれば開いている年度を選び直せる', async () => {
   const { main, hub, folders, target } = await setup()
   const choices = await menu(main.wrapper, false)
   await click(bookChoice(choices, OTHER_BOOK))
@@ -645,7 +645,7 @@ it.each(['通常', '移動'])('%sの予約中に届いたFinder要求を起動�
   expect(hub.children.size).toBe(0)
 })
 
-it.each(['前', '次', '新規', '再試行'])('別の期の右で振替伝票を移動直前に切り替える %s', async action => {
+it.each(['前', '次', '新規', '再試行'])('別の年の右で振替伝票を移動直前に切り替える %s', async action => {
   const { main, hub, target, folders } = await setup()
   const folder = folders.beforePrevious!
   const work = await setupWorkStore(target.inner)

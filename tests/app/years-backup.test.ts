@@ -35,7 +35,7 @@ import {
 
 enableAutoUnmount(afterEach)
 
-// Issue 旧#54 年度（繰越・確定）の画面のバックアップの欄と、command + S（要件定義.md 6章、保存形式.md 6章、docs/design/Nendo.dc.html、order の「人の回答」）。
+// Issue 旧#54 繰越・確定の画面のバックアップの欄と、command + S（要件定義.md 6章、保存形式.md 6章、docs/design/Nendo.dc.html、order の「人の回答」）。
 // 画面のボタンとキーを押し、開いている帳簿と、保存先のファイルの中身で確かめる。帳簿は架空のもの。
 
 const YEAR = 2025
@@ -47,9 +47,9 @@ const DELETE = '削除'
 const RESTORE = 'この時点に戻す'
 const SETTINGS_OPTION = '勘定科目などの設定'
 const COLUMNS = ['保存した日時', '種類', 'メモ', '仕訳の合計', '']
-const YEAR_BACKUP_ABOUT = `${YEAR}年の帳簿を、保存した時点に戻せます。ほかの年度は変わりません。`
+const YEAR_BACKUP_ABOUT = `${YEAR}年の帳簿を、保存した時点に戻せます。ほかの年は変わりません。`
 const SETTINGS_BACKUP_ABOUT = '勘定科目などの設定を、保存した時点に戻せます。伝票は変わりません。'
-const CLOSED_BACKUP_GUIDANCE = '確定済みの年度は、確定を解除してから戻せます。'
+const CLOSED_BACKUP_GUIDANCE = '確定済みの帳簿は、確定を解除してから戻せます。'
 const MEMO_GUIDANCE = 'メモは「現在の時点を保存」で保存した行に書けます。'
 
 let scrollIntoView: MockInstance<Element['scrollIntoView']>
@@ -184,7 +184,7 @@ async function pressCommandS(store: LedgerStore): Promise<KeyboardEvent> {
 }
 
 function backupSelect(wrapper: VueWrapper) {
-  return mainOf(wrapper).get<HTMLSelectElement>('select[aria-label="バックアップを見る年度"]')
+  return mainOf(wrapper).get<HTMLSelectElement>('select[aria-label="バックアップを見る年"]')
 }
 
 function backupAboutText(wrapper: VueWrapper): string {

@@ -17,7 +17,7 @@ import { readYearIn, accountByName, createFilledBook, createYearsStorage, mountB
 enableAutoUnmount(afterEach)
 
 // 並べて表示（Issue 旧#61、要件定義.md 3章「並べて表示と別ウインドウ」、docs/design/TabsSplit.html）。
-// 本物の store と画面で、架空の帳簿（今期 2026年、前期 2025年、前々期 2024年）を開いて確かめる。
+// 本物の store と画面で、架空の帳簿（開いている年度 2026年、前年度 2025年、前々年度 2024年）を開いて確かめる。
 // 別ウインドウと、ウインドウをまたぐ数え方は book-windows.test.ts で確かめる。色・余白は確かめない。
 
 const SEARCH_BUTTON = '⌘F 仕訳を検索'
@@ -61,7 +61,7 @@ describe('選ぶメニュー', () => {
     expect(viewMenuOrNull(wrapper, SPLIT_HEADING)).toBeNull()
   })
 
-  it('別の期の帳簿を選んでも、期と画面を選ぶまでは並べない', async () => {
+  it('別の年の帳簿を選んでも、期と画面を選ぶまでは並べない', async () => {
     const { wrapper } = await mountCurrent()
     await click(splitButton(wrapper))
 
@@ -70,16 +70,30 @@ describe('選ぶメニュー', () => {
     expect(periodButtons(viewMenu(wrapper, SPLIT_HEADING)).length).toBeGreaterThan(0)
   })
 
-  it('期は「2025年（前期）」「2024年（前々期）」と出し、修正版のある年は元と修正版を分けて出す', async () => {
+  it('期は「2025年（前の年）」「2024年（2年前）」と出し、修正版のある年は元と修正版を分けて出す', async () => {
     const { wrapper } = await mountCurrent({ hasRevision: true, hasBeforePrevious: true })
     await click(splitButton(wrapper))
     await click(bookChoice(viewMenu(wrapper, SPLIT_HEADING), OTHER_BOOK))
 
     const labels = periodButtons(viewMenu(wrapper, SPLIT_HEADING)).map(textOf)
-    expect([...labels].sort()).toEqual([`${BEFORE_PREVIOUS_YEAR}年（前々期）`, `${PREVIOUS_YEAR}年（前期）`, `${PREVIOUS_YEAR}年（前期）修正版`].sort())
+    expect([...labels].sort()).toEqual([`${BEFORE_PREVIOUS_YEAR}年（2年前）`, `${PREVIOUS_YEAR}年（前の年）`, `${PREVIOUS_YEAR}年（前の年）修正版`].sort())
   })
 
-  it('別の期が1つも無い帳簿では、「別の期の帳簿」を選べない', async () => {
+  it('選んだ年と帳簿の中の年が違うときは並べず、理由だけを出す', async () => {
+    const { wrapper, book, folders } = await mountCurrent()
+
+    await book.open('split', {
+      book: { folder: folders.previous, fileName: `${PREVIOUS_YEAR}.json`, year: BEFORE_PREVIOUS_YEAR, mark: null },
+      page: 'journal',
+      isCurrent: false,
+    })
+    await flushPromises()
+
+    expect(panes(wrapper)).toHaveLength(0)
+    expect(book.failure.value).toBe('年が一致しません')
+  })
+
+  it('別の年が1つも無い帳簿では、「別の年の帳簿」を選べない', async () => {
     const target = createYearsStorage()
     const work = await setupWorkStore(target.inner)
     const folder = await createFilledBook(work, { year: 2026 })
@@ -151,7 +165,7 @@ describe('並べている間の形', () => {
 })
 
 describe('閉じ方', () => {
-  it('左右とも今期なら、左右の両方に閉じるボタンを出す', async () => {
+  it('左右とも開いている年度なら、左右の両方に閉じるボタンを出す', async () => {
     const { wrapper } = await mountCurrent()
     await openSplit(wrapper, '仕訳日記帳')
 
@@ -162,7 +176,7 @@ describe('閉じ方', () => {
 
   it('左右で期が違うなら、閉じるボタンは右だけに出す', async () => {
     const { wrapper } = await mountCurrent()
-    await openSplit(wrapper, '仕訳日記帳', `${PREVIOUS_YEAR}年（前期）`)
+    await openSplit(wrapper, '仕訳日記帳', `${PREVIOUS_YEAR}年（前の年）`)
 
     expect(clickableByName(rightPane(wrapper), '閉じる').attributes('title')).toBe('閉じる')
     expect(hasClickable(leftPane(wrapper), '左を閉じる')).toBe(false)
@@ -267,7 +281,7 @@ describe('閉じ方', () => {
 
   it('右を閉じると、左の画面が通常の画面として残る', async () => {
     const { wrapper } = await mountCurrent()
-    await openSplit(wrapper, '仕訳日記帳', `${PREVIOUS_YEAR}年（前期）`)
+    await openSplit(wrapper, '仕訳日記帳', `${PREVIOUS_YEAR}年（前の年）`)
     await openInPane(leftPane(wrapper), '振替伝票')
 
     await click(clickableByName(rightPane(wrapper), '閉じる'))
@@ -292,10 +306,10 @@ describe('閉じ方', () => {
 
   it('閉じたあと、もう一度「並べて表示」から並べられる', async () => {
     const { wrapper } = await mountCurrent()
-    await openSplit(wrapper, '仕訳日記帳', `${PREVIOUS_YEAR}年（前期）`)
+    await openSplit(wrapper, '仕訳日記帳', `${PREVIOUS_YEAR}年（前の年）`)
     await click(clickableByName(rightPane(wrapper), '閉じる'))
 
-    await openSplit(wrapper, '合計残高試算表', `${PREVIOUS_YEAR}年（前期）`)
+    await openSplit(wrapper, '合計残高試算表', `${PREVIOUS_YEAR}年（前の年）`)
 
     expect(panes(wrapper)).toHaveLength(2)
     expect(currentScreen(rightPane(wrapper))).toBe('合計残高試算表')
@@ -352,17 +366,17 @@ describe('キー', () => {
     expect(screenTabNames(leftPane(wrapper))).not.toContain('仕訳を検索')
   })
 
-  // 取り消しの対象（今期の行）を、左の出納帳から入れておく
+  // 取り消しの対象（開いている年度の行）を、左の出納帳から入れておく
   async function mountWithCurrentChange() {
     const mounted = await mountCurrent()
     const { wrapper, store } = mounted
-    await openSplit(wrapper, '出納帳', `${PREVIOUS_YEAR}年（前期）`)
+    await openSplit(wrapper, '出納帳', `${PREVIOUS_YEAR}年（前の年）`)
     saveCashExpense(store, accountByName(openYearOf(store), '消耗品費').id, 2200, '架空の文房具')
     await settle(store)
     return mounted
   }
 
-  it('別の期の側を使っているときの ⌘S も、今期の帳簿の「現在の時点を保存」をする', async () => {
+  it('別の年の側を使っているときの ⌘S も、開いている年度の帳簿の「現在の時点を保存」をする', async () => {
     const { wrapper, store, target, folders } = await mountWithCurrentChange()
     await usePane(rightPane(wrapper))
     target.clearWrites()
@@ -376,7 +390,7 @@ describe('キー', () => {
   })
 })
 
-describe('今期を左右に出しているとき', () => {
+describe('開いている年度を左右に出しているとき', () => {
   it('左の変更が右にすぐ出て、右では入力や取り消しができない', async () => {
     const { wrapper, store, target, folders } = await mountCurrent()
     await openSplit(wrapper, '出納帳')
@@ -504,7 +518,7 @@ it('左から年度、取り込み、事務手続を開き、右のメニュー�
   await openSplit(wrapper, '仕訳日記帳')
   const left = leftPane(wrapper)
   const right = rightPane(wrapper)
-  const names = ['年度（繰越・確定）', 'データの取り込み', '事務手続の書類']
+  const names = ['繰越・確定', 'データの取り込み', '事務手続の書類']
   for (const name of names) {
     await openInPane(left, name)
     expect(currentScreen(left)).toBe(name)
@@ -525,7 +539,7 @@ it('白色申告の左では年度と取り込みを残し、事務手続を出�
   const left = leftPane(wrapper)
   await click(clickableByName(left, 'メニュー'))
   const menu = left.get('[role="menu"]')
-  expect(hasClickable(menu, '年度（繰越・確定）')).toBe(true)
+  expect(hasClickable(menu, '繰越・確定')).toBe(true)
   expect(hasClickable(menu, 'データの取り込み')).toBe(true)
   expect(hasClickable(menu, '事務手続の書類')).toBe(false)
 })

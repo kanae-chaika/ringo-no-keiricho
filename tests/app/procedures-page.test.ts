@@ -166,7 +166,7 @@ describe('見出しの行', () => {
     const { wrapper } = await mountPage([{ name: OFFICE_A }])
 
     const text = textOf(wrapper.get('main'))
-    expect(text).toContain(compact('青色申告特別控除の最高額（75万円）に必要な優良な電子帳簿のための書類です。その期の1月1日から備え付けておく必要があります。'))
+    expect(text).toContain(compact('青色申告特別控除の最高額（75万円）に必要な優良な電子帳簿のための書類です。その年の1月1日から備え付けておく必要があります。'))
     expect(text).toContain(compact('控除の種類と条件は、使い方の青色申告特別控除を受けるためにはにあります。'))
     expect(wrapper.get('main').findAll('table')).toHaveLength(0)
   })
@@ -1156,7 +1156,7 @@ describe('2026年以前の年度の説明', () => {
   it('2026年の年度では、いつから使うかと繰越で引き継がれることを、備え付けの文より先に出す', async () => {
     const { wrapper } = await mountPage([{ name: OFFICE_A, year: 2026 }])
 
-    expect(textOf(wrapper.get('main'))).toContain(compact('2027年の帳簿から使います。ここで作った書類は繰越すれば引き継がれます。その期の1月1日から備え付けておく必要があります。'))
+    expect(textOf(wrapper.get('main'))).toContain(compact('2027年の帳簿から使います。ここで作った書類は繰越すれば引き継がれます。その年の1月1日から備え付けておく必要があります。'))
   })
 
   it('2027年の年度では、繰越で引き継がれることを出さない', async () => {

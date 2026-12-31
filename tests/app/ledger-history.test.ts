@@ -324,7 +324,7 @@ describe('入力途中の行', () => {
   })
 })
 
-describe('開始残高・名前・年度の確定と解除の履歴', () => {
+describe('開始残高・名前・帳簿の確定と解除の履歴', () => {
   function editAccount(year: YearFile, accountId: string, edit: (account: YearFile['accounts'][number]) => YearFile['accounts'][number]): YearFile {
     return { ...year, accounts: year.accounts.map((account) => (account.id === accountId ? edit(account) : account)) }
   }
@@ -403,7 +403,7 @@ describe('開始残高・名前・年度の確定と解除の履歴', () => {
     expect(saved.history).toEqual([])
   })
 
-  it('年度の確定と、確定の解除が、1件ずつ残る（id・no・before・after は null）', async () => {
+  it('帳簿の確定と、確定の解除が、1件ずつ残る（id・no・before・after は null）', async () => {
     const { storage, store, folder, clock, deviceId } = await setupOpenedLedger()
 
     store.applyChange('year', (year) => {

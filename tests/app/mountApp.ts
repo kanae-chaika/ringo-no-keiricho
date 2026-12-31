@@ -75,7 +75,7 @@ export function hasClickable(target: Wrapper, name: string): boolean {
 }
 
 // はじめの画面の、最近開いた帳簿の一覧の行（li）。行の文字は事業所の名前で始まり、年度（「<年>年」）を含む。
-// 同じ名前の事業所の、別の年度の帳簿と区別できるよう、年度も渡す。1つでなければ失敗させる。
+// 同じ名前の事業所の、別の年の帳簿と区別できるよう、年度も渡す。1つでなければ失敗させる。
 export function recentBookRow(target: Wrapper, officeName: string, year: number): DOMWrapper<Element> {
   const found = target.findAll('li').filter((item) => {
     const text = textOf(item)

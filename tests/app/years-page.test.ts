@@ -37,7 +37,7 @@ import {
 
 enableAutoUnmount(afterEach)
 
-// Issue 旧#53 年度（繰越・確定）の画面のうち、表・確定・確定の解除（要件定義.md 6章、保存形式.md 4.1・4.7・6章、docs/design/Nendo.dc.html、
+// Issue 旧#53 繰越・確定の画面のうち、表・確定・確定の解除（要件定義.md 6章、保存形式.md 4.1・4.7・6章、docs/design/Nendo.dc.html、
 // docs/design/InputStates.dc.html の8）。order の AC1・AC2・AC6。
 // 画面のボタンを押し、開いている帳簿と、保存先のファイルの中身で確かめる。
 
@@ -92,7 +92,7 @@ function expectBackupBeforeYearFile(writes: string[]): string {
 }
 
 describe('年度の画面を出す', () => {
-  it('メニューの「年度（繰越・確定）」から開け、見出しと表の見出しが出る', async () => {
+  it('メニューの「繰越・確定」から開け、見出しと表の見出しが出る', async () => {
     const { wrapper } = await setup()
 
     expect(textOf(mainOf(wrapper).get('h1'))).toBe(compact(PAGE_NAME))
@@ -174,7 +174,7 @@ describe('確定する', () => {
     expect(headerText(wrapper)).not.toContain('未確定')
   })
 
-  it('年度のファイルは、確定の状態・確定した日時・履歴の1件（年度の確定）だけが変わり、office.json は変わらない', async () => {
+  it('年度のファイルは、確定の状態・確定した日時・履歴の1件（帳簿の確定）だけが変わり、office.json は変わらない', async () => {
     const { wrapper, store, storage, folder } = await setup()
     const before = await readYearIn(storage, folder, YEAR_FILE)
     const officeBefore = await storage.readText(folder, OFFICE_FILE)
