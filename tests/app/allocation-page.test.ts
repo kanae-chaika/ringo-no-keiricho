@@ -6,7 +6,7 @@ import AllocationOutputNotice from '../../src/components/AllocationOutputNotice.
 import type { YearFile } from '@core/model'
 import type { LedgerStorage } from '../../src/storage/types'
 import type { LedgerStore } from '../../src/stores/ledger'
-import { ALLOCATION_YEAR, ALLOCATION_YEAR_FILE, payExpense, registerAllocation } from './allocation'
+import { ALLOCATION_YEAR, ALLOCATION_YEAR_FILE, addSubAccount, payExpense, registerAllocation } from './allocation'
 import { addAsset, cameraValues, laptopValues } from './assets'
 import { click, clickableByName, compact, textOf } from './mountApp'
 import { chooseOption, openPrint, printReceiver, printedPageRows, savePdf, printPaper, withPrintReceiver } from './printPage'
@@ -480,8 +480,13 @@ describe('印刷・出力の前の知らせ', () => {
     expect(openYearOf(store).status).toBe('open')
   })
 
-  it.each(['合計残高試算表', '年間推移試算表', '仕訳日記帳'])('%s の CSV の書き出しでも、確定する前は窓が出て、「やめる」では書き出さず、「このまま出力」で書き出す', async (pageName) => {
-    const { wrapper, csvCalls } = await setupRegistered()
+  it.each([...STATEMENT_PAGES, '仕訳日記帳'])('%s の CSV の書き出しでも、確定する前は窓が出て、「やめる」では書き出さず、「このまま出力」で書き出す', async (pageName) => {
+    const { wrapper, csvCalls } = await setup({
+      prepare: (work, rent) => {
+        if (pageName === '補助残高一覧表') addSubAccount(work, rent, '架空の貸主', 'KASHINUSHI')
+        registerAllocation(work, rent, null, 30)
+      },
+    })
     await openPage(wrapper, pageName)
     await flushPromises()
 
