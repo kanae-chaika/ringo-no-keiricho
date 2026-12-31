@@ -418,6 +418,16 @@ describe('ページに分けたとき', () => {
       expect(cash[0].some(isCarry)).toBe(false)
     }
   })
+
+  it('総勘定元帳で、繰越金額を足すと本文からはみ出す高い行のページには、繰越金額を出さない', async () => {
+    rowHeight = BODY_HEIGHT * 0.6
+    const { wrapper } = await mountPrint(LEDGER)
+
+    const pages = printedPageRows(wrapper)
+    expect(pages.length).toBeGreaterThan(1)
+    expect(pages.every((rows) => rows.length === 1)).toBe(true)
+    expect(pages.flat().some((row) => row.includes('繰越金額'))).toBe(false)
+  })
 })
 
 describe('PDF保存', () => {

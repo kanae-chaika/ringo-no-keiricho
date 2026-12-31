@@ -23,7 +23,7 @@ import {
   splitIntoPages,
   splitTextAtLineStarts,
 } from '@core/ledger'
-import type { JournalAccountChoice, JournalOrder, Period, TrialBalance } from '@core/ledger'
+import type { JournalAccountChoice, JournalOrder, Period, PrintPageSlice, TrialBalance } from '@core/ledger'
 import type { Statement } from '@core/model'
 import ExportFailure from '../components/ExportFailure.vue'
 import OpeningBalanceNotice from '../components/OpeningBalanceNotice.vue'
@@ -435,13 +435,16 @@ function measure(): void {
 function sectionPages(start: number, parts: MeasuredSection[]): PrintPageItems[] {
   const bodyHeight = Math.min(...parts.map((part) => part.bodyHeight))
   const heights = parts[0].heights.map((group, g) => group.map((_, r) => Math.max(...parts.map((part) => part.heights[g][r]))))
-  const pages = splitIntoPages(bodyHeight, heights, parts[0].carryHeight)
+  const { carryHeight } = parts[0]
+  const pages = splitIntoPages(bodyHeight, heights, carryHeight)
+  // 繰越金額の行を足すと本文からはみ出す高い1行だけのページ。摘要の末尾が切れないように、繰越金額の行を出さない
+  const isFilledByTallRow = ([slice]: PrintPageSlice[]): boolean => heights[slice.group][slice.from] > bodyHeight - carryHeight
   return pages.flatMap((slices, page) =>
     parts.map(({ groups }, index) => {
       const section = start + index
       const items = slices.flatMap((slice) => groups[slice.group].slice(slice.from, slice.to))
       const balances = sections.value[section].paper.ledgerBalances
-      if (balances && page > 0) {
+      if (balances && page > 0 && !isFilledByTallRow(slices)) {
         const previous = pages[page - 1].at(-1)
         if (!previous) throw new Error('元帳の前のページに行がありません')
         items.unshift(ledgerCarryRow(balances[previous.group][previous.to - 1]))
