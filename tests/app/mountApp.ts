@@ -136,7 +136,7 @@ export function timeLabel(date: Date): string {
   return formatDateTime(date).slice(11, 16)
 }
 
-// 帳簿を作った保存先。どの帳簿も最近開いた帳簿の一覧にあり（先に作ったものほど古い）。
+// 帳簿を作った保存先。どの帳簿も最近開いた帳簿の一覧にある（先に作ったものほど古い）。
 // 年度のフォルダの場所は、yearFolderOf(事業所の名前, 年度)。
 export async function storageWithLedgers(inputs: CreateLedgerInput[]): Promise<LedgerStorage> {
   const { storage, store } = await setupStore()
