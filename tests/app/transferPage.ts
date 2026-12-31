@@ -30,8 +30,9 @@ export type MountSampleOptions = SampleLedgerOptions & {
 export async function mountSampleBook(options: MountSampleOptions = {}) {
   const { storage: inner, folder, store: setup } = await setupSampleLedger(options)
   const storage = options.wrapStorage === undefined ? inner : options.wrapStorage(inner)
-  // 起動すると、最後に開いた帳簿（見本の帳簿）が開く
   const mounted = await mountApp(storage, NOW)
+  await mounted.session.openBook(folder)
+  await flushPromises()
   return { ...mounted, storage, folder, setup }
 }
 

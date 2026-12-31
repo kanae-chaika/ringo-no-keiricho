@@ -249,7 +249,6 @@ describe('同じ事業所の名前で帳簿を作るときの注意', () => {
     if (!duplicate.ok) throw new Error('別の場所に帳簿を作れなかった')
     const opened = await store.openLedger(duplicate.folder)
     if (!opened.ok) throw new Error('別の場所の帳簿を開けなかった')
-    await storage.writeSettings(serializeSettings({ ...await readSavedSettings(storage), lastBook: null }))
     await removeYearFolderWithFiles(storage, yearFolderOf(OFFICE_A, 2024))
     const { wrapper } = await mountApp(storage, NOW)
     const sameYear = wrapper.findAll('.recent button.card-content').filter((button) =>
@@ -657,18 +656,51 @@ describe('最近開いた帳簿の一覧', () => {
     for (const part of [OFFICE_A, `${TEST_YEAR}年`, '12月10日', '08:05']) expect(rows[1]).toContain(compact(part))
   })
 
-  it('行を選ぶと、その帳簿を開く', async () => {
+  it('旧設定で起動し直すとはじめの画面が出て、履歴の先頭からその帳簿の出納帳を開ける', async () => {
     const storage = await storageWithLedgers([
       { name: OFFICE_A, filing: 'blue', year: TEST_YEAR },
       { name: OFFICE_B, filing: 'blue', year: TEST_YEAR },
     ])
-    const { wrapper, store } = await mountApp(storage, NOW)
+    const first = await mountApp(storage, NOW)
+    await first.session.openBook(FOLDER_A)
+    first.wrapper.unmount()
 
-    await click(recentBookOpenButton(wrapper, OFFICE_B, TEST_YEAR))
+    const settingsBeforeRestart = await readSavedSettings(storage)
+    const savedBooks = {
+      ...settingsBeforeRestart.books,
+      [FOLDER_A]: { page: 'descriptions', yearFile: null },
+      [FOLDER_B]: { page: 'years', yearFile: `${TEST_YEAR}-r1.json` },
+    }
+    const legacySettings = {
+      ...settingsBeforeRestart,
+      lastBook: FOLDER_A,
+      deviceName: '架空の端末',
+      books: savedBooks,
+      zoomPercent: 110,
+    }
+    await storage.writeSettings(JSON.stringify(legacySettings))
 
-    expect(store.office.value?.name).toBe(OFFICE_B)
-    expect(textOf(wrapper.get('header'))).toContain(compact(OFFICE_B))
+    const { wrapper, store, session } = await mountApp(storage, NOW)
+
+    expect(wrapper.get('h1').text()).toBe(CHOOSE)
+    expect(store.folder.value).toBeNull()
+    expect(store.settings.value).toMatchObject({
+      deviceId: legacySettings.deviceId,
+      deviceName: legacySettings.deviceName,
+      recentBooks: legacySettings.recentBooks,
+      books: savedBooks,
+      zoomPercent: legacySettings.zoomPercent,
+    })
+    const rows = wrapper.findAll('.recent > li')
+    expect(rows.map((row) => row.get('.pf-name').text())).toEqual([OFFICE_A, OFFICE_B])
+    expect(rows[0].get('.pf-opened').text()).toContain('最後に開いた日時：')
+
+    await click(recentBookOpenButton(wrapper, OFFICE_A, TEST_YEAR))
+
+    expect(store.folder.value).toBe(FOLDER_A)
+    expect(textOf(wrapper.get('header'))).toContain(compact(OFFICE_A))
     expect(textOf(wrapper.get('main').get('h1'))).toBe('出納帳')
+    expect(session.history.canGoBack.value).toBe(false)
   })
 
   it('同じ事業所の名前の帳簿が2つあっても、選んだ年度の帳簿を開く', async () => {
@@ -1097,8 +1129,7 @@ describe('最近開いた帳簿の一覧', () => {
       { name: OFFICE_A, filing: 'blue', year: TEST_YEAR },
       { name: OFFICE_B, filing: 'blue', year: TEST_YEAR },
     ])
-    const before = { ...await readSavedSettings(storage), lastBook: FOLDER_A }
-    await storage.writeSettings(serializeSettings(before))
+    const before = await readSavedSettings(storage)
     const office = await storage.readText(FOLDER_A, 'office.json')
     const year = await storage.readText(FOLDER_A, YEAR_FILE)
     const removeFile = vi.fn(storage.removeFile)
@@ -1118,7 +1149,7 @@ describe('最近開いた帳簿の一覧', () => {
 
     expect(recentBookTexts(wrapper)).toEqual([textOf(recentBookRow(wrapper, OFFICE_B, TEST_YEAR))])
     expect(await readSavedSettings(storage)).toEqual({
-      ...before, lastBook: null, recentBooks: before.recentBooks.filter((book) => book.folder !== FOLDER_A),
+      ...before, recentBooks: before.recentBooks.filter((book) => book.folder !== FOLDER_A),
     })
     expect(removeFile).not.toHaveBeenCalled()
     expect(removeYearFolder).not.toHaveBeenCalled()
@@ -1180,18 +1211,6 @@ describe('最近開いた帳簿の一覧', () => {
     expect(await storage.readText(FOLDER_A, YEAR_FILE)).toBe(year)
     expect(removeFile).not.toHaveBeenCalled()
     expect(removeYearFolder).not.toHaveBeenCalled()
-  })
-
-  it('起動時に最後の帳簿が見つからなければ、理由をその行だけに出す', async () => {
-    const storage = await storageWithLedgers([{ name: OFFICE_A, filing: 'blue', year: TEST_YEAR }])
-    await storage.writeSettings(serializeSettings({ ...await readSavedSettings(storage), lastBook: FOLDER_A }))
-    await removeYearFolderWithFiles(storage, FOLDER_A)
-
-    const { wrapper, session } = await mountApp(storage, NOW)
-
-    expect(session.view.value).toBe('start')
-    expect(recentBookRow(wrapper, OFFICE_A, TEST_YEAR).get('.error-text').text()).toBe(MISSING_ROW)
-    expect(wrapper.find('.start .failure').exists()).toBe(false)
   })
 
   it('履歴を外すための設定を保存できないときは、理由を上に出して履歴を残す', async () => {
@@ -1288,7 +1307,6 @@ describe('メニューバーの「履歴をクリア」', () => {
     if (!created.ok) throw new Error('帳簿を作れなかった')
     const opened = await prepared.store.openLedger(created.folder)
     if (!opened.ok) throw new Error('作った帳簿を開けなかった')
-    await inner.writeSettings(serializeSettings({ ...prepared.store.settings.value!, lastBook: null }))
     const { storage, request } = withClearRequests(inner)
     const { wrapper, store } = await mountApp(storage, NOW)
     expect(recentBookTexts(wrapper)).toHaveLength(1)

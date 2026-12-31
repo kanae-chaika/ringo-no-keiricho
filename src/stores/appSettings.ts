@@ -27,8 +27,6 @@ export type AppSettings = {
   deviceName: string | null
   // 新しい順
   recentBooks: RecentBook[]
-  // 最後に開いた帳簿の年度のフォルダの場所（起動したときに開く）
-  lastBook: string | null
   // キーは年度のフォルダの場所
   books: Record<string, BookSettings>
   // 表示の大きさ（%）。帳簿ごとではなく、この端末で1つ
@@ -79,7 +77,6 @@ export function parseSettings(text: string): AppSettings | null {
     deviceId: parsed.deviceId,
     deviceName: stringOrNull(parsed.deviceName),
     recentBooks,
-    lastBook: stringOrNull(parsed.lastBook),
     books,
     zoomPercent: isZoomPercent(parsed.zoomPercent) ? parsed.zoomPercent : DEFAULT_ZOOM_PERCENT,
   }
@@ -112,7 +109,6 @@ export async function loadSettings(storage: LedgerStorage, random: () => number)
     deviceId: createId('device', random),
     deviceName: null,
     recentBooks: [],
-    lastBook: null,
     books: {},
     zoomPercent: DEFAULT_ZOOM_PERCENT,
   }

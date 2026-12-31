@@ -9,8 +9,7 @@ import type { PageId } from '../../src/stores/pages'
 import { pageIdOf } from './pages'
 import { TEST_YEAR, createTestStorage, sequenceRandom, setupStore, storageWithOpenRequests, yearFolderOf } from './support'
 
-// order「5. アプリの設定」: 最後に開いた帳簿と、帳簿ごとの見ていた画面を、
-// 開いたとき・画面を移ったときに更新し、最後に開いた帳簿は起動時に使う（保存形式.md 8章）。
+// 最近開いた帳簿の一覧と、帳簿ごとの見ていた画面を設定に残す（保存形式.md 8章）。
 // 帳簿を開いたときは、見ていた画面ではなく、出納帳を出す（要件定義.md 3章「開いた画面のタブ」）。
 const NOW = () => new Date('2026-12-12T09:30:00+09:00')
 const OFFICE_A = '架空の事業所'
@@ -32,7 +31,7 @@ function launch(storage: LedgerStorage) {
   return { store, session }
 }
 
-// 帳簿を作った保存先。まだどの帳簿も開いていない（最近開いた帳簿の一覧も、最後に開いた帳簿も無い）。
+// 帳簿を作った保存先。まだどの帳簿も開いていない（最近開いた帳簿の一覧は空）。
 async function setupStorage(names: string[], storage: LedgerStorage = createTestStorage()) {
   const { store } = await setupStore({ storage })
   for (const name of names) {
@@ -74,7 +73,7 @@ describe('起動', () => {
     expect(session.view.value).toBe('loading')
   })
 
-  it('最後に開いた帳簿がなければ、はじめの画面を出す', async () => {
+  it('履歴が空の保存先ではじめの画面を出す', async () => {
     const { store, session } = launch(await setupStorage([OFFICE_A]))
 
     await session.start()
@@ -82,26 +81,6 @@ describe('起動', () => {
     expect(session.view.value).toBe('start')
     expect(session.startFailure.value).toBeNull()
     expect(store.office.value).toBeNull()
-  })
-
-  it('最後に開いた帳簿があれば、その帳簿を開き、見ていた画面があっても出納帳を出す', async () => {
-    const storage = await setupStorage([OFFICE_A, OFFICE_B])
-    const first = launch(storage)
-    await first.session.start()
-    await first.session.openBook(FOLDER_A)
-    await first.session.openBook(FOLDER_B)
-    first.session.navigate(DESCRIPTIONS)
-    await vi.waitFor(async () => expect((await readSavedSettings(storage)).books[FOLDER_B]?.page).toBe(DESCRIPTIONS))
-
-    const second = launch(storage)
-    await second.session.start()
-
-    expect(second.session.view.value).toBe('book')
-    expect(second.store.office.value?.name).toBe(OFFICE_B)
-    expect(second.store.year.value?.year).toBe(TEST_YEAR)
-    expect(second.session.history.current.value).toBe(CASHBOOK)
-    // 起動し直したあとは、前の起動の移動へは戻れない
-    expect(second.session.history.canGoBack.value).toBe(false)
   })
 
   it.each([
@@ -116,47 +95,15 @@ describe('起動', () => {
     const { session } = launch(storage)
 
     await session.start()
+    await session.openBook(FOLDER_A)
 
     expect(session.view.value).toBe('book')
     expect(session.history.current.value).toBe(CASHBOOK)
   })
-
-  it('最後に開いた帳簿のファイルを開けなければ、はじめの画面を出し、理由を持つ', async () => {
-    const storage = await setupStorage([OFFICE_A])
-    const first = launch(storage)
-    await first.session.start()
-    await first.session.openBook(FOLDER_A)
-    await storage.saveText(FOLDER_A, YEAR_FILE, '{', first.store.settings.value!.deviceId)
-
-    const second = launch(storage)
-    await second.session.start()
-
-    expect(second.session.view.value).toBe('start')
-    expect(second.session.startFailure.value).toMatchObject({ message: expect.any(String) })
-    expect(second.session.startFailure.value!.path).toContain(YEAR_FILE)
-    expect(second.session.startFailure.value!.issues.map((issue) => issue.kind)).toContain('invalidJson')
-    expect(second.store.office.value).toBeNull()
-  })
-
-  it('最後に開いた帳簿の年度のフォルダが無くなっていれば、はじめの画面を出し、理由を持つ', async () => {
-    const storage = await setupStorage([OFFICE_A])
-    const first = launch(storage)
-    await first.session.start()
-    await first.session.openBook(FOLDER_A)
-    await removeYearFolderWithFiles(storage, FOLDER_A)
-
-    const second = launch(storage)
-    await second.session.start()
-
-    expect(second.session.view.value).toBe('start')
-    expect(second.session.startFailure.value).toMatchObject({ ok: false, message: expect.any(String) })
-    expect(second.session.launchError.value).toBeNull()
-    expect(second.store.office.value).toBeNull()
-  })
 })
 
 describe('帳簿を開く', () => {
-  it('開くと帳簿の画面になり、最後に開いた帳簿が設定に残る', async () => {
+  it('開くと帳簿の画面になり、開いた帳簿が履歴に残る', async () => {
     const storage = await setupStorage([OFFICE_A])
     const { store, session } = launch(storage)
     await session.start()
@@ -168,7 +115,6 @@ describe('帳簿を開く', () => {
     expect(store.office.value?.name).toBe(OFFICE_A)
     expect(session.history.current.value).toBe(CASHBOOK)
     const saved = await readSavedSettings(storage)
-    expect(saved.lastBook).toBe(FOLDER_A)
     expect(saved.recentBooks).toMatchObject([{ folder: FOLDER_A, officeName: OFFICE_A, year: TEST_YEAR }])
   })
 
@@ -330,7 +276,7 @@ describe('開く窓で帳簿を選んで開く', () => {
 
     expect(session.view.value).toBe('book')
     expect(store.office.value?.name).toBe(OFFICE_B)
-    expect((await readSavedSettings(storage)).lastBook).toBe(FOLDER_B)
+    expect((await readSavedSettings(storage)).recentBooks[0]?.folder).toBe(FOLDER_B)
   })
 
   it('選ばなかったときは、何も変わらない', async () => {
@@ -372,7 +318,7 @@ describe('新しい帳簿を作って開く', () => {
     expect(store.office.value?.name).toBe(OFFICE_A)
     expect(store.year.value).toMatchObject({ year: TEST_YEAR, filing: 'white' })
     expect(session.history.current.value).toBe(CASHBOOK)
-    expect((await readSavedSettings(storage)).lastBook).toBe(FOLDER_A)
+    expect((await readSavedSettings(storage)).recentBooks[0]?.folder).toBe(FOLDER_A)
   })
 
   it('同じ名前の年度のフォルダがあって作れないときは、開かず、はじめの画面のまま', async () => {
@@ -403,7 +349,7 @@ describe('新しい帳簿を作って開く', () => {
 // Finder でのダブルクリックなど、OS からの「この帳簿を開く」要求。保存先（Tauri 用の実装）が、要求された年度のフォルダの場所をためておき、
 // takeOpenRequests で取り出す（取り出すと空になる）。起動しているあいだに来た要求は、onOpenRequested の handler で知らせる。
 describe('OS からの、帳簿を開く要求', () => {
-  it('起動する前に来ていた要求があれば、最後に開いた帳簿ではなく、要求された帳簿を開く', async () => {
+  it('起動前に要求された帳簿を、履歴の先頭に別の帳簿があっても出納帳で開く', async () => {
     const inner = await setupStorage([OFFICE_A, OFFICE_B])
     const first = launch(inner)
     await first.session.start()
@@ -416,20 +362,8 @@ describe('OS からの、帳簿を開く要求', () => {
 
     expect(session.view.value).toBe('book')
     expect(store.office.value?.name).toBe(OFFICE_B)
-    expect((await readSavedSettings(storage)).lastBook).toBe(FOLDER_B)
-  })
-
-  it('要求が無ければ、最後に開いた帳簿を開く', async () => {
-    const inner = await setupStorage([OFFICE_A, OFFICE_B])
-    const first = launch(inner)
-    await first.session.start()
-    await first.session.openBook(FOLDER_A)
-    const { storage } = storageWithOpenRequests(inner)
-    const { store, session } = launch(storage)
-
-    await session.start()
-
-    expect(store.office.value?.name).toBe(OFFICE_A)
+    expect(session.history.current.value).toBe(CASHBOOK)
+    expect((await readSavedSettings(storage)).recentBooks[0]?.folder).toBe(FOLDER_B)
   })
 
   it('はじめの画面を出しているあいだに要求が来ると、その帳簿を開く', async () => {
@@ -454,7 +388,7 @@ describe('OS からの、帳簿を開く要求', () => {
 
     await vi.waitFor(() => expect(store.office.value?.name).toBe(OFFICE_B))
     expect(session.view.value).toBe('book')
-    expect((await readSavedSettings(storage)).lastBook).toBe(FOLDER_B)
+    expect((await readSavedSettings(storage)).recentBooks[0]?.folder).toBe(FOLDER_B)
   })
 
   it('PDF の保存・印刷をしている間に来た要求は、終わってから開く（失敗で終わったときも）', async () => {
@@ -507,7 +441,7 @@ describe('見ていた画面を設定に残す', () => {
     await vi.waitFor(async () => expect((await readSavedSettings(storage)).books[FOLDER_A]?.page).toBe(DESCRIPTIONS))
     expect(store.settings.value?.books[FOLDER_A]?.page).toBe(DESCRIPTIONS)
     // 開いたときに入れた、最近開いた帳簿の記録は消さない
-    expect(store.settings.value).toMatchObject({ lastBook: FOLDER_A, recentBooks: [{ folder: FOLDER_A, lastOpenedAt: expect.any(String) }] })
+    expect(store.settings.value).toMatchObject({ recentBooks: [{ folder: FOLDER_A, lastOpenedAt: expect.any(String) }] })
     // 開いていない帳簿の記録は作らない
     expect((await readSavedSettings(storage)).books[FOLDER_B]).toBeUndefined()
   })

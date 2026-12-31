@@ -6,9 +6,8 @@ import type { MockInstance } from 'vitest'
 import type { Voucher, YearFile } from '@core/model'
 import { withLastVoucherNo } from '../fixtures/lastVoucherNo'
 import { ACCOUNT, createSampleYear } from '../fixtures/sampleBook'
-import { click, clickableByName, compact, hasClickable, mountApp, textOf } from './mountApp'
-import { setupSampleLedger } from './transferLedger'
-import { choosePeriod, filledLines, openPage } from './transferPage'
+import { click, clickableByName, compact, hasClickable, textOf } from './mountApp'
+import { choosePeriod, filledLines, mountSampleBook, openPage } from './transferPage'
 
 enableAutoUnmount(afterEach)
 
@@ -19,7 +18,6 @@ enableAutoUnmount(afterEach)
 // 見本の帳簿（2024年）の入力途中の行は2件: 振替伝票の 6/1 no3「入力途中の見本」と、カードの画面の 8/2 の行（u_5k9m3x7c1v4n。伝票はまだ無い）。
 // 並び順は、伝票（日付順）のあとにカードの行。
 
-const NOW = (): Date => new Date('2024-12-12T09:30:00+09:00')
 const PAGE_NAME = '仕訳日記帳'
 const VIEW = '行を見る'
 const noticeText = (count: number): string => `入力途中の行が${count}件あります（帳票に入っていません）`
@@ -57,8 +55,7 @@ const withoutVoucherDrafts = (year: YearFile): YearFile => ({ ...year, vouchers:
 const withoutDrafts = (year: YearFile): YearFile => withoutCardDrafts(withoutVoucherDrafts(year))
 
 async function mountJournal(editYear?: (year: YearFile) => YearFile) {
-  const { storage } = await setupSampleLedger({ editYear })
-  const mounted = await mountApp(storage, NOW)
+  const mounted = await mountSampleBook({ editYear })
   await openPage(mounted.wrapper, PAGE_NAME)
   return mounted
 }

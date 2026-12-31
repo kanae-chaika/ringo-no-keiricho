@@ -29,13 +29,11 @@ function cashSide(voucher: Voucher): 'debit' | 'credit' | null {
 }
 
 describe('ブラウザ用の見本の帳簿', () => {
-  it('最近開いた帳簿の一覧に、見本の帳簿（2026年）が1つだけあり、開ける。最後に開いた帳簿は無い', async () => {
+  it('最近開いた帳簿の一覧に、見本の帳簿（2026年）が1つだけあり、開ける', async () => {
     const { store, book } = await openSampleFiles()
 
     expect(book).toMatchObject({ officeName: '見本の青果店', year: TEST_YEAR, lastOpenedAt: expect.any(String), isAvailable: true })
     expect(book.folder.endsWith('.keiricho')).toBe(true)
-    // 起動しただけでは開かず、はじめの画面に出す
-    expect(store.settings.value?.lastBook).toBeNull()
   })
 
   it('年度のフォルダの直下に、事業所のファイルと年度のファイルだけがある', async () => {

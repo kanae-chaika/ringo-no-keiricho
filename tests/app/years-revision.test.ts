@@ -4,8 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { VueWrapper } from '@vue/test-utils'
 import type { LedgerStorage } from '../../src/storage/types'
 import type { LedgerStore } from '../../src/stores/ledger'
-import { click, clickableByName, hasClickable, mountApp, textOf } from './mountApp'
-import { steppingClock } from './support'
+import { click, clickableByName, hasClickable, textOf } from './mountApp'
 import {
   OFFICE_FILE,
   OTHER_YEAR,
@@ -100,12 +99,10 @@ async function expectOriginalUntouched(opened: Opened): Promise<void> {
   expect(await opened.storage.readText(FOLDER, ORIGINAL)).toBe(opened.originalText)
 }
 
-// 画面を閉じて、同じ保存先でアプリを起動し直す
+// 同じ保存先でアプリを起動し直し、同じ帳簿を開く
 async function restart(opened: { wrapper: VueWrapper; storage: LedgerStorage }) {
   opened.wrapper.unmount()
-  const mounted = await mountApp(opened.storage, steppingClock(new Date('2026-01-11T09:30:00+09:00')).now)
-  await flushPromises()
-  return mounted
+  return mountBook(opened.storage, FOLDER, '2026-01-11T09:30:00+09:00')
 }
 
 describe('確定した年度を複製して修正版を作る', () => {
@@ -373,7 +370,7 @@ describe('修正版を開いている間', () => {
   })
 })
 
-describe('修正版を開いたまま、アプリを起動し直す', () => {
+describe('修正版を開いたままアプリを終了し、起動し直して同じ帳簿を開く', () => {
   it('最後に開いていた修正版が開く', async () => {
     const opened = await openRevision()
 
@@ -387,7 +384,7 @@ describe('修正版を開いたまま、アプリを起動し直す', () => {
     expect((await readYearIn(opened.storage, FOLDER, R1)).vouchers).toHaveLength(3)
   })
 
-  it('別の画面へ移ってから起動し直しても、修正版が開く', async () => {
+  it('別の画面へ移ってから終了しても、同じ帳簿を開き直すと修正版が開く', async () => {
     const opened = await openRevision()
     await click(clickableByName(opened.wrapper.get('nav'), '仕訳日記帳'))
     await settle(opened.store)
@@ -473,7 +470,9 @@ describe('年度の一覧', () => {
   })
 
   it('前の年の行の「開く」で、その年の帳簿が開く', async () => {
-    const { target, nextFolder } = await openNextYear()
+    const { target, work, nextFolder } = await openNextYear()
+    // 切り替え時の印だけを確かめるため、準備で変更した前の年のバックアップを済ませておく。
+    await work.backUpOpenLedger()
     const mounted = await mountYearsPage(target.storage, nextFolder)
     target.clearWrites()
 

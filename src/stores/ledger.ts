@@ -730,7 +730,7 @@ export function createLedgerStore(deps: LedgerStoreDeps) {
   // 開くのは、fileName の年度のファイル。渡さなければ、この帳簿で前に開いていた修正版（アプリの設定にある名前。同じ年の修正版で、いまもあるときだけ）、
   // それも無ければ元の年度のファイル（<年>.json）。
   // 未確定の年度で、開始残高の元にした前の年を読めれば、開始残高を前の年に合わせた内容を開く（4.1。decideOpeningFollow）。
-  // 開いたら、最近開いた帳簿の一覧の先頭に入れ（同じ帳簿の古い行は消す）、最後に開いた帳簿にする。
+  // 開いたら、最近開いた帳簿の一覧の先頭に入れる（同じ帳簿の古い行は消す）。
   // 開き方（保存形式.md 7章）は、開いている帳簿を開き直すときは今の開き方のまま、ほかの帳簿は、ほかの端末の開いている印があれば
   // 「ほかのパソコンで開いている」と知らせて、答えを待つ（答えるまで、開いている帳簿を替えない。chooseAccess）。答えずに閉じたときは開かない。
   // 閲覧のみで開くときは、年度のフォルダに何も書かない（古い版から直した内容も、保存せず、直す前のバックアップも取らない）。
@@ -850,7 +850,6 @@ export function createLedgerStore(deps: LedgerStoreDeps) {
     await updateSettings((current) => ({
       ...current,
       recentBooks: [opened, ...current.recentBooks.filter((book) => book.folder !== yearFolder && book.folder !== replaceRecentFolder)],
-      lastBook: yearFolder,
       books: withBookSettings(current.books, yearFolder, { yearFile: rememberedYearFile }),
     }))
     // 別の帳簿へ切り替えたときは、前の帳簿の分を写す（最後の保存から差し替えまでは待てないので、差し替えたあとに取る）
@@ -920,7 +919,6 @@ export function createLedgerStore(deps: LedgerStoreDeps) {
     await updateSettings((current) => ({
       ...current,
       recentBooks: current.recentBooks.filter((book) => book.folder !== bookFolder),
-      lastBook: current.lastBook === bookFolder ? null : current.lastBook,
     }))
   }
 
@@ -931,7 +929,6 @@ export function createLedgerStore(deps: LedgerStoreDeps) {
     await updateSettings((current) => ({
       ...current,
       recentBooks: [],
-      lastBook: current.lastBook === openFolder ? current.lastBook : null,
       books: Object.fromEntries(Object.entries(current.books).filter(([yearFolder]) => yearFolder === openFolder)),
     }))
   }
