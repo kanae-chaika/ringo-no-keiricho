@@ -167,6 +167,10 @@ cargo test --manifest-path src-tauri/Cargo.toml
 
 コードと文書にある「旧#59」の形の番号は、このリポジトリに移す前の Issue・PR の番号です。
 
+## 謝辞
+
+このアプリの開発には、nrs さんが公開している [TAKT](https://github.com/nrslib/takt) を使っています。すばらしいツールをありがとうございます。
+
 ## ライセンス
 
 [MIT License](LICENSE)
