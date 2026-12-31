@@ -86,7 +86,7 @@ describe('確定・解除・確定し直し', () => {
       { id: first.id, no: first.no, origin: { allocationId: row.id }, lineCount: 1, debit: [ownerDraw, null, 630000], credit: [rent, null, 630000] },
     ])
     expect(year.lastVoucherNo).toBe(lastVoucherNo)
-    // 履歴: 按分の伝票の訂正は「自動」、年度の確定は「入力」。1回の操作として同じ印でまとまる
+    // 履歴: 按分の伝票の訂正は「自動」、帳簿の確定は「入力」。1回の操作として同じ印でまとまる
     const written = year.history.slice(historyLength)
     expect(written.map((item) => [item.target, item.action, item.cause, item.id])).toEqual([
       ['voucher', 'edit', 'auto', first.id],
@@ -591,7 +591,7 @@ describe('帳票に使う金額と、按分の状態', () => {
 })
 
 describe('確定している間に、修正版で割合を変えたとき', () => {
-  it('元の年度の確定を解除すると、割合を office.json に合わせ、確定し直しても、行を足しても、新しい割合を使う', async () => {
+  it('元の帳簿の確定を解除すると、割合を office.json に合わせ、確定し直しても、行を足しても、新しい割合を使う', async () => {
     const { store, folder, rent, communication } = await setupAllocationBook()
     payExpense(store, rent, 600000, '架空の家賃')
     payExpense(store, communication, 1000, '架空の通信費')

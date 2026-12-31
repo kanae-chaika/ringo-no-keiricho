@@ -51,7 +51,7 @@ function createDialog(wrapper: VueWrapper) {
 async function fillCreateForm(wrapper: VueWrapper, input: { name: string; filing: '青色申告' | '白色申告'; year: string }): Promise<void> {
   await inputByLabel(wrapper, '事業所の名前').setValue(input.name)
   await inputByLabel(wrapper, input.filing).setValue(true)
-  await inputByLabel(wrapper, '年度').setValue(input.year)
+  await inputByLabel(wrapper, '年').setValue(input.year)
 }
 
 async function readSavedSettings(storage: LedgerStorage): Promise<AppSettings> {
@@ -148,7 +148,7 @@ function isBefore(a: DOMWrapper<Element>, b: DOMWrapper<Element>): boolean {
 
 describe('同じ事業所の名前で帳簿を作るときの注意', () => {
   const noticeSelector = '.yellow-notice'
-  const singleYearNotice = `「${OFFICE_A}」の帳簿（2025年）がすでにあります。続きの年度を作るときは、その帳簿の「年度（繰越・確定）」から作ってください。`
+  const singleYearNotice = `「${OFFICE_A}」の帳簿（2025年）がすでにあります。続きの年を作るときは、その帳簿の「繰越・確定」から作ってください。`
 
   async function enterName(wrapper: VueWrapper, name: string) {
     const field = inputByLabel(wrapper, '事業所の名前')
@@ -172,7 +172,7 @@ describe('同じ事業所の名前で帳簿を作るときの注意', () => {
     const { wrapper, store } = await mountApp(storage, NOW)
     await click(clickableByName(wrapper, entry))
     await inputByLabel(wrapper, '白色申告').setValue(true)
-    await inputByLabel(wrapper, '年度').setValue('2026')
+    await inputByLabel(wrapper, '年').setValue('2026')
     const dialog = createDialog(wrapper)
     const { field, input } = await enterName(wrapper, OFFICE_A)
     expect(dialog.find(noticeSelector).exists()).toBe(false)
@@ -262,7 +262,7 @@ describe('同じ事業所の名前で帳簿を作るときの注意', () => {
 
     const notice = createDialog(wrapper).find(noticeSelector)
     expect(notice.exists()).toBe(true)
-    expect(notice.text()).toBe(`「${OFFICE_A}」の帳簿（2025年・2026年）がすでにあります。続きの年度を作るときは、その帳簿の「年度（繰越・確定）」から作ってください。`)
+    expect(notice.text()).toBe(`「${OFFICE_A}」の帳簿（2025年・2026年）がすでにあります。続きの年を作るときは、その帳簿の「繰越・確定」から作ってください。`)
   })
 
   it('入力名と履歴の名前を、前後の空白を除いて比べる', async () => {
@@ -400,14 +400,14 @@ describe('同じ事業所の名前で帳簿を作るときの注意', () => {
     const storage = await storageWithLedgers([{ name: OFFICE_A, filing: 'blue', year: 2025 }])
     const { wrapper } = await mountApp(storage, NOW)
     await click(clickableByName(wrapper, CREATE))
-    await inputByLabel(wrapper, '年度').setValue('')
+    await inputByLabel(wrapper, '年').setValue('')
     const dialog = createDialog(wrapper)
     const { field, input } = await enterName(wrapper, OFFICE_A)
 
     await dialog.get('form').trigger('submit')
 
     expect(document.activeElement).toBe(input)
-    expect(dialog.get('[role="alert"]').text()).toBe('年度は4桁の数字で入れてください')
+    expect(dialog.get('[role="alert"]').text()).toBe('年は4桁の数字で入れてください')
     expect(dialog.find(noticeSelector).exists()).toBe(false)
     expect(field.attributes('aria-describedby')).toBeUndefined()
 
@@ -595,7 +595,7 @@ describe('バックアップから戻す', () => {
 
     expect(store.folder.value).toBe(FOLDER_A)
     const main = wrapper.get('main')
-    expect(textOf(main.get('h1'))).toBe('年度（繰越・確定）')
+    expect(textOf(main.get('h1'))).toBe('繰越・確定')
     expect(main.findAll('button').some((button) =>
       textOf(button) === 'この時点に戻す' && button.attributes('disabled') === undefined,
     )).toBe(true)
@@ -1453,7 +1453,7 @@ describe('新しい帳簿を作る', () => {
   it('年度の欄には、初めに今年が入っている', async () => {
     const { wrapper } = await openCreateForm()
 
-    expect((inputByLabel(wrapper, '年度').element as HTMLInputElement).value).toBe('2026')
+    expect((inputByLabel(wrapper, '年').element as HTMLInputElement).value).toBe('2026')
   })
 
   it('事業所の名前・申告の種類・年度を入れて作ると、保存の窓に「<年>_<事業所の名前>」を出し、選んだ年度のフォルダに作って開く', async () => {
@@ -1559,7 +1559,7 @@ describe('新しい帳簿を作る', () => {
   ])('年度が4桁の数字でない（%s）ときは、打っている間は何も出さず、欄を離れると赤い枠だけにし、「作る」を押すと理由を出して作らない', async (_label, year) => {
     const { wrapper, store, chooseNewYearFolder } = await openCreateForm()
     await fillCreateForm(wrapper, { name: OFFICE_A, filing: '青色申告', year: '2026' })
-    const yearField = inputByLabel(wrapper, '年度')
+    const yearField = inputByLabel(wrapper, '年')
     const element = yearField.element as HTMLInputElement
 
     element.focus()
@@ -1579,7 +1579,7 @@ describe('新しい帳簿を作る', () => {
     await click(clickableByName(wrapper, '作る'))
 
     const alerts = wrapper.get('form').findAll('[role="alert"]')
-    expect(alerts.map((item) => textOf(item))).toEqual(['年度は4桁の数字で入れてください'])
+    expect(alerts.map((item) => textOf(item))).toEqual(['年は4桁の数字で入れてください'])
     expect(yearField.classes()).toContain('has-error')
     expect(yearField.attributes('aria-describedby')).toBe(alerts[0].attributes('id'))
     expect(chooseNewYearFolder).not.toHaveBeenCalled()
@@ -1590,14 +1590,14 @@ describe('新しい帳簿を作る', () => {
   it('押して出た年度の理由は、同じ欄でまた打ち始めると消え、離れても赤い枠だけで、もう一度押すとまた出る。4桁の数字にすると枠も消える', async () => {
     const { wrapper } = await openCreateForm()
     await fillCreateForm(wrapper, { name: OFFICE_A, filing: '青色申告', year: '2026' })
-    const yearField = inputByLabel(wrapper, '年度')
+    const yearField = inputByLabel(wrapper, '年')
     const element = yearField.element as HTMLInputElement
     element.focus()
     await yearField.setValue('26')
     element.blur()
     await flushPromises()
     await click(clickableByName(wrapper, '作る'))
-    expect(formAlerts(wrapper)).toEqual(['年度は4桁の数字で入れてください'])
+    expect(formAlerts(wrapper)).toEqual(['年は4桁の数字で入れてください'])
 
     element.focus()
     await yearField.setValue('202')
@@ -1609,7 +1609,7 @@ describe('新しい帳簿を作る', () => {
     expect(yearField.classes()).toContain('has-error')
 
     await click(clickableByName(wrapper, '作る'))
-    expect(formAlerts(wrapper)).toEqual(['年度は4桁の数字で入れてください'])
+    expect(formAlerts(wrapper)).toEqual(['年は4桁の数字で入れてください'])
 
     element.focus()
     await yearField.setValue('2026')
@@ -1625,9 +1625,9 @@ describe('新しい帳簿を作る', () => {
 
     await click(clickableByName(wrapper, '作る'))
 
-    expect(formAlerts(wrapper)).toEqual(['名前を入れてください', '年度は4桁の数字で入れてください'])
+    expect(formAlerts(wrapper)).toEqual(['名前を入れてください', '年は4桁の数字で入れてください'])
     expect(inputByLabel(wrapper, '事業所の名前').classes()).toContain('has-error')
-    expect(inputByLabel(wrapper, '年度').classes()).toContain('has-error')
+    expect(inputByLabel(wrapper, '年').classes()).toContain('has-error')
     expect(chooseNewYearFolder).not.toHaveBeenCalled()
     expect(store.office.value).toBeNull()
   })
@@ -1635,7 +1635,7 @@ describe('新しい帳簿を作る', () => {
   // Issue 旧#73 の「仮に決めたこと」の1（案A）。足りない欄があっても「作る」を押せる。押したときに理由を出し、作らない（資産管理台帳と同じ動き）
   it('年度を空にしたとき（足りない欄）は、理由をまだ出さず、「作る」を押せる。欄を離れても出さない', async () => {
     const { wrapper } = await openCreateForm()
-    const yearField = inputByLabel(wrapper, '年度')
+    const yearField = inputByLabel(wrapper, '年')
     const element = yearField.element as HTMLInputElement
 
     element.focus()
@@ -1652,11 +1652,11 @@ describe('新しい帳簿を作る', () => {
   it('年度が空のまま「作る」を押すと、年度の欄の下に理由を出して赤い枠にし、作らない', async () => {
     const { wrapper, store, chooseNewYearFolder } = await openCreateForm()
     await fillCreateForm(wrapper, { name: OFFICE_A, filing: '青色申告', year: '' })
-    const yearField = inputByLabel(wrapper, '年度')
+    const yearField = inputByLabel(wrapper, '年')
 
     await click(clickableByName(wrapper, '作る'))
 
-    expect(formAlerts(wrapper)).toEqual(['年度は4桁の数字で入れてください'])
+    expect(formAlerts(wrapper)).toEqual(['年は4桁の数字で入れてください'])
     expect(yearField.classes()).toContain('has-error')
     expect(yearField.attributes('aria-invalid')).toBe('true')
     expect(chooseNewYearFolder).not.toHaveBeenCalled()
@@ -1668,9 +1668,9 @@ describe('新しい帳簿を作る', () => {
     const { wrapper, store } = await openCreateForm()
     await fillCreateForm(wrapper, { name: OFFICE_A, filing: '青色申告', year: '' })
     await click(clickableByName(wrapper, '作る'))
-    expect(formAlerts(wrapper)).toEqual(['年度は4桁の数字で入れてください'])
+    expect(formAlerts(wrapper)).toEqual(['年は4桁の数字で入れてください'])
 
-    await inputByLabel(wrapper, '年度').setValue('2026')
+    await inputByLabel(wrapper, '年').setValue('2026')
     expect(formAlerts(wrapper)).toEqual([])
     await click(clickableByName(wrapper, '作る'))
 
@@ -1681,11 +1681,11 @@ describe('新しい帳簿を作る', () => {
     const { wrapper } = await openCreateForm()
     await fillCreateForm(wrapper, { name: OFFICE_A, filing: '青色申告', year: '' })
     await click(clickableByName(wrapper, '作る'))
-    expect(formAlerts(wrapper)).toEqual(['年度は4桁の数字で入れてください'])
+    expect(formAlerts(wrapper)).toEqual(['年は4桁の数字で入れてください'])
 
     await click(clickableByName(wrapper, 'やめる'))
     await click(clickableByName(wrapper, CREATE))
-    await inputByLabel(wrapper, '年度').setValue('')
+    await inputByLabel(wrapper, '年').setValue('')
 
     expect(formAlerts(wrapper)).toEqual([])
   })
@@ -1716,11 +1716,11 @@ describe('新しい帳簿を作る', () => {
 
   it('事業所の名前と年度の両方が空のまま「作る」を押すと、両方の欄の下に理由を出し、作らない', async () => {
     const { wrapper, store, chooseNewYearFolder } = await openCreateForm()
-    await inputByLabel(wrapper, '年度').setValue('')
+    await inputByLabel(wrapper, '年').setValue('')
 
     await click(clickableByName(wrapper, '作る'))
 
-    expect(formAlerts(wrapper)).toEqual(['名前を入れてください', '年度は4桁の数字で入れてください'])
+    expect(formAlerts(wrapper)).toEqual(['名前を入れてください', '年は4桁の数字で入れてください'])
     expect(chooseNewYearFolder).not.toHaveBeenCalled()
     expect(store.office.value).toBeNull()
   })
@@ -1740,7 +1740,7 @@ describe('新しい帳簿を作る', () => {
   it.each(['2026', '２０２６'])('年度が4桁の数字（%s）なら、理由を出さない', async (year) => {
     const { wrapper } = await openCreateForm()
     await fillCreateForm(wrapper, { name: OFFICE_A, filing: '青色申告', year: '26' })
-    await inputByLabel(wrapper, '年度').setValue(year)
+    await inputByLabel(wrapper, '年').setValue(year)
 
     expect(formAlerts(wrapper)).toEqual([])
     expect(clickableByName(wrapper, '作る').attributes('disabled')).toBeUndefined()
@@ -1769,7 +1769,7 @@ describe('新しい帳簿を作る', () => {
     const { wrapper } = await openCreateForm()
     const dialog = createDialog(wrapper)
     const name = inputByLabel(wrapper, '事業所の名前').element
-    const year = inputByLabel(wrapper, '年度').element as HTMLInputElement
+    const year = inputByLabel(wrapper, '年').element as HTMLInputElement
     const stops = [name, inputByLabel(wrapper, '青色申告').element, year, clickableByName(wrapper, 'やめる').element, clickableByName(wrapper, '作る').element, name]
     expect(document.activeElement).toBe(stops[0])
 

@@ -239,7 +239,7 @@ describe('前の年が未確定の間', () => {
     expect(openingOf(year, inNext.id)).toBe(0)
     await expectNothingWritten(opened)
     // 知らせは年度の画面にだけ出す
-    const message = '前の年の「架空の預金」が、この年度の別の勘定科目と同じ名前なので、開始残高を合わせられません'
+    const message = '前の年の「架空の預金」が、この年の別の勘定科目と同じ名前なので、開始残高を合わせられません'
     expect(statusNotices(opened.wrapper, message)).toHaveLength(0)
     await openYearsPage(opened.wrapper)
     expect(statusNotices(opened.wrapper, message)).toHaveLength(1)
@@ -304,8 +304,8 @@ describe('カードが原因で、前の年に合わせられないとき', () =
   }
 
   it.each<[string, (prepared: Prepared) => Promise<void>, string]>([
-    ['同じ名前の別のカードが翌年にある', sameCardName, '前の年のカード「架空のカード」が、この年度の別のカードと同じ名前なので、開始残高と引き落としを合わせられません'],
-    ['カードの引き落とし口座が翌年に無い', missingPayAccount, '前の年のカード「架空のカード」の引き落とし口座が、この年度の勘定科目に無いので、開始残高と引き落としを合わせられません'],
+    ['同じ名前の別のカードが翌年にある', sameCardName, '前の年のカード「架空のカード」が、この年の別のカードと同じ名前なので、開始残高と引き落としを合わせられません'],
+    ['カードの引き落とし口座が翌年に無い', missingPayAccount, '前の年のカード「架空のカード」の引き落とし口座が、この年の勘定科目に無いので、開始残高と引き落としを合わせられません'],
     ['引き落としの合計が上限を超える', overLimit, '前の年から続くカードの引き落としの合計が上限を超えるので、開始残高と引き落としを合わせられません'],
   ])('%sときは、年度の画面に、その原因の赤い知らせだけを出し、何も書かない', async (_name, setup, message) => {
     const prepared = await prepare()

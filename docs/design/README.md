@@ -54,7 +54,7 @@ HTML の中の印の意味:
 | 資産・設定・年度 | 資産管理台帳 | `Daicho.dc.html` |
 | 資産・設定・年度 | 勘定科目・補助科目 | `Kamoku.dc.html` |
 | 資産・設定・年度 | 摘要 | `Tekiyo.dc.html` |
-| 資産・設定・年度 | 年度（繰越・確定） | `Nendo.dc.html` |
+| 資産・設定・年度 | 繰越・確定 | `Nendo.dc.html` |
 | 資産・設定・年度 | データの取り込み | `Import.dc.html` |
 | 資産・設定・年度 | 事務手続の書類 | `Jimu.dc.html` |
 | 資産・設定・年度 | はじめの画面 | `Start.dc.html` |

@@ -28,7 +28,7 @@ const MENU: { title: string | null; pages: string[] }[] = [
   { title: '入力', pages: ['出納帳', 'カード', '振替伝票', '按分一括'] },
   { title: '帳票', pages: ['仕訳日記帳', '総勘定元帳・補助元帳', '補助残高一覧表', '合計残高試算表', '年間推移試算表', '訂正・削除の履歴'] },
   { title: '資産', pages: ['資産管理台帳'] },
-  { title: '設定', pages: ['勘定科目・補助科目', '摘要', '年度（繰越・確定）', 'データの取り込み', '事務手続の書類'] },
+  { title: '設定', pages: ['勘定科目・補助科目', '摘要', '繰越・確定', 'データの取り込み', '事務手続の書類'] },
   { title: null, pages: ['使い方'] },
 ]
 const PAGE_NAMES = MENU.flatMap((group) => group.pages)
@@ -129,7 +129,7 @@ describe('戻る・進む', () => {
     const { wrapper } = await mountOpened([OFFICE_A])
     const header = wrapper.get('header')
     await click(clickableByName(wrapper.get('nav'), 'データの取り込み'))
-    await click(clickableByName(wrapper.get('nav'), '年度（繰越・確定）'))
+    await click(clickableByName(wrapper.get('nav'), '繰越・確定'))
 
     await click(clickableByName(header, '戻る'))
     expect(currentPage(wrapper)).toEqual(['データの取り込み'])
@@ -144,7 +144,7 @@ describe('戻る・進む', () => {
     await click(clickableByName(header, '進む'))
     expect(currentPage(wrapper)).toEqual(['データの取り込み'])
     await click(clickableByName(header, '進む'))
-    expect(currentPage(wrapper)).toEqual([compact('年度（繰越・確定）')])
+    expect(currentPage(wrapper)).toEqual([compact('繰越・確定')])
     expect(isDisabled(wrapper, '進む')).toBe(true)
   })
 

@@ -160,7 +160,7 @@ describe('カードの利用を入れる', () => {
   // 保存を断られたときの文は、画面の上の赤い知らせ（ErrorNotice）に出る。ほかの ErrorNotice の文と同じく「。」を付けない
   it.each<[string, 'overLimit' | 'payDateBeforeYear', string]>([
     ['引き落としの合計が上限を超える', 'overLimit', '引き落としの合計が上限を超えるので、保存できません'],
-    ['引き落とし日が年度より前になる', 'payDateBeforeYear', '引き落とし日が年度より前になる利用があるので、保存できません'],
+    ['引き落とし日が年度より前になる', 'payDateBeforeYear', '引き落とし日がこの年より前になる利用があるので、保存できません'],
   ])('保存を断られたとき（%s）は、「。」の無い理由を画面の上の知らせに出す', async (_name, reason, message) => {
     const { wrapper, store } = await mountCardPage()
     const save = vi.spyOn(store, 'saveCardUse').mockReturnValue({ ok: false, reason })

@@ -330,11 +330,11 @@ function displayPath(folder: string, fileName: string): string {
 // 取り込みで、年度のファイルを書けず、先に書いた office.json を取り込む前に戻せなかったときの理由（Issue 旧#59 の Q12 の人の回答）。
 // office.json がほかから変えられて戻さなかった場合も含むので、取り込んだ内容になっているとは言わない。バックアップの一覧は初めは年度のファイルなので、選ぶものを書く
 const IMPORT_ROLLBACK_FAILED_MESSAGE =
-  '取り込みを保存できませんでした。勘定科目などの設定が、取り込む前と違うおそれがあります。帳簿を開き直して、年度の画面のバックアップで「勘定科目などの設定」を選び、取り込む直前の内容に戻してください。'
+  '取り込みを保存できませんでした。勘定科目などの設定が、取り込む前と違うおそれがあります。帳簿を開き直して、繰越・確定の画面のバックアップで「勘定科目などの設定」を選び、取り込む直前の内容に戻してください。'
 
 // 検査を通らないファイル・別の帳簿のファイルを、開けない・使えないときの理由
 const UNREADABLE_FILE_MESSAGE = '開けないファイル'
-const CLOSED_YEAR_MESSAGE = '確定済みの年度は変えられません。先に確定を解除してください。'
+const CLOSED_YEAR_MESSAGE = '確定済みの帳簿は変えられません。先に確定を解除してください。'
 const READ_ONLY_MESSAGE = '閲覧のみで開いた帳簿は変えられません'
 // 保存の直前に、ディスクのファイルの revision・savedAt・savedBy が、読み込んだときと違ったときの理由（保存形式.md 7章）
 const SAVE_CONFLICT_MESSAGE = 'ほかのパソコンで先に保存されたので、保存していません'
@@ -346,30 +346,30 @@ const BROKEN_FILE_MESSAGE = '保存されているファイルの中身を確か
 // 修正版を作る前に、元の年度のファイルが、開いたときと違っていたときの理由
 const REVISION_CONFLICT_MESSAGE = 'ほかのパソコンで保存された内容と違うので、修正版を作っていません。帳簿を開き直してから、もう一度作ってください。'
 // 食い違ったときに上書きしようとしたら、ほかのパソコンで年度が確定されていたときの理由（確定済みの年度は変えられないため）
-const CONFLICT_CLOSED_YEAR_MESSAGE = 'ほかのパソコンで年度が確定されたので、上書きできません'
+const CONFLICT_CLOSED_YEAR_MESSAGE = 'ほかのパソコンで帳簿が確定されたので、上書きできません'
 
 // 年度だけを戻すときに、戻す年度が使うカードが今の設定に無いか、口座の種類が違うときの理由（order の回答1）。カードの名前が分からないときは、名前を省く
 class RestoreRefusal extends Error {}
 
 function yearCardConflictMessage(card: YearCardConflict): string {
   const name = card.name === null ? '' : `「${card.name}」`
-  if (card.type === 'payFromDiffers') return `この時点の年度で使っているカード${name}の口座の種類が、今の設定と違うので、戻せません`
-  return `この時点の年度で使っているカード${name}が、今の設定にありません。先に「勘定科目などの設定」を戻してください。`
+  if (card.type === 'payFromDiffers') return `この時点の帳簿で使っているカード${name}の口座の種類が、今の設定と違うので、戻せません`
+  return `この時点の帳簿で使っているカード${name}が、今の設定にありません。先に「勘定科目などの設定」を戻してください。`
 }
 
 // 「勘定科目などの設定」だけを戻す・上書きするときに、年度が使っているカードを残せないときの理由。action は、できないこと
 function keptCardFailureMessage(cardName: string, action: '戻せません' | '上書きできません'): string {
-  return `今の年度で使っているカード「${cardName}」を残せないので、${action}`
+  return `今の帳簿で使っているカード「${cardName}」を残せないので、${action}`
 }
 
 // 使っているカードが消えるか、口座の種類が変わるので、取り消し・やり直しをしないときの理由。action は、できないこと
 function usedCardHistoryMessage(cardName: string, action: '取り消せません' | 'やり直せません'): string {
-  return `同じ年度のほかのファイル（元の年度・修正版）で使っているカード「${cardName}」が、消えるか、口座の種類が変わるので、${action}`
+  return `同じ年のほかのファイル（元の帳簿・修正版）で使っているカード「${cardName}」が、消えるか、口座の種類が変わるので、${action}`
 }
 
 // 設定を戻す・上書きする、カードの変更を取り消す・やり直すときに、同じ年度のほかのファイルを読めず、使っているカードが分からないときの理由。action は、できないこと
 function unreadableSiblingsMessage(action: '戻せません' | '上書きできません' | '取り消せません' | 'やり直せません'): string {
-  return `同じ年度のほかのファイル（元の年度・修正版）を読めず、使っているカードを確かめられないので、${action}`
+  return `同じ年のほかのファイル（元の帳簿・修正版）を読めず、使っているカードを確かめられないので、${action}`
 }
 
 // 翌年に落ちるカードの引き落としの合計が上限を超えて、翌年の帳簿を作れないときの理由（保存形式.md 4.4）
@@ -382,7 +382,7 @@ export function isLedgerYear(year: number): boolean {
 
 // 帳簿の年度として使えない年で、帳簿を作れないときの理由
 function notLedgerYearMessage(year: number): string {
-  return `年度が4桁の数字ではありません: ${year}`
+  return `年が4桁の数字ではありません: ${year}`
 }
 
 export function createLedgerStore(deps: LedgerStoreDeps) {
@@ -628,7 +628,7 @@ export function createLedgerStore(deps: LedgerStoreDeps) {
     if (originals.length === 0) return { ok: false, path: yearFolder, message: YEAR_FILE_MISSING, issues: [] }
     // 1つの年度のフォルダには1つの年度だけを置く（保存形式.md 1章）。2つ以上あるときは、どちらかを選んで開かない
     if (originals.length > 1) {
-      return { ok: false, path: yearFolder, message: `年度のファイルが2つ以上あります: ${originals.map((file) => file.name).join('、')}`, issues: [] }
+      return { ok: false, path: yearFolder, message: `その年の帳簿のファイルが2つ以上あります: ${originals.map((file) => file.name).join('、')}`, issues: [] }
     }
     const [original] = originals
     const revisions = files.filter((file) => file.revisionNo !== null && file.year === original.year).map((file) => file.name)
@@ -2889,7 +2889,7 @@ export function createLedgerStore(deps: LedgerStoreDeps) {
       for (const prepare of prepares) prepare()
       await flushMemoWrites()
       if (saveQueue !== saved) return false
-      // 今期を出している別ウインドウも閉じてから印を消す（保存形式.md 7章）。
+      // 開いている年を出している別ウインドウも閉じてから印を消す（保存形式.md 7章）。
       // どちらを待つ間にもメモを打てるので、待つたびにメモの書き込みも待つ
       if (storage.windows) await storage.windows.closeOthers()
       await flushMemoWrites()

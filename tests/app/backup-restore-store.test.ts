@@ -28,7 +28,7 @@ const YEAR_FILE = yearFileOf(YEAR)
 const YEAR_DIR = backupDirOf(YEAR_FILE)
 const OFFICE_DIR = backupDirOf(OFFICE_FILE)
 const NOW = new Date(YEAR, 11, 12, 9, 30, 0)
-const CLOSED_YEAR = '確定済みの年度は変えられません。先に確定を解除してください。'
+const CLOSED_YEAR = '確定済みの帳簿は変えられません。先に確定を解除してください。'
 
 afterEach(() => {
   vi.restoreAllMocks()

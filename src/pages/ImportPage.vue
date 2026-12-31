@@ -190,9 +190,9 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   <div class="mw import-page">
     <div class="head">
       <h1 class="page-title">データの取り込み</h1>
-      <span class="m">ほかのソフトの帳簿や明細を、この年度に取り込みます。</span>
+      <span class="m">ほかのソフトの帳簿や明細を、この帳簿に取り込みます。</span>
     </div>
-    <p v-if="isClosed" class="text">確定済みの年度には取り込めません。確定を解除してから取り込めます。</p>
+    <p v-if="isClosed" class="text">確定済みの帳簿には取り込めません。確定を解除してから取り込めます。</p>
     <template v-else-if="store.canEditLedger.value">
       <div class="source">
         <span>取り込み元</span>
@@ -452,7 +452,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
             <li>元のファイルは書き換えません。</li>
             <template v-if="isCsvSource">
               <li>税区分・部門・取引先は取り込みません。</li>
-              <li>開始残高は CSV に入っていません。いちばん古い年度は勘定科目の画面で入れ、次の年度からは前の年の繰越で入ります。</li>
+              <li>開始残高は CSV に入っていません。いちばん古い年は勘定科目の画面で入れ、次の年からは前の年の繰越で入ります。</li>
             </template>
             <li v-else>取り込んだあと、試算表の合計を元の帳簿と比べて表示します。</li>
             <li>合わない点があれば、取り込む前にここで知らせます。</li>

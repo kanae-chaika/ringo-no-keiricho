@@ -802,7 +802,7 @@ describe('食い違ったとき: 自分の内容で上書きする', () => {
 
     const failure = await a.store.resolveConflictByOverwrite()
 
-    expect(failure).toBe('ほかのパソコンで年度が確定されたので、上書きできません')
+    expect(failure).toBe('ほかのパソコンで帳簿が確定されたので、上書きできません')
     expect(await target.storage.readText(FOLDER, YEAR_FILE)).toBe(diskTextByB)
     expect(await conflictBackupsIn(target.storage, FOLDER, YEAR_FILE)).toEqual([])
     expect(voucherIdsOf(a.store)).toContain(VOUCHER_A)
@@ -1032,7 +1032,7 @@ describe('食い違ったときの選び方の失敗とカード', () => {
 
     const failure = await a.store.resolveConflictByReload()
 
-    expect(failure).toContain('年度のファイルが2つ以上あります')
+    expect(failure).toContain('その年の帳簿のファイルが2つ以上あります')
     expect(a.store.isConflictNoticeShown.value).toBe(true)
     expect(a.store.reloadFailure.value).toBe(failure)
     expect(voucherIdsOf(a.store)).toContain(VOUCHER_A)

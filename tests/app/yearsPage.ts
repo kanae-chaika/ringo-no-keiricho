@@ -1,4 +1,4 @@
-// 年度（繰越・確定）の画面のテスト（happy-dom）で使う、帳簿の用意と、画面の要素の探し方。
+// 繰越・確定の画面のテスト（happy-dom）で使う、帳簿の用意と、画面の要素の探し方。
 // store とセッションは本物を使い、保存先だけをメモリにする。帳簿は架空のもの。
 // ファイルが変わらないことは、保存先に書いてある文字列と、保存先への書き込み・削除の記録で確かめる。
 import { flushPromises } from '@vue/test-utils'
@@ -15,7 +15,7 @@ import { click, clickableByName, compact, mountApp, textOf, tableBodyOfHeading }
 import { ACCOUNT, setupStore, steppingClock, storageWithOpenRequests } from './support'
 
 export const OFFICE = '架空の事業所'
-export const PAGE_NAME = '年度（繰越・確定）'
+export const PAGE_NAME = '繰越・確定'
 export const OFFICE_FILE = 'office.json'
 const DEVICE_ID = 'd_aaaaaaaaaaaa'
 const BOOKS_DIR = '/memory'
@@ -363,7 +363,7 @@ export async function clickAndSettle(wrapper: VueWrapper, store: LedgerStore, na
   await settle(store)
 }
 
-const COLUMN_LABELS = ['年度', '状態', '仕訳', '所得金額', 'できること']
+const COLUMN_LABELS = ['年', '状態', '仕訳', '所得金額', 'できること']
 
 // 年度の表の1行（docs/design/Nendo.dc.html の行。欄は、年度・状態・仕訳・所得金額・できること の5つ）
 export type YearRow = {
@@ -387,7 +387,7 @@ export function yearRows(wrapper: VueWrapper): YearRow[] {
   const header = mainOf(wrapper)
     .findAll('*')
     .find((item) => isHeaderRow(item.element))
-  if (header === undefined) throw new Error('年度の表の見出しの行（年度・状態・仕訳・所得金額・できること）がない')
+  if (header === undefined) throw new Error('年度の表の見出しの行（年・状態・仕訳・所得金額・できること）がない')
   const rows: YearRow[] = []
   for (const row of tableBodyOfHeading(header.element).querySelectorAll('.table-body > .r')) {
     const cells = Array.from(row.children).map((cell) => compact(cell.textContent ?? ''))

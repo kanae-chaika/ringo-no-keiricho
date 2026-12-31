@@ -14,7 +14,7 @@ export const ALLOCATION_BADGE_TEXT = '未確定 今の時点の金額'
 // 按分一括の画面の「期末に入れる按分の仕訳」の見出しの、印のすぐ後ろの文
 export function allocationPageMessage(state: PendingAllocationState): string {
   return state === 'beforeClose'
-    ? 'まだ帳簿に入っていません。年度を確定すると入ります。'
+    ? 'まだ帳簿に入っていません。帳簿を確定すると入ります。'
     : '帳簿には、前に確定したときの金額が入っています。確定し直すと、今の金額が反映されます。'
 }
 
@@ -28,6 +28,6 @@ export function allocationStatementMessage(state: PendingAllocationState): strin
 export type OutputKind = 'statement' | 'book'
 
 export function allocationOutputMessage(kind: OutputKind, state: PendingAllocationState): string {
-  if (kind === 'book' && state === 'beforeClose') return '按分の仕訳がまだ帳簿に入っていません。印刷・出力の前に、年度を確定してください。'
-  return '按分の金額がまだ確定していません。印刷・出力の前に、年度を確定してください。'
+  if (kind === 'book' && state === 'beforeClose') return '按分の仕訳がまだ帳簿に入っていません。印刷・出力の前に、帳簿を確定してください。'
+  return '按分の金額がまだ確定していません。印刷・出力の前に、帳簿を確定してください。'
 }

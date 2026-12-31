@@ -149,13 +149,13 @@ type RowKey = 'vouchers' | 'accounts' | 'subAccounts' | 'descriptions' | 'openin
 function stopText(kind: ImportFileKind, stop: ImportStop): { row: RowKey; text: string } {
   switch (stop.kind) {
     case 'closedYear':
-      return { row: 'vouchers', text: '確定済みの年度には取り込めません' }
+      return { row: 'vouchers', text: '確定済みの帳簿には取り込めません' }
     case 'hasVouchers':
-      return { row: 'vouchers', text: '伝票のある年度には取り込めません。新しい帳簿を作って取り込んでください。' }
+      return { row: 'vouchers', text: '伝票のある帳簿には取り込めません。新しい帳簿を作って取り込んでください。' }
     case 'datesOutsideYear':
-      return { row: 'vouchers', text: `${positionsText(kind, stop.lines)}の日付が年度の外です` }
+      return { row: 'vouchers', text: `${positionsText(kind, stop.lines)}の日付がこの年の外です` }
     case 'periodMismatch':
-      return { row: 'vouchers', text: '会計期間が、この年度の1月1日〜12月31日と違います' }
+      return { row: 'vouchers', text: '会計期間が、この年の1月1日〜12月31日と違います' }
     case 'undecidedAccount':
       return { row: 'accounts', text: `「${stop.name}」が決まっていません` }
     case 'accountRejected':
@@ -163,19 +163,19 @@ function stopText(kind: ImportFileKind, stop: ImportStop): { row: RowKey; text: 
     case 'subAccountRejected':
       return { row: 'subAccounts', text: `${subAccountLabel(stop.accountName, stop.name)}を作れません（${importAccountRejectionMessage(stop.reason)}）` }
     case 'openingFollowsPreviousYear':
-      return { row: 'openings', text: '開始残高を前の年に合わせている年度には、開始残高を取り込めません。新しい帳簿を作って取り込んでください。' }
+      return { row: 'openings', text: '開始残高を前の年に合わせている帳簿には、開始残高を取り込めません。新しい帳簿を作って取り込んでください。' }
     case 'openingMismatch': {
       const listed = stop.diffs
         .slice(0, MAX_LISTED)
-        .map((diff) => `${subAccountLabel(diff.accountName, diff.subAccountName)}は年度が${formatAmount(diff.current)}円、取り込む値が${formatAmount(diff.imported)}円`)
+        .map((diff) => `${subAccountLabel(diff.accountName, diff.subAccountName)}は帳簿が${formatAmount(diff.current)}円、取り込む値が${formatAmount(diff.imported)}円`)
         .join('・')
       const rest = stop.diffs.length > MAX_LISTED ? `ほか${stop.diffs.length - MAX_LISTED}件` : ''
-      return { row: 'openings', text: `年度の開始残高と違います（${listed}${rest}）` }
+      return { row: 'openings', text: `帳簿の開始残高と違います（${listed}${rest}）` }
     }
     case 'openingRejected':
       return { row: 'openings', text: `${subAccountLabel(stop.accountName, stop.subAccountName)}の開始残高を入れられません（${importAccountRejectionMessage(stop.reason)}）` }
     case 'yearHasAssets':
-      return { row: 'assets', text: '資産のある年度には、資産を取り込めません。新しい帳簿を作って取り込んでください。' }
+      return { row: 'assets', text: '資産のある帳簿には、資産を取り込めません。新しい帳簿を作って取り込んでください。' }
     case 'trialBalanceOutOfRange':
       return { row: 'comparison', text: '試算表の金額が、正しく計算できる範囲を超えています' }
     case 'trialBalanceMismatch':

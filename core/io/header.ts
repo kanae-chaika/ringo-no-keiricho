@@ -5,7 +5,7 @@ import type { FieldReader } from './checks'
 
 const FORMAT_LABELS: Record<FileFormat, string> = {
   [OFFICE_FILE_FORMAT]: '事業所のファイル',
-  [YEAR_FILE_FORMAT]: '年度のファイル',
+  [YEAR_FILE_FORMAT]: 'その年の帳簿のファイル',
 }
 
 // format が無い・違うときは、型の誤りではなくファイルの取り違えとして wrongFormat にする。

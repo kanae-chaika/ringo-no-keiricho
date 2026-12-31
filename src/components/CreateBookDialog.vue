@@ -66,7 +66,7 @@ const duplicateNameNotice = computed(() => {
   }
   if (matchingYears.size === 0) return null
   const years = [...matchingYears].sort((a, b) => a - b).map((year) => `${year}年`).join('・')
-  return `「${name}」の帳簿（${years}）がすでにあります。続きの年度を作るときは、その帳簿の「年度（繰越・確定）」から作ってください。`
+  return `「${name}」の帳簿（${years}）がすでにあります。続きの年を作るときは、その帳簿の「繰越・確定」から作ってください。`
 })
 const nameNoticeId = `${formId}-name-notice`
 const nameInput = ref<HTMLInputElement | null>(null)
@@ -189,7 +189,7 @@ async function create(): Promise<void> {
           </div>
         </div>
         <div class="field">
-          <label :for="`${formId}-year`">年度</label>
+          <label :for="`${formId}-year`">年</label>
           <input
             :id="`${formId}-year`"
             v-model="newYear"
@@ -204,7 +204,7 @@ async function create(): Promise<void> {
             @blur="typing.leave"
           />
         </div>
-        <p v-if="isYearReasonShown" :id="`${formId}-year-alert`" role="alert" class="create-error error-text">年度は4桁の数字で入れてください</p>
+        <p v-if="isYearReasonShown" :id="`${formId}-year-alert`" role="alert" class="create-error error-text">年は4桁の数字で入れてください</p>
         <p v-if="createError !== null" role="alert" class="create-error error-text">{{ createError }}</p>
       </form>
     </template>

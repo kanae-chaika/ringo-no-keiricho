@@ -37,8 +37,8 @@ const choices = computed(() => {
   if (!books) return []
   const taken = reason(books.current)
   return [
-    { value: 'current', label: 'いま開いている帳簿', isDisabled: !!taken, detail: taken || books.current.year + '年（今期）の別の画面・閲覧のみ' },
-    { value: 'other', label: '別の期の帳簿', isDisabled: !books.others.length, detail: '閲覧のみ' },
+    { value: 'current', label: 'いま開いている帳簿', isDisabled: !!taken, detail: taken || books.current.year + '年の別の画面・閲覧のみ' },
+    { value: 'other', label: '別の年の帳簿', isDisabled: !books.others.length, detail: '閲覧のみ' },
   ]
 })
 onMounted(async () => {
@@ -54,7 +54,7 @@ onMounted(async () => {
 
 function periodLabel(book: ViewBook, current: number) {
   const difference = current - book.year
-  const suffix = difference === 1 ? '（前期）' : difference === 2 ? '（前々期）' : ''
+  const suffix = difference === 1 ? '（前の年）' : difference === 2 ? '（2年前）' : ''
   return book.year + '年' + suffix + (book.mark ?? '')
 }
 
@@ -72,8 +72,8 @@ function choose(page: PageId) {
     <template v-if="catalog">
       <ChoiceSwitch v-model="choice" :choices="choices" label="帳簿" />
       <template v-if="choice === 'other'">
-        <strong>どの期</strong>
-        <ChoiceSwitch v-model="otherKey" :choices="periods" label="どの期" can-wrap />
+        <strong>どの年</strong>
+        <ChoiceSwitch v-model="otherKey" :choices="periods" label="どの年" can-wrap />
       </template>
       <strong>どの画面</strong>
       <PanePages :is-disabled="!selected || !!reason(selected)" @choose="choose" />

@@ -30,9 +30,9 @@ function rowOf(rows: readonly ImportCheckRow[], key: string): ImportCheckRow {
 
 describe('取り込みを止める理由の文', () => {
   it.each<[string, ImportStop, string, string]>([
-    ['伝票のある年度', { kind: 'hasVouchers' }, 'vouchers', '伝票のある年度には取り込めません。新しい帳簿を作って取り込んでください。'],
-    ['資産のある年度', { kind: 'yearHasAssets' }, 'assets', '資産のある年度には、資産を取り込めません。新しい帳簿を作って取り込んでください。'],
-    ['開始残高を前の年に合わせている年度', { kind: 'openingFollowsPreviousYear' }, 'openings', '開始残高を前の年に合わせている年度には、開始残高を取り込めません。新しい帳簿を作って取り込んでください。'],
+    ['伝票のある年度', { kind: 'hasVouchers' }, 'vouchers', '伝票のある帳簿には取り込めません。新しい帳簿を作って取り込んでください。'],
+    ['資産のある年度', { kind: 'yearHasAssets' }, 'assets', '資産のある帳簿には、資産を取り込めません。新しい帳簿を作って取り込んでください。'],
+    ['開始残高を前の年に合わせている年度', { kind: 'openingFollowsPreviousYear' }, 'openings', '開始残高を前の年に合わせている帳簿には、開始残高を取り込めません。新しい帳簿を作って取り込んでください。'],
   ])('%sは、その行に「確認」の札と、決まった文を出す', (_label, stop, key, text) => {
     const row = rowOf(importCheckRows('tien', report({ stops: [stop], comparison: 'notCompared' })), key)
 

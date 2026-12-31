@@ -36,7 +36,7 @@ async function run(action: () => Promise<string | null>): Promise<void> {
       <template #title>ほかのパソコンの内容と食い違っています</template>
       <template #body>
         <div>この帳簿は、ほかのパソコンで先に保存されたので、保存していません。</div>
-        <div>読み直すと、この変更は年度のフォルダの別のファイルに残ります。上書きすると、ほかのパソコンで保存された内容はバックアップに残ります。</div>
+        <div>読み直すと、この変更は帳簿のフォルダの別のファイルに残ります。上書きすると、ほかのパソコンで保存された内容はバックアップに残ります。</div>
         <div v-if="failure !== null" class="error-text">{{ failure }}</div>
       </template>
       <template #actions>

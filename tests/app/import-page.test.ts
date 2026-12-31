@@ -631,7 +631,7 @@ describe('別の帳簿に切り替えたとき', () => {
 })
 
 describe('取り込んでいる間の表', () => {
-  it('保存が終わるまで画面を移れず、別の年度に切り替えても取り込んだ内容と結果は元の年度にだけ残る', async () => {
+  it('保存が終わるまで画面を移れず、別の年に切り替えても取り込んだ内容と結果は元の年度にだけ残る', async () => {
     const nextYear = IMPORT_YEAR + 1
     const nextFolder = yearFolderOf(IMPORT_OFFICE, nextYear)
     const created = await storageWithLedgers([
@@ -756,7 +756,7 @@ describe('取り込みを止める条件', () => {
     )
     const main = mainOf(wrapper)
 
-    expect(textOf(main)).toContain(compact('確定済みの年度には取り込めません。確定を解除してから取り込めます。'))
+    expect(textOf(main)).toContain(compact('確定済みの帳簿には取り込めません。確定を解除してから取り込めます。'))
     expect(hasClickable(main, PICK_FILE)).toBe(false)
   })
 
@@ -1371,7 +1371,7 @@ describe('見出しの行があるかを選ぶ', () => {
 })
 
 describe('取り込みの決まりの説明', () => {
-  const OPENING_BALANCE_RULE = '開始残高は CSV に入っていません。いちばん古い年度は勘定科目の画面で入れ、次の年度からは前の年の繰越で入ります。'
+  const OPENING_BALANCE_RULE = '開始残高は CSV に入っていません。いちばん古い年は勘定科目の画面で入れ、次の年からは前の年の繰越で入ります。'
 
   it('取り込み元が CSV のときは、開始残高の入れ方を、年度で分けて知らせる。RingoKeiriTien のときは出さない', async () => {
     const { wrapper } = await mountImportPage()
