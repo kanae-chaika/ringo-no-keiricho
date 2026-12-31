@@ -99,6 +99,20 @@ export async function createBookWindow(storage: LedgerStorage, now: () => Date, 
   }
   const left = isMain ? startMain() : await startChild()
   const { store, session } = left
+  scope.run(() => {
+    let previousFolder = store.folder.value
+    let previousFile = store.openedYearFile.value
+    // 帳簿を採用した時点で消し、そのあと設定の書き込みなどで出る新しい理由は残す。
+    watch(store.openedCount, () => {
+      const folder = store.folder.value
+      const file = store.openedYearFile.value
+      const hasChangedBook = folder !== previousFolder || file !== previousFile
+      previousFolder = folder
+      previousFile = file
+      if (hasChangedBook && notice.value?.source === 'window') notice.value = null
+    }, { flush: 'sync' })
+  })
+
   async function runYearSwitch(action: () => Promise<void>): Promise<void> {
     if (isSwitchingYear.value) return
     isSwitchingYear.value = true
