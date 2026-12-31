@@ -20,6 +20,8 @@ function readMinisign(text, name) {
 
 export function verifySignature(archive, signature, pubkey) {
   if (pubkey === '') throw new Error('src-tauri/tauri.conf.json の pubkey が空です')
+  // アプリは空白や改行の混じった公開鍵を読めない。Node は読めてしまうので、ここで断る
+  if (Buffer.from(pubkey, 'base64').toString('base64') !== pubkey) throw new Error('src-tauri/tauri.conf.json の pubkey に、余分な文字（空白・改行など）があります')
   const key = readMinisign(pubkey, '公開鍵')
   const signed = readMinisign(signature, '署名')
   if (!key.keyId.equals(signed.keyId)) throw new Error('署名した鍵と、src-tauri/tauri.conf.json の pubkey の組が違います')

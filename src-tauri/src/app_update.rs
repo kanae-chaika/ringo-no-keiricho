@@ -11,15 +11,19 @@ use serde::Serialize;
 use tauri::ipc::Channel;
 use tauri::{AppHandle, State, WebviewWindow};
 use tauri_plugin_updater::{Error, Update, UpdaterExt};
+use tokio::task::AbortHandle;
 
 const CHECK_TIMEOUT: Duration = Duration::from_secs(15);
-// 画面は、落としている途中でもやめられる。つながったまま止まった通信を、残し続けないための上限
+// つながったまま止まった通信を、残し続けないための上限
 const DOWNLOAD_TIMEOUT: Duration = Duration::from_secs(600);
 
 #[derive(Default)]
 struct Pending {
     update: Option<Update>,
-    bytes: Option<Vec<u8>>,
+    // 落としている間だけ入れる。やめるときに止める
+    download: Option<AbortHandle>,
+    // 落とし終えたもの。あとから別の確認が終わっても食い違わないように、どの版かと組で持つ
+    downloaded: Option<(Update, Vec<u8>)>,
 }
 
 #[derive(Default)]
@@ -120,7 +124,7 @@ pub async fn check_update(app: AppHandle, window: WebviewWindow, state: State<'_
         update.timeout = Some(DOWNLOAD_TIMEOUT);
     }
     let new_version = update.as_ref().map(|update| update.version.clone());
-    *lock(&state)? = Pending { update, bytes: None };
+    lock(&state)?.update = update;
     Ok(UpdateCheck { current_version: app.package_info().version.to_string(), new_version })
 }
 
@@ -132,7 +136,37 @@ pub async fn download_update(window: WebviewWindow, state: State<'_, AppUpdate>,
     if is_translocated(&executable) {
         return Err(UpdateFailure { kind: FailureKind::NotInstalled, detail: executable.display().to_string() });
     }
-    let update = lock(&state)?.update.clone().ok_or_else(|| UpdateFailure::other("新しいバージョンがありません"))?;
+    let task = {
+        let mut pending = lock(&state)?;
+        let update = pending.update.clone().ok_or_else(|| UpdateFailure::other("新しいバージョンがありません"))?;
+        stop_download(&mut pending);
+        let task = tauri::async_runtime::spawn(download(update, on_progress));
+        pending.download = Some(task.inner().abort_handle());
+        task
+    };
+    let downloaded = task.await.map_err(|_| UpdateFailure::other("ダウンロードをやめました"))??;
+    let mut pending = lock(&state)?;
+    pending.download = None;
+    pending.downloaded = Some(downloaded);
+    Ok(())
+}
+
+// 落としている途中のものを止め、落とし終えたものも捨てる
+#[tauri::command]
+pub fn cancel_update_download(window: WebviewWindow, state: State<'_, AppUpdate>) -> Result<(), UpdateFailure> {
+    require_main(&window)?;
+    stop_download(&mut *lock(&state)?);
+    Ok(())
+}
+
+fn stop_download(pending: &mut Pending) {
+    if let Some(download) = pending.download.take() {
+        download.abort();
+    }
+    pending.downloaded = None;
+}
+
+async fn download(update: Update, on_progress: Channel<u8>) -> Result<(Update, Vec<u8>), UpdateFailure> {
     let mut received: u64 = 0;
     let mut last_percent = None;
     let bytes = update
@@ -152,20 +186,14 @@ pub async fn download_update(window: WebviewWindow, state: State<'_, AppUpdate>,
             || {},
         )
         .await?;
-    lock(&state)?.bytes = Some(bytes);
-    Ok(())
+    Ok((update, bytes))
 }
 
 // 落としてあるものに、アプリを入れ替える。動いているアプリは、開き直すまで前のバージョンのまま
 #[tauri::command]
 pub async fn install_update(window: WebviewWindow, state: State<'_, AppUpdate>) -> Result<(), UpdateFailure> {
     require_main(&window)?;
-    let (update, bytes) = {
-        let mut pending = lock(&state)?;
-        let bytes = pending.bytes.take().ok_or_else(|| UpdateFailure::other("新しいバージョンを落としていません"))?;
-        let update = pending.update.clone().ok_or_else(|| UpdateFailure::other("新しいバージョンがありません"))?;
-        (update, bytes)
-    };
+    let (update, bytes) = lock(&state)?.downloaded.take().ok_or_else(|| UpdateFailure::other("新しいバージョンを落としていません"))?;
     update.install(bytes)?;
     Ok(())
 }

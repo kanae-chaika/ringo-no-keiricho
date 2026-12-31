@@ -270,6 +270,7 @@ pub fn run() {
             write_settings,
             app_update::check_update,
             app_update::download_update,
+            app_update::cancel_update_download,
             app_update::install_update,
             app_update::restart_app,
             #[cfg(target_os = "macos")]

@@ -41,6 +41,8 @@ export interface AppUpdater {
   check(): Promise<AppUpdateCheck>
   // 落とすだけで、まだ入れ替えない。onProgress は進み具合（%）
   download(onProgress: (percent: number) => void): Promise<void>
+  // 落としている途中なら止め、落としたものを捨てる
+  cancelDownload(): Promise<void>
   // 落としたものに入れ替える。開き直すまでは、前のバージョンのまま動く
   install(): Promise<void>
   // アプリを開き直す。閉じる要求・終了の要求は来ないので、保存を終えてから呼ぶ

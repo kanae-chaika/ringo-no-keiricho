@@ -10,6 +10,7 @@ import UpdateButton from '../components/UpdateButton.vue'
 import { formatMonthDayTime } from '../components/format'
 import { historyKey, isComposingKey, keyLabel } from '../components/keyboard'
 import { useAppContext } from '../stores/appContext'
+import { useBookWindow } from '../stores/bookWindow'
 import { describeOpenFailure, describeReadFailure, describeOperationFailure, isBookFileMissing, openFailureGuide, withoutErrorPaths } from '../stores/errorText'
 import type { OpenLedgerFailure, RecentBookEntry } from '../stores/ledger'
 import type { PageId } from '../stores/pages'
@@ -167,11 +168,13 @@ async function removeBook(folder: string): Promise<void> {
 // 帳簿を作る窓。出していなければ null
 const creating = ref<'new' | 'import' | null>(null)
 
+const { update } = useBookWindow()
+
 // 窓を出している間は動かさない（ヘッダーの「戻る」のキーと同じ）
 function onKeydown(event: KeyboardEvent): void {
   if (session.leftBook.value === null || event.repeat || isComposingKey(event) || historyKey(event) !== 'back') return
   event.preventDefault()
-  if (creating.value !== null || store.lockQuestion.value !== null || store.isConflictNoticeShown.value || store.closeQuestion.value !== null) return
+  if (creating.value !== null || store.lockQuestion.value !== null || store.isConflictNoticeShown.value || store.closeQuestion.value !== null || (update !== null && update.dialog.value !== null)) return
   void returnToBook()
 }
 onMounted(() => window.addEventListener('keydown', onKeydown))

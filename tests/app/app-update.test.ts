@@ -3,7 +3,7 @@ import { enableAutoUnmount, flushPromises } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AppUpdateError } from '../../src/storage/types'
 import type { AppUpdater, LedgerStorage } from '../../src/storage/types'
-import { dialogTitle as titleOf } from './deleteConfirm'
+import { dialogButtonNames, dialogTitle as titleOf } from './deleteConfirm'
 import { clickableByName, click, hasClickable, mountApp, storageWithLedgers } from './mountApp'
 import { clickInDialog as clickIn } from './procedures'
 import { TEST_YEAR, yearFolderOf } from './support'
@@ -25,6 +25,7 @@ async function mountWithUpdater(overrides: Partial<AppUpdater> = {}) {
   const updater: AppUpdater = {
     check: async () => ({ currentVersion: '0.1.0', newVersion: '0.2.0' }),
     download: async () => { calls.push('download') },
+    cancelDownload: async () => { calls.push('cancel') },
     install: async () => { calls.push('install') },
     restart: async () => { calls.push('restart') },
     onCheckRequested: (handler) => { state.requestCheck = handler; return () => {} },
@@ -108,17 +109,29 @@ describe('アプリの更新', () => {
     expect(mounted.store.canEditLedger.value).toBe(true)
   })
 
-  it('落としている途中でやめたら、落とし終えても入れ替えない', async () => {
+  it('前のアプリを元の場所に戻せなかったら、アプリの場所を出し、やり直しは出さない', async () => {
+    const mounted = await mountWithUpdater({ install: async () => { throw new AppUpdateError('notRestored', '/架空/前のアプリ.app') } })
+    await click(clickableByName(mounted.wrapper, BUTTON))
+
+    await clickInDialog('更新')
+    await vi.waitFor(() => expect(dialogTitle()).toBe('更新できませんでした'))
+    expect(requireDialog().textContent).toContain('/架空/前のアプリ.app')
+    expect(requireDialog().textContent).not.toContain('今のバージョンのまま使えます')
+    expect(dialogButtonNames(requireDialog())).toEqual(['閉じる'])
+  })
+
+  it('落としている間はフォーカスを窓に置く。途中でやめたら、ダウンロードを止め、落とし終えても入れ替えない', async () => {
     let finish = () => {}
     const mounted = await mountWithUpdater({ download: () => new Promise<void>((resolve) => { finish = resolve }) })
     await click(clickableByName(mounted.wrapper, BUTTON))
     await clickInDialog('更新')
+    expect(document.activeElement).toBe(requireDialog())
     await clickInDialog('やめる')
     finish()
     await flushPromises()
 
     expect(document.querySelector('dialog')).toBeNull()
-    expect(mounted.calls).toEqual([])
+    expect(mounted.calls).toEqual(['cancel'])
   })
 
   it('起動したときの確認に失敗しても、何も出さない。メニューから確かめたときは、理由を出す', async () => {

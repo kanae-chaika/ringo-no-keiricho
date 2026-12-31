@@ -175,6 +175,7 @@ function appUpdater(): AppUpdater {
   return {
     check: () => invokeUpdate<AppUpdateCheck>('check_update'),
     download: (onProgress) => invokeUpdate('download_update', { onProgress: new Channel<number>(onProgress) }),
+    cancelDownload: () => invokeUpdate('cancel_update_download'),
     install: () => invokeUpdate('install_update'),
     restart: () => invokeUpdate('restart_app'),
     onCheckRequested: (handler) => {

@@ -30,11 +30,12 @@ describe('latest.json を作る', () => {
     })
   })
 
-  it('公開鍵が空・鍵の組が違う・中身が違うときは作らない', () => {
+  it('公開鍵が空・公開鍵に余分な空白がある・鍵の組が違う・中身が違うときは作らない', () => {
     const key = createKey('aaaaaaaa')
     const signature = key.sign(archive)
 
     expect(() => makeLatestJson({ ...base, signature, pubkey: '' })).toThrow('pubkey が空です')
+    expect(() => makeLatestJson({ ...base, signature, pubkey: `${key.pubkey}\n` })).toThrow('余分な文字')
     expect(() => makeLatestJson({ ...base, signature, pubkey: createKey('bbbbbbbb').pubkey })).toThrow('組が違います')
     expect(() => makeLatestJson({ ...base, archive: Buffer.from('other'), signature, pubkey: key.pubkey })).toThrow('署名が正しくありません')
   })

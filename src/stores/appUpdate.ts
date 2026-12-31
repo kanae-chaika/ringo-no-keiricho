@@ -2,7 +2,7 @@
 // 起動したときの確認は、失敗しても何も出さない。落とす・入れ替えるのは、使う人が「更新」を押したときだけ。
 // 入れ替える前に帳簿の保存とバックアップを終え、入れ替えたあとに、アプリの終了と同じ手順で帳簿を閉じてから開き直す。
 import { computed, shallowRef } from 'vue'
-import type { AppUpdater } from '../storage/types'
+import { AppUpdateError, type AppUpdater } from '../storage/types'
 import { describeUpdateFailure, errorMessage } from './errorText'
 
 // 保存できない変更が残っているので、入れ替えなかった。message は保存できなかった理由
@@ -16,8 +16,8 @@ export type UpdateDialogState =
   | { type: 'downloading'; version: string; percent: number | null }
   // 保存して入れ替えている間。やめられない
   | { type: 'installing'; version: string }
-  // retry は「もう一度試す」でやり直すこと
-  | { type: 'failed'; message: string; retry: 'check' | 'update' }
+  // retry は「もう一度試す」でやり直すこと。null は、アプリが元の場所に無く、やり直せないとき
+  | { type: 'failed'; message: string; retry: 'check' | 'update' | null }
   // 入れ替えは済んだが、帳簿を閉じられないので開き直していない
   | { type: 'notRestarted' }
 
@@ -34,6 +34,8 @@ export function createAppUpdate({ updater, save, finish }: AppUpdateDeps) {
   const dialog = shallowRef<UpdateDialogState | null>(null)
   // 窓を閉じたあとに終わった、前の確認・前に落としたものの結果を使わないための番号
   let runNo = 0
+  // 前のダウンロードを止める要求。次のダウンロードを止めないように、終わるのを待ってから始める
+  let canceling: Promise<void> = Promise.resolve()
 
   async function checkAtStartup(): Promise<void> {
     try {
@@ -69,6 +71,8 @@ export function createAppUpdate({ updater, save, finish }: AppUpdateDeps) {
     const run = ++runNo
     dialog.value = { type: 'downloading', version, percent: null }
     try {
+      await canceling
+      if (run !== runNo) return
       await updater.download((percent) => {
         if (run === runNo && dialog.value?.type === 'downloading') dialog.value = { type: 'downloading', version, percent }
       })
@@ -81,7 +85,9 @@ export function createAppUpdate({ updater, save, finish }: AppUpdateDeps) {
       const message = error instanceof UnsavedBeforeUpdateError
         ? `保存できていない変更があるので、更新しませんでした。${errorMessage(error)}`
         : describeUpdateFailure(error)
-      dialog.value = { type: 'failed', message, retry: 'update' }
+      const isAppMissing = error instanceof AppUpdateError && error.kind === 'notRestored'
+      if (isAppMissing) newVersion.value = null
+      dialog.value = { type: 'failed', message, retry: isAppMissing ? null : 'update' }
       return
     }
     try {
@@ -100,6 +106,9 @@ export function createAppUpdate({ updater, save, finish }: AppUpdateDeps) {
 
   function closeDialog(): void {
     if (dialog.value?.type === 'installing') return
+    if (dialog.value?.type === 'downloading') {
+      canceling = updater.cancelDownload().catch((error: unknown) => console.error('ダウンロードを止められない', error))
+    }
     runNo += 1
     dialog.value = null
   }

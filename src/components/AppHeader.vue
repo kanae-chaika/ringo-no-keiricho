@@ -123,7 +123,8 @@ watch(
 // 画面が止めている間（ブックマークの変更の画面を出している間）も動かさない。
 // command + S は「現在の時点を保存」。既定の動き（ページの保存）は、いつも止める。押し続けのキーと、上の窓を出している間は動かさない
 const isDialogShown = computed(
-  () => session.procedureNotice.value !== null || store.openingRebuildQuestion.value !== null || store.isConflictNoticeShown.value || store.lockQuestion.value !== null,
+  () => session.procedureNotice.value !== null || store.openingRebuildQuestion.value !== null || store.isConflictNoticeShown.value || store.lockQuestion.value !== null
+    || (book.update !== null && book.update.dialog.value !== null),
 )
 
 function onKeydown(event: KeyboardEvent): void {

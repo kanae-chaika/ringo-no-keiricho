@@ -3,12 +3,17 @@
 // 出すかどうかは store（stores/appUpdate.ts）が決め、App が出している間だけこの部品を置く。
 // 開いたときのフォーカスは、窓そのものに置く（入力の途中で開いても、打っていたキーで更新を始めないため）。
 // 窓の中のキーは、後ろの画面（command + Z など）へ伝えない。
+import { ref, watch } from 'vue'
 import type { AppUpdate, UpdateDialogState } from '../stores/appUpdate'
 import AlertDialog from './AlertDialog.vue'
 
-defineProps<{ update: AppUpdate; state: UpdateDialogState }>()
+const props = defineProps<{ update: AppUpdate; state: UpdateDialogState }>()
 
 const emit = defineEmits<{ returnFocus: [] }>()
+
+// 進むたびに、押したボタンが押せなくなったり消えたりしてフォーカスが外れ、後ろの画面へキーが届くので、窓そのものに置き直す
+const dialog = ref<InstanceType<typeof AlertDialog> | null>(null)
+watch(() => props.state.type, () => (dialog.value?.$el as HTMLElement | undefined)?.focus(), { flush: 'post' })
 
 function titleOf(state: UpdateDialogState): string {
   switch (state.type) {
@@ -25,7 +30,7 @@ function titleOf(state: UpdateDialogState): string {
 
 <template>
   <Teleport to="body">
-    <AlertDialog is-focused-on-dialog :is-busy="state.type === 'installing'" @cancel="update.closeDialog()" @return-focus="emit('returnFocus')" @keydown.stop>
+    <AlertDialog ref="dialog" is-focused-on-dialog :is-busy="state.type === 'installing'" @cancel="update.closeDialog()" @return-focus="emit('returnFocus')" @keydown.stop>
       <template #title>{{ titleOf(state) }}</template>
       <template #body>
         <div v-if="state.type === 'latest'">今のバージョンは {{ state.version }} です</div>
@@ -34,7 +39,7 @@ function titleOf(state: UpdateDialogState): string {
         </div>
         <template v-else-if="state.type === 'failed'">
           <div>{{ state.message }}</div>
-          <div>今のバージョンのまま使えます。</div>
+          <div v-if="state.retry !== null">今のバージョンのまま使えます。</div>
         </template>
         <div v-else-if="state.type === 'notRestarted'">帳簿を閉じられなかったので、開き直していません。保存できたことを確かめてから、アプリを終了して、開き直してください。</div>
         <div role="status">
@@ -43,7 +48,7 @@ function titleOf(state: UpdateDialogState): string {
         </div>
       </template>
       <template #actions>
-        <template v-if="state.type === 'latest' || state.type === 'notRestarted'">
+        <template v-if="state.type === 'latest' || state.type === 'notRestarted' || (state.type === 'failed' && state.retry === null)">
           <button type="button" class="b" @click="update.closeDialog()">閉じる</button>
         </template>
         <template v-else>
