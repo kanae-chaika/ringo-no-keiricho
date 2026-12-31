@@ -3,13 +3,14 @@ import { enableAutoUnmount, flushPromises } from '@vue/test-utils'
 import type { DOMWrapper, VueWrapper } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
 import { isAssetAccount } from '@core/closing'
+import { formatDateTime } from '../../src/stores/dateTime'
 import type { LedgerStore } from '../../src/stores/ledger'
 import { addAsset, assetOf, cameraValues, depreciationVouchersOf, laptopValues, updateAsset } from './assets'
 import { settingField, settingForm } from './cardPage'
 import { alertTexts, press } from './cashbookInput'
 import { DELETE_DESCRIPTION, cancelDelete, confirmDelete, dialogButtonNames, requireDeleteDialog } from './deleteConfirm'
 import { click, clickableByName, compact, firstMissingInOrder, hasClickable, textOf, tableBodyOfHeading } from './mountApp'
-import { openNoticeDialog } from './procedures'
+import { clickInDialog, openNoticeDialog } from './procedures'
 import { accountByName, createFilledBook, createYearsStorage, mainOf, mountBook, openWith, openYearOf, settle, setupWorkStore } from './yearsPage'
 
 enableAutoUnmount(afterEach)
@@ -24,6 +25,7 @@ const PAGE_NAME = '資産管理台帳'
 const ADD = '＋ 減価償却する資産を追加'
 const ASSET_COLUMNS = ['資産の名前', '', '取得日', '取得価額', '償却方法', '耐用年数', '償却率', '期首の帳簿価額', '今期の償却費', '事業割合', '経費に入る額', '期末の帳簿価額']
 const JOURNAL_COLUMNS = ['日付', '借方', '金額', '貸方', '金額', '摘要']
+const JOURNAL_NOTE = '資産を追加すると、12月31日の仕訳として自動で帳簿に入ります。'
 const OPENING_LABEL = '期首の帳簿価額'
 const OPENING_RANGE_MESSAGE = '期首の帳簿価額は、1円から取得価額までの数字で入れてください'
 const TOO_OLD_MESSAGE = '2007年4月1日より前に取得した資産は、登録できません'
@@ -44,14 +46,26 @@ async function mountAssetsPage(prepare: Prepare = () => undefined) {
   return { ...target, ...mounted, folder, equipment }
 }
 
-// 見出しの行（cells の文字が labels と同じ行）に続く、表の行のセルの文字
-function rowsAfterHeader(wrapper: VueWrapper, labels: readonly string[]): string[][] {
-  const header = mainOf(wrapper)
+// 資産の勘定科目を全部、「表示」から外す
+function hideAssetAccounts(work: LedgerStore): void {
+  for (const account of openYearOf(work).accounts.filter((item) => isAssetAccount(item))) {
+    expect(work.changeAccounts({ type: 'setVisible', id: account.id, isVisible: false })).toEqual({ ok: true })
+  }
+}
+
+// 見出しの行（cells の文字が labels と同じ行）。表が出ていなければ undefined
+function headerRow(wrapper: VueWrapper, labels: readonly string[]): DOMWrapper<Element> | undefined {
+  return mainOf(wrapper)
     .findAll('*')
     .find((item) => {
       const cells = Array.from(item.element.children)
       return cells.length === labels.length && cells.every((cell, index) => compact(cell.textContent ?? '') === labels[index])
     })
+}
+
+// 見出しの行に続く、表の行のセルの文字
+function rowsAfterHeader(wrapper: VueWrapper, labels: readonly string[]): string[][] {
+  const header = headerRow(wrapper, labels)
   if (header === undefined) throw new Error(`見出しの行（${labels.join('・')}）がない`)
   const rows: string[][] = []
   for (let row = tableBodyOfHeading(header.element).firstElementChild; row !== null; row = row.nextElementSibling) {
@@ -133,6 +147,31 @@ async function fillLaptop(wrapper: VueWrapper): Promise<void> {
   await input(wrapper, '事業割合').setValue('90')
 }
 
+// 資産が無く、入力できるとき: 初めの値の入力欄だけが出ていて、エラーは無い
+function expectOnlyEmptyForm(wrapper: VueWrapper, store: LedgerStore): void {
+  const main = mainOf(wrapper)
+  expect(main.get('h1').text()).toBe(PAGE_NAME)
+  expect(textOf(main)).toContain('減価償却する資産の一覧です。')
+  expect(main.findAll('button').map((button) => textOf(button))).toEqual(['追加'])
+  expect([headerRow(wrapper, ASSET_COLUMNS), headerRow(wrapper, JOURNAL_COLUMNS)]).toEqual([undefined, undefined])
+  expect(textOf(main)).not.toContain('減価償却の仕訳')
+  expect(textOf(main)).not.toContain(compact(JOURNAL_NOTE))
+
+  expect(settingForm(wrapper).attributes('aria-label')).toBe('減価償却する資産を追加')
+  expect(['資産の名前', '取得日', '取得価額', '耐用年数', '事業割合'].map((label) => input(wrapper, label).element.value)).toEqual(['', '', '', '4', '100'])
+  expect(select(wrapper, '勘定科目').element.value).toBe(firstAssetAccountId(store))
+  expect(alertTexts(wrapper)).toEqual([])
+  expect(main.findAll('.has-error, [aria-invalid="true"]')).toHaveLength(0)
+}
+
+// 資産が無く、入力できないとき: 題名と説明のほかは「資産はまだありません」だけ
+function expectOnlyEmptyMessage(wrapper: VueWrapper): void {
+  expect(textOf(mainOf(wrapper))).toBe(compact(`${PAGE_NAME}減価償却する資産の一覧です。資産はまだありません`))
+  expect(isFormOpen(wrapper)).toBe(false)
+}
+
+const firstAssetAccountId = (store: LedgerStore): string | undefined => openYearOf(store).accounts.find((account) => isAssetAccount(account) && account.visible)?.id
+
 const CAMERA_ROW = ['デジタルカメラ', '修正', '2026/5/20', '360,000', '定額法', '5', '0.200', '360,000', '48,000', '80%', '38,400', '312,000']
 const CAMERA_JOURNAL = [
   ['12/31決算整理', '減価償却費', '38,400', '工具器具備品', '48,000', 'デジタルカメラ'],
@@ -140,18 +179,71 @@ const CAMERA_JOURNAL = [
 ]
 
 describe('資産管理台帳を出す', () => {
-  it('メニューの「資産管理台帳」から出て、題名・説明文・資産の表・減価償却の仕訳の表がある', async () => {
-    const { wrapper } = await mountAssetsPage()
-    const main = mainOf(wrapper)
+  it('資産が無いときは、メニューから出すと、初めの値の入力欄だけを出す。カーソルは欄に入れず、エラーも出さない', async () => {
+    const { wrapper, store } = await mountAssetsPage()
 
-    expect(main.get('h1').text()).toBe(PAGE_NAME)
-    expect(textOf(main)).toContain('減価償却する資産の一覧です。')
-    expect(assetRows(wrapper)).toEqual([])
-    expect(main.get('h2').text()).toBe('減価償却の仕訳')
-    expect(textOf(main)).toContain(compact('資産を追加すると、12月31日の仕訳として自動で帳簿に入ります。'))
-    expect(journalRows(wrapper)).toEqual([])
-    expect(isFormOpen(wrapper)).toBe(false)
-    expect(hasClickable(main, ADD)).toBe(true)
+    expectOnlyEmptyForm(wrapper, store)
+    expect(settingForm(wrapper).element.contains(document.activeElement)).toBe(false)
+  })
+
+  it('資産が無い確定済みの年度では「資産はまだありません」だけを出し、画面を開いたまま確定を取り消すと入力欄、確定すると文に替わる', async () => {
+    const { wrapper, store } = await mountAssetsPage(async (work) => {
+      expect(await work.closeYear()).toEqual({ ok: true })
+    })
+    expectOnlyEmptyMessage(wrapper)
+
+    expect(await store.reopenYear()).toEqual({ ok: true })
+    await settle(store)
+    expectOnlyEmptyForm(wrapper, store)
+
+    expect(await store.closeYear()).toEqual({ ok: true })
+    await settle(store)
+    expectOnlyEmptyMessage(wrapper)
+  })
+
+  it('資産が無い帳簿を閲覧のみで開いたときも、「資産はまだありません」だけを出す', async () => {
+    const { wrapper, store, session, storage, folder } = await mountAssetsPage()
+    // いったんはじめの画面に戻り（自分の印を消す）、ほかの端末の新しい印を置いてから、閲覧のみで開き直す
+    session.showStart()
+    await settle(store)
+    // 画面の時計は呼ぶたびに1分進むので、印が古い（5分より前）と扱われないよう、今より後の時刻にする
+    const lockedAt = formatDateTime(new Date('2027-01-10T23:00:00+09:00'))
+    const otherLock = { deviceId: 'd_bbbbbbbbbbbb', deviceName: null, openedAt: lockedAt, heartbeatAt: lockedAt }
+    await storage.saveText(folder, 'locks/d_bbbbbbbbbbbb.json', `${JSON.stringify(otherLock)}\n`, 'd_bbbbbbbbbbbb')
+    const opening = session.openBook(folder)
+    await flushPromises()
+    const lockDialog = openNoticeDialog()
+    if (lockDialog === null) throw new Error('ほかのパソコンで開いているときの窓が出ていない')
+    await clickInDialog(lockDialog, '閲覧のみで開く')
+    await opening
+    await flushPromises()
+    expect([store.isReadOnly.value, openYearOf(store).status]).toEqual([true, 'open'])
+
+    await click(clickableByName(wrapper.get('nav'), PAGE_NAME))
+
+    expectOnlyEmptyMessage(wrapper)
+  })
+
+  it('画面を出したまま別の帳簿に切り替わると、打ちかけの値と理由を残さず、切り替えた先の初めの値の入力欄を出す', async () => {
+    let other = ''
+    const { wrapper, store } = await mountAssetsPage(async (work) => {
+      other = await createFilledBook(work, { year: YEAR, officeName: '架空の別の事業所' })
+      // 切り替えた先では、勘定科目の初めの値が変わるようにする
+      const first = firstAssetAccountId(work)
+      if (first === undefined) throw new Error('資産の勘定科目が無い')
+      expect(work.changeAccounts({ type: 'setVisible', id: first, isVisible: false })).toEqual({ ok: true })
+    })
+    const accountBefore = select(wrapper, '勘定科目').element.value
+    await fillCamera(wrapper)
+    await input(wrapper, '資産の名前').setValue('')
+    await pressInForm(wrapper, store, '追加')
+    expect(alertTexts(wrapper)).toEqual(['名前を入れてください'])
+
+    await openWith(store, other)
+    await settle(store)
+
+    expectOnlyEmptyForm(wrapper, store)
+    expect(select(wrapper, '勘定科目').element.value).not.toBe(accountBefore)
   })
 
   it('登録してある資産を、表の12列と合計の行、仕訳の表に出す', async () => {
@@ -168,12 +260,9 @@ describe('資産管理台帳を出す', () => {
 })
 
 describe('資産を追加する', () => {
-  it('「＋ 減価償却する資産を追加」で入力欄が開き、資産の種類で耐用年数と償却率が入り、今期の償却費と経費に入る額がすぐ出る', async () => {
+  it('入力欄では、資産の種類で耐用年数と償却率が入り、今期の償却費と経費に入る額がすぐ出る', async () => {
     const { wrapper } = await mountAssetsPage()
 
-    await openAddForm(wrapper)
-
-    expect(settingForm(wrapper).attributes('aria-label')).toBe('減価償却する資産を追加')
     expect(select(wrapper, '償却方法').findAll('option').map((option) => option.text())).toEqual(['定額法'])
     expect(select(wrapper, '勘定科目').findAll('option').map((option) => option.text())).toEqual(expect.arrayContaining(['工具器具備品', '車両運搬具', '建物']))
     expect(select(wrapper, '勘定科目').findAll('option').map((option) => option.text())).not.toContain('減価償却累計額')
@@ -213,15 +302,30 @@ describe('資産を追加する', () => {
     expect(textOf(mainOf(wrapper))).not.toContain('今年')
   })
 
-  it('「追加」で、資産が表に入り、12月31日の決算整理の仕訳が仕訳の表と帳簿に入る。入力欄は閉じる', async () => {
-    const { wrapper, store } = await mountAssetsPage()
+  it('資産があるときは、「＋ 減価償却する資産を追加」か「修正」で入力欄を開くと、名前の欄にカーソルが入る', async () => {
+    const { wrapper, store } = await mountAssetsPage((work, equipment) => {
+      addAsset(work, cameraValues({ equipment }))
+    })
+
     await openAddForm(wrapper)
+    expect(document.activeElement).toBe(input(wrapper, '資産の名前').element)
+    await pressInForm(wrapper, store, 'やめる')
+
+    await openEditForm(wrapper, 'デジタルカメラ')
+    expect(document.activeElement).toBe(input(wrapper, '資産の名前').element)
+  })
+
+  it('1つ目を「追加」すると、2つの表と追加のボタンに替わり、12月31日の決算整理の仕訳が帳簿に入る。入力欄は閉じる', async () => {
+    const { wrapper, store } = await mountAssetsPage()
     await fillCamera(wrapper)
 
     await pressInForm(wrapper, store, '追加')
 
     expect(alertTexts(wrapper)).toEqual([])
     expect(isFormOpen(wrapper)).toBe(false)
+    expect(hasClickable(mainOf(wrapper), ADD)).toBe(true)
+    expect(mainOf(wrapper).get('h2').text()).toBe('減価償却の仕訳')
+    expect(textOf(mainOf(wrapper))).toContain(compact(JOURNAL_NOTE))
     expect(assetRows(wrapper)).toEqual([CAMERA_ROW])
     expect(totalRow(wrapper)).toEqual(['合計', '', '', '360,000', '', '', '', '360,000', '48,000', '', '38,400', '312,000'])
     expect(journalRows(wrapper)).toEqual(CAMERA_JOURNAL)
@@ -233,7 +337,6 @@ describe('資産を追加する', () => {
 
   it('取得価額が10万円未満でも、止めず、知らせも出さずに入る', async () => {
     const { wrapper, store } = await mountAssetsPage()
-    await openAddForm(wrapper)
     await fillCamera(wrapper)
     await input(wrapper, '取得価額').setValue('99999')
 
@@ -245,21 +348,22 @@ describe('資産を追加する', () => {
   })
 
   it('「やめる」で、帳簿を変えずに入力欄を閉じる', async () => {
-    const { wrapper, store } = await mountAssetsPage()
+    const { wrapper, store } = await mountAssetsPage((work, equipment) => {
+      addAsset(work, cameraValues({ equipment }))
+    })
     const before = openYearOf(store)
     await openAddForm(wrapper)
-    await fillCamera(wrapper)
+    await fillLaptop(wrapper)
 
     await pressInForm(wrapper, store, 'やめる')
 
     expect(isFormOpen(wrapper)).toBe(false)
     expect(openYearOf(store)).toEqual(before)
-    expect(assetRows(wrapper)).toEqual([])
+    expect(assetRows(wrapper)).toEqual([CAMERA_ROW])
   })
 
-  it('追加したあと ⌘Z で取り消すと、資産の表と仕訳の表から消える', async () => {
+  it('1つ目を追加したあと ⌘Z で取り消すと空の入力欄に戻り、⇧⌘Z でやり直すと表に戻って入力欄は残らない', async () => {
     const { wrapper, store } = await mountAssetsPage()
-    await openAddForm(wrapper)
     await fillCamera(wrapper)
     await pressInForm(wrapper, store, '追加')
     expect(assetRows(wrapper)).toHaveLength(1)
@@ -267,17 +371,55 @@ describe('資産を追加する', () => {
     await press('z', { metaKey: true })
     await settle(store)
 
-    expect(assetRows(wrapper)).toEqual([])
-    expect(journalRows(wrapper)).toEqual([])
+    expectOnlyEmptyForm(wrapper, store)
     expect(openYearOf(store).assets).toEqual([])
     expect(depreciationVouchersOf(openYearOf(store))).toEqual([])
+
+    await press('z', { metaKey: true, shiftKey: true })
+    await settle(store)
+
+    expect(isFormOpen(wrapper)).toBe(false)
+    expect(assetRows(wrapper)).toEqual([CAMERA_ROW])
+    expect(journalRows(wrapper)).toEqual(CAMERA_JOURNAL)
+  })
+
+  it('初めから出ている入力欄は、勘定科目の「表示」が ⌘Z・⇧⌘Z で変わると、表示する勘定科目を選び直す。打った値は残り、表示しない勘定科目では登録しない', async () => {
+    const { wrapper, store } = await mountAssetsPage(hideAssetAccounts)
+    const shown = openYearOf(store).accounts.find((item) => isAssetAccount(item))
+    if (shown === undefined) throw new Error('資産の勘定科目が無い')
+    // 勘定科目の「表示」を変えてから、資産管理台帳を出し直す
+    await click(clickableByName(wrapper.get('nav'), '出納帳'))
+    expect(store.changeAccounts({ type: 'setVisible', id: shown.id, isVisible: true })).toEqual({ ok: true })
+    await click(clickableByName(wrapper.get('nav'), PAGE_NAME))
+    const account = () => select(wrapper, '勘定科目')
+    const choices = () => account().findAll('option').map((option) => option.element.value)
+    expect([account().element.value, choices()]).toEqual([shown.id, [shown.id]])
+
+    await press('z', { metaKey: true })
+    await settle(store)
+    expect(openYearOf(store).accounts.find((item) => item.id === shown.id)?.visible).toBe(false)
+    expect([account().element.value, choices()]).toEqual(['', []])
+
+    await input(wrapper, '資産の名前').setValue('デジタルカメラ')
+    await input(wrapper, '取得日').setValue('5/20')
+    await input(wrapper, '取得価額').setValue('360000')
+    await pressInForm(wrapper, store, '追加')
+    expect(openYearOf(store).assets).toEqual([])
+
+    await press('z', { metaKey: true, shiftKey: true })
+    await settle(store)
+    expect([account().element.value, choices()]).toEqual([shown.id, [shown.id]])
+    expect(['資産の名前', '取得日', '取得価額'].map((label) => input(wrapper, label).element.value)).toEqual(['デジタルカメラ', '5/20', '360000'])
+
+    await pressInForm(wrapper, store, '追加')
+    expect(openYearOf(store).assets.map((asset) => asset.accountId)).toEqual([shown.id])
+    expect(journalRows(wrapper)[0][3]).toBe(compact(shown.name))
   })
 })
 
 describe('入れられない値', () => {
   it.each(['=カメラ', '+カメラ', '-カメラ', '＝カメラ', '＋カメラ', '－カメラ', '−カメラ'])('名前が「%s」のときは追加せず、理由を出す（先頭が式の記号）', async (name) => {
     const { wrapper, store } = await mountAssetsPage()
-    await openAddForm(wrapper)
     await fillCamera(wrapper, name)
 
     await pressInForm(wrapper, store, '追加')
@@ -290,7 +432,6 @@ describe('入れられない値', () => {
 
   it.each(['@カメラ', 'カメラ-2', 'A=B'])('名前が「%s」の資産は追加でき、仕訳の摘要がその名前になる', async (name) => {
     const { wrapper, store } = await mountAssetsPage()
-    await openAddForm(wrapper)
     await fillCamera(wrapper, name)
 
     await pressInForm(wrapper, store, '追加')
@@ -302,7 +443,6 @@ describe('入れられない値', () => {
 
   it('取得日が2007年3月31日以前のときは追加せず、「2007年4月1日より前に取得した資産は、登録できません」と出す', async () => {
     const { wrapper, store } = await mountAssetsPage()
-    await openAddForm(wrapper)
     await fillCamera(wrapper)
     await input(wrapper, '取得日').setValue('2007/3/31')
 
@@ -317,7 +457,6 @@ describe('入れられない値', () => {
     ['取得価額 + 1円', '240001'],
   ])('期首の帳簿価額が%sのときは追加せず、「期首の帳簿価額は、1円から取得価額までの数字で入れてください」と出す', async (_label, opening) => {
     const { wrapper, store } = await mountAssetsPage()
-    await openAddForm(wrapper)
     await fillLaptop(wrapper)
     await input(wrapper, OPENING_LABEL).setValue(opening)
 
@@ -332,7 +471,6 @@ describe('入れられない値', () => {
 
   it('手で修正した期首の帳簿価額より取得価額を下げると、同じ理由を出して保存させない', async () => {
     const { wrapper, store } = await mountAssetsPage()
-    await openAddForm(wrapper)
     await fillLaptop(wrapper)
     await input(wrapper, OPENING_LABEL).setValue('150000')
     await input(wrapper, '取得価額').setValue('120000')
@@ -347,7 +485,6 @@ describe('入れられない値', () => {
 describe('期首の帳簿価額の欄', () => {
   it('取得日が年度より前の資産にだけ出て、手で修正するまでは、取得日・取得価額・耐用年数に合わせて計算し直す', async () => {
     const { wrapper } = await mountAssetsPage()
-    await openAddForm(wrapper)
     await fillCamera(wrapper)
     expect(hasField(wrapper, OPENING_LABEL)).toBe(false)
 
@@ -374,7 +511,6 @@ describe('期首の帳簿価額の欄', () => {
 
   it('手で修正したあとは、取得価額・耐用年数・取得日を変えても、入れた値が残る。追加すると、その値から償却する', async () => {
     const { wrapper, store } = await mountAssetsPage()
-    await openAddForm(wrapper)
     await fillLaptop(wrapper)
 
     await input(wrapper, OPENING_LABEL).setValue('150000')
@@ -483,7 +619,6 @@ describe('取得日の欄の打ち方', () => {
 
   it('[SCN-ADJ-2-P1] 年の無い形（520）は、欄を離れると 5/20 の形にそろう', async () => {
     const { wrapper } = await mountAssetsPage()
-    await openAddForm(wrapper)
     await fillCamera(wrapper)
     await input(wrapper, '取得日').setValue('520')
 
@@ -496,7 +631,6 @@ describe('取得日の欄の打ち方', () => {
 
   it('[SCN-ADJ-2-N1] 年付きの形（2024/5/20）は、欄を離れても打ったまま残り、期首の帳簿価額の欄が出ている', async () => {
     const { wrapper } = await mountAssetsPage()
-    await openAddForm(wrapper)
     await fillCamera(wrapper)
     await input(wrapper, '取得日').setValue('2024/5/20')
 
@@ -508,7 +642,6 @@ describe('取得日の欄の打ち方', () => {
 
   it('[SCN-ADJ-2-P2] 年の無い形の日付で + を押すと1日後、- を押すと1日前になり、キーの文字は入らない', async () => {
     const { wrapper } = await mountAssetsPage()
-    await openAddForm(wrapper)
     await fillCamera(wrapper)
 
     expect(await pressInAcquired(wrapper, '+')).toBe(true)
@@ -523,7 +656,6 @@ describe('取得日の欄の打ち方', () => {
 
   it('[SCN-ADJ-2-N2] 年付きの形の日付で + を押しても、日付は変わらず、キーの文字も入らない', async () => {
     const { wrapper } = await mountAssetsPage()
-    await openAddForm(wrapper)
     await fillLaptop(wrapper)
 
     expect(await pressInAcquired(wrapper, '+')).toBe(true)
@@ -534,7 +666,6 @@ describe('取得日の欄の打ち方', () => {
 
   it('T は、今日（2027-01-10）が年度の外なので日付を入れず、キーの文字も入らない', async () => {
     const { wrapper } = await mountAssetsPage()
-    await openAddForm(wrapper)
     await fillCamera(wrapper)
 
     expect(await pressInAcquired(wrapper, 't')).toBe(true)
@@ -544,7 +675,6 @@ describe('取得日の欄の打ち方', () => {
 
   it('label と欄のつながりは残る', async () => {
     const { wrapper } = await mountAssetsPage()
-    await openAddForm(wrapper)
     const field = input(wrapper, '取得日')
 
     expect(settingForm(wrapper).get(`label[for="${field.attributes('id')}"]`).text()).toBe('取得日')
@@ -576,7 +706,6 @@ describe('断る理由を出すとき（旧#73 の2）', () => {
     ['資産の名前', '=カメラ', '名前の先頭に「=」は使えません'],
   ])('%s の間違いは、打っている間は何も出さず、欄を離れると赤い枠だけにし、「追加」を押すと理由を出して追加しない', async (label, value, message) => {
     const { wrapper, store } = await mountAssetsPage()
-    await openAddForm(wrapper)
     await fillCamera(wrapper)
     const field = input(wrapper, label)
 
@@ -607,7 +736,6 @@ describe('断る理由を出すとき（旧#73 の2）', () => {
 
   it('期首の帳簿価額の間違いは、打っている間は何も出さず、欄を離れると赤い枠と aria-invalid だけにする', async () => {
     const { wrapper } = await mountAssetsPage()
-    await openAddForm(wrapper)
     await fillLaptop(wrapper)
     const field = input(wrapper, OPENING_LABEL)
 
@@ -631,12 +759,7 @@ describe('断る理由を出すとき（旧#73 の2）', () => {
 
   // 資産の勘定科目を全部、表示しない設定にすると、勘定科目の候補が無くなる（要件定義.md 5.8）
   it('勘定科目の候補が無いとき（足りない欄）は、欄を離れても何も出さず、「追加」を押すと理由を出し、欄を理由の文とつなぐ', async () => {
-    const { wrapper, store } = await mountAssetsPage((work) => {
-      for (const account of openYearOf(work).accounts.filter((item) => isAssetAccount(item))) {
-        expect(work.changeAccounts({ type: 'setVisible', id: account.id, isVisible: false })).toEqual({ ok: true })
-      }
-    })
-    await openAddForm(wrapper)
+    const { wrapper, store } = await mountAssetsPage(hideAssetAccounts)
     const field = () => select(wrapper, '勘定科目')
     expect(field().findAll('option')).toHaveLength(0)
     await input(wrapper, '資産の名前').setValue('デジタルカメラ')
@@ -663,7 +786,6 @@ describe('断る理由を出すとき（旧#73 の2）', () => {
 
   it('同じ入力欄で、押して出た理由は、また打ち始めると消え、離れても赤い枠だけで、もう一度押すとまた出る。正しい値にして離れると枠も消える', async () => {
     const { wrapper, store } = await mountAssetsPage()
-    await openAddForm(wrapper)
     await fillCamera(wrapper)
     const field = input(wrapper, '取得日')
     await typeInto(field, '2007/3/31')
@@ -690,7 +812,6 @@ describe('断る理由を出すとき（旧#73 の2）', () => {
 
   it('別のウインドウへ移っただけ（欄にフォーカスが残る blur）では、離れたことにせず、理由を出さない', async () => {
     const { wrapper } = await mountAssetsPage()
-    await openAddForm(wrapper)
     await fillCamera(wrapper)
     const field = input(wrapper, '取得日')
     await typeInto(field, '2007/3/31')
@@ -704,7 +825,6 @@ describe('断る理由を出すとき（旧#73 の2）', () => {
 
   it('空にした欄（足りない欄）は、欄を離れても出さず、「追加」を押したときに出す', async () => {
     const { wrapper, store } = await mountAssetsPage()
-    await openAddForm(wrapper)
     await fillCamera(wrapper)
     const field = input(wrapper, '資産の名前')
 
@@ -720,7 +840,9 @@ describe('断る理由を出すとき（旧#73 の2）', () => {
   })
 
   it('空欄のまま「追加」を押して理由を出したあと、「やめる」で閉じて開き直すと、理由を出さない', async () => {
-    const { wrapper, store } = await mountAssetsPage()
+    const { wrapper, store } = await mountAssetsPage((work, equipment) => {
+      addAsset(work, cameraValues({ equipment }))
+    })
     await openAddForm(wrapper)
     await pressInForm(wrapper, store, '追加')
     expect(alertTexts(wrapper)).toContain('名前を入れてください')
@@ -734,7 +856,6 @@ describe('断る理由を出すとき（旧#73 の2）', () => {
 
   it('間違いを打って離れずに「追加」を押したときも、今のまま理由を出して追加しない', async () => {
     const { wrapper, store } = await mountAssetsPage()
-    await openAddForm(wrapper)
     await fillCamera(wrapper)
     await typeInto(input(wrapper, '取得価額'), '0')
 
@@ -782,7 +903,6 @@ describe('金額の欄を押したとき', () => {
 
   it('期首の帳簿価額の欄も、押して入ると全部選ぶ。押しただけでは手で修正した扱いにならず、取得価額に追従する', async () => {
     const { wrapper } = await mountAssetsPage()
-    await openAddForm(wrapper)
     await fillLaptop(wrapper)
     const field = input(wrapper, OPENING_LABEL)
     expect(amountIn(wrapper, OPENING_LABEL)).toBe('195000')
@@ -799,7 +919,6 @@ describe('金額の欄を押したとき', () => {
 
   it('期首の帳簿価額の欄に1文字でも打つと、取得価額を変えても、打った値が残る', async () => {
     const { wrapper } = await mountAssetsPage()
-    await openAddForm(wrapper)
     await fillLaptop(wrapper)
     const field = input(wrapper, OPENING_LABEL)
     await pressToEnter(field)
@@ -853,7 +972,6 @@ describe('「この内容だと」の高さを取る見えない文', () => {
 
   it('追加の入力欄: 取得価額が空のときと入っているときで、見えない文とボタンの並びが同じ', async () => {
     const { wrapper } = await mountAssetsPage()
-    await openAddForm(wrapper)
     await fillCamera(wrapper)
     await input(wrapper, '取得価額').setValue('')
     const emptyTexts = hiddenTexts(wrapper)
@@ -866,7 +984,7 @@ describe('「この内容だと」の高さを取る見えない文', () => {
     expect(formText(wrapper)).toContain(compact('今期の償却費 48,000円（5月から12月の8か月分）'))
     expect(hiddenTexts(wrapper)).toEqual(emptyTexts)
     expect(buttonNames(wrapper)).toEqual(emptyButtons)
-    expect(emptyButtons).toEqual(['やめる', '追加'])
+    expect(emptyButtons).toEqual(['追加'])
     expectSizers(emptyTexts)
   })
 
@@ -890,7 +1008,6 @@ describe('「この内容だと」の高さを取る見えない文', () => {
 
   it('見える文は、見えない文より長くならない（取得価額が上限で、1月に取得した資産）', async () => {
     const { wrapper } = await mountAssetsPage()
-    await openAddForm(wrapper)
     await fillCamera(wrapper)
     // 99,999,999,999 × 0.200 = 19,999,999,999.8 → 20,000,000,000。事業割合100%
     await input(wrapper, '取得日').setValue('1/10')
@@ -910,7 +1027,6 @@ describe('「この内容だと」の高さを取る見えない文', () => {
 
   it('償却費が0円の資産の説明文も、重ねてある3つの文の1つ', async () => {
     const { wrapper } = await mountAssetsPage()
-    await openAddForm(wrapper)
     await fillLaptop(wrapper)
 
     await input(wrapper, OPENING_LABEL).setValue('1')
@@ -956,7 +1072,7 @@ describe('資産を修正・削除する', () => {
     expect(depreciationVouchersOf(openYearOf(store)).map((item) => [item.id, item.no])).toEqual([[voucher.id, voucher.no]])
   })
 
-  it('「この資産を削除」で、履歴に残る削除の確認の窓が出る。「やめる」では消えず、「削除」で資産と仕訳が消える', async () => {
+  it('「この資産を削除」で、履歴に残る削除の確認の窓が出る。「やめる」では消えず、「削除」で資産と仕訳が消えて空の入力欄に戻り、⌘Z で表に戻る', async () => {
     const { wrapper, store } = await mountWithCamera()
     const before = openYearOf(store)
     await openEditForm(wrapper, 'デジタルカメラ')
@@ -977,11 +1093,35 @@ describe('資産を修正・削除する', () => {
     await confirmDelete()
     await settle(store)
 
-    expect(isFormOpen(wrapper)).toBe(false)
-    expect(assetRows(wrapper)).toEqual([])
-    expect(journalRows(wrapper)).toEqual([])
+    expectOnlyEmptyForm(wrapper, store)
     expect(openYearOf(store).assets).toEqual([])
     expect(depreciationVouchersOf(openYearOf(store))).toEqual([])
+
+    await press('z', { metaKey: true })
+    await settle(store)
+
+    expect(isFormOpen(wrapper)).toBe(false)
+    expect(assetRows(wrapper)).toEqual([CAMERA_ROW])
+    expect(journalRows(wrapper)).toEqual(CAMERA_JOURNAL)
+  })
+
+  it('最後の資産を削除したあとの入力欄に打ちかけの値があるとき、⌘Z の1回目は値を初めに戻すだけで、2回目で削除を取り消す', async () => {
+    const { wrapper, store } = await mountWithCamera()
+    await openEditForm(wrapper, 'デジタルカメラ')
+    await click(clickableByName(settingForm(wrapper), 'この資産を削除'))
+    await confirmDelete()
+    await settle(store)
+    await fillLaptop(wrapper)
+
+    await press('z', { metaKey: true })
+    await settle(store)
+    expectOnlyEmptyForm(wrapper, store)
+    expect(openYearOf(store).assets).toEqual([])
+
+    await press('z', { metaKey: true })
+    await settle(store)
+    expect(isFormOpen(wrapper)).toBe(false)
+    expect(assetRows(wrapper)).toEqual([CAMERA_ROW])
   })
 
   it('確定済みの年度では、「＋ 減価償却する資産を追加」と「修正」を押せない。資産と仕訳は見える', async () => {
