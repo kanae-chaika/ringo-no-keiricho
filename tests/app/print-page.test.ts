@@ -57,6 +57,8 @@ async function mountBook(receiver = printReceiver()) {
   const { storage: inner, folder } = await setupSampleLedger({ editYear: (year) => asClosedYear(year, CLOSED_AT) })
   const storage = withPrintReceiver(inner, receiver)
   const mounted = await mountApp(storage, NOW)
+  await mounted.session.openBook(folder)
+  await flushPromises()
   return { ...mounted, storage, folder, receiver }
 }
 

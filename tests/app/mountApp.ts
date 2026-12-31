@@ -7,7 +7,6 @@ import type { YearFile } from '@core/model'
 import App from '../../src/App.vue'
 import type { LedgerStorage } from '../../src/storage/types'
 import { APP_CONTEXT_KEY } from '../../src/stores/appContext'
-import { serializeSettings } from '../../src/stores/appSettings'
 import { BOOK_WINDOW, createBookWindow } from '../../src/stores/bookWindow'
 import { formatDateTime } from '../../src/stores/dateTime'
 import type { CreateLedgerInput } from '../../src/stores/ledger'
@@ -137,7 +136,7 @@ export function timeLabel(date: Date): string {
   return formatDateTime(date).slice(11, 16)
 }
 
-// 帳簿を作った保存先。どの帳簿も最近開いた帳簿の一覧にあり（先に作ったものほど古い）、最後に開いた帳簿は無い（起動しても、はじめの画面のまま）。
+// 帳簿を作った保存先。どの帳簿も最近開いた帳簿の一覧にある（先に作ったものほど古い）。
 // 年度のフォルダの場所は、yearFolderOf(事業所の名前, 年度)。
 export async function storageWithLedgers(inputs: CreateLedgerInput[]): Promise<LedgerStorage> {
   const { storage, store } = await setupStore()
@@ -147,9 +146,6 @@ export async function storageWithLedgers(inputs: CreateLedgerInput[]): Promise<L
     const opened = await store.openLedger(created.folder)
     if (!opened.ok) throw new Error(`作った帳簿を開けなかった: ${JSON.stringify(opened)}`)
   }
-  const settings = store.settings.value
-  if (settings === null) throw new Error('アプリの設定を読み込んでいない')
-  await storage.writeSettings(serializeSettings({ ...settings, lastBook: null }))
   return storage
 }
 

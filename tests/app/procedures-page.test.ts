@@ -1260,8 +1260,9 @@ describe('開き直しと、帳簿の切り替え', () => {
     await settle(first.store)
     first.wrapper.unmount()
 
-    // 起動すると、最後に開いた帳簿が出納帳で開く。メニューからこの画面へ移る
     const second = await mountApp(storage, NOW)
+    await second.session.openBook(FOLDER_A)
+    await flushPromises()
 
     expect(textOf(second.wrapper.get('main').get('h1'))).toBe('出納帳')
     await openPage(second.wrapper)

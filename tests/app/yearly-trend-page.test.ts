@@ -66,6 +66,8 @@ async function mountYearlyTrend(options: MountOptions = {}) {
   })
   const storage: LedgerStorage = options.saveCsv === undefined ? inner : { ...inner, saveCsv: options.saveCsv }
   const mounted = await mountApp(storage, NOW)
+  await mounted.session.openBook(folder)
+  await flushPromises()
   await openPage(mounted.wrapper, PAGE_NAME)
   return { ...mounted, storage, folder }
 }

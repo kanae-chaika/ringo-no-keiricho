@@ -72,6 +72,8 @@ async function mountTrialBalance(options: MountOptions = {}) {
   const printable = withPrintReceiver(inner, receiver)
   const storage: LedgerStorage = options.saveCsv === undefined ? printable : { ...printable, saveCsv: options.saveCsv }
   const mounted = await mountApp(storage, NOW)
+  await mounted.session.openBook(folder)
+  await flushPromises()
   await openPage(mounted.wrapper, PAGE_NAME)
   return { ...mounted, storage, folder, setup, receiver }
 }

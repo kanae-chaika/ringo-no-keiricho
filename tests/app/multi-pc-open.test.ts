@@ -74,7 +74,7 @@ async function until(condition: () => boolean | Promise<boolean>): Promise<void>
 
 // 1台のパソコン。共有の保存先に、その端末のアプリの設定と、終了の要求・閉じる要求の口と、削除の失敗を足したもの
 function deviceStorage(shared: LedgerStorage, deviceId: string) {
-  let settingsText: string | null = serializeSettings({ deviceId, deviceName: null, recentBooks: [], lastBook: null, books: {}, zoomPercent: 100 })
+  let settingsText: string | null = serializeSettings({ deviceId, deviceName: null, recentBooks: [], books: {}, zoomPercent: 100 })
   const terminateHandlers = new Set<() => Promise<void>>()
   const closeHandlers = new Set<() => Promise<boolean>>()
   const failures = { isRemoveRejected: false }

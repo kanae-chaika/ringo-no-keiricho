@@ -294,10 +294,10 @@ describe('最近開いた帳簿の一覧', () => {
     const { store } = await setupStore()
 
     expect(await store.listRecentBooks()).toEqual([])
-    expect(store.settings.value).toMatchObject({ recentBooks: [], lastBook: null })
+    expect(store.settings.value).toMatchObject({ recentBooks: [] })
   })
 
-  it('開いた帳簿が、年度のフォルダの場所・事業所の名前・年度・最後に開いた日時とともに入り、最後に開いた帳簿になる', async () => {
+  it('開いた帳簿が、年度のフォルダの場所・事業所の名前・年度・最後に開いた日時とともに履歴に残る', async () => {
     const { storage, store, clock, b } = await setupTwoBooks()
 
     expect(await store.openLedger(b)).toEqual({ ok: true })
@@ -306,7 +306,6 @@ describe('最近開いた帳簿の一覧', () => {
     expect(await store.listRecentBooks()).toEqual([{ ...expected, isAvailable: true }])
     const saved = await readSavedSettings(storage)
     expect(saved.recentBooks).toEqual([expected])
-    expect(saved.lastBook).toBe(b)
   })
 
   it('開いた帳簿が一覧の先頭に来て、同じ帳簿の古い行は残さず、最後に開いた日時が開いた時刻になる', async () => {
@@ -326,7 +325,6 @@ describe('最近開いた帳簿の一覧', () => {
     ])
     const saved = await readSavedSettings(storage)
     expect(saved.recentBooks.map((book) => book.folder)).toEqual([a, b])
-    expect(saved.lastBook).toBe(a)
   })
 
   it('場所に年度のフォルダが無くなった帳簿は、開けない帳簿として一覧に残る', async () => {

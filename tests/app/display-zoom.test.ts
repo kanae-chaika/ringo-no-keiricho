@@ -492,7 +492,7 @@ describe('大きさの保存', () => {
   it('設定の表示の大きさが読めない値なら、100%で起動する', async () => {
     const recorder = zoomRecorder()
     const storage = createTestStorage({ setZoomFactor: recorder.setZoomFactor })
-    await storage.writeSettings(JSON.stringify({ deviceId: 'd_aaaaaaaaaaaa', deviceName: null, recentBooks: [], lastBook: null, books: {}, zoomPercent: 105 }))
+    await storage.writeSettings(JSON.stringify({ deviceId: 'd_aaaaaaaaaaaa', deviceName: null, recentBooks: [], books: {}, zoomPercent: 105 }))
 
     await mountApp(storage, NOW)
 
@@ -646,7 +646,7 @@ describe('設定の書き込みが重なったとき', () => {
     await Promise.all([zoom, removal])
 
     const saved = parseSettings((await storage.readSettings())!)
-    expect(saved).toMatchObject({ zoomPercent: 110, recentBooks: [], lastBook: null })
+    expect(saved).toMatchObject({ zoomPercent: 110, recentBooks: [] })
   })
 
   it('大きさを続けて変えても、最後の大きさが残る', async () => {

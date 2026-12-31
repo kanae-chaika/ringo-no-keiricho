@@ -539,6 +539,8 @@ describe('開いていたタブは残さない', () => {
     first.wrapper.unmount()
 
     const second = await mountApp(first.storage, () => new Date('2024-12-12T09:30:00+09:00'))
+    await second.session.openBook(first.folder)
+    await flushPromises()
 
     expect(screenTabNames(second.wrapper)).toEqual(['出納帳'])
     expect(pageTitle(second.wrapper)).toBe('出納帳')
