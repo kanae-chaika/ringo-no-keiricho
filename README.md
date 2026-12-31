@@ -126,7 +126,11 @@ Mac ユーザーが無料で使えるこのアプリは、個人事業主とし�
 
 不具合や要望は、[GitHub の Issue](https://github.com/kanae-chaika/ringo-no-keiricho/issues) または[お問い合わせフォーム](https://chaika.fun/#contact)でお待ちしています。
 
-## ソースから動かす
+## 開発者向け
+
+アプリを使うだけなら、ここから下は読まなくてかまいません。
+
+### ソースから動かす
 
 M シリーズのチップ（M1 以降）を搭載した Mac が対象です。次のものを先に入れてください。
 
@@ -143,7 +147,7 @@ yarn tauri dev
 
 画面だけを見るときは、`yarn dev` で起動し、ブラウザで開きます。架空の見本の帳簿が出ます。ファイルには保存しません。
 
-## 開発
+### テストとビルド
 
 ```bash
 yarn typecheck
@@ -151,6 +155,8 @@ yarn test
 yarn build
 cargo test --manifest-path src-tauri/Cargo.toml
 ```
+
+### コードの場所
 
 | 場所 | 中身 |
 |---|---|
