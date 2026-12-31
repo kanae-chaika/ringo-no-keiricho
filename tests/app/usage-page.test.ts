@@ -74,14 +74,6 @@ function readMock(): { toc: Element; article: Element } {
 // 節の ID は、節を間に入れると変わるので、見出しで見分ける（左の項目の絞り込みと同じ）
 function mockSections(filing: Filing): Element[] {
   const sections = Array.from(readMock().article.querySelectorAll(':scope > section'))
-  // Issue #15 の案内を、アーティファクトから見本を写し直すまで期待値に反映する。
-  const oldCsvExclusion = '補助残高一覧表は印刷と PDF だけ、'
-  for (const section of sections) {
-    for (const paragraph of section.querySelectorAll(':scope > p')) {
-      const text = paragraph.textContent
-      if (text?.includes(oldCsvExclusion)) paragraph.textContent = text.replace(oldCsvExclusion, '')
-    }
-  }
   return filing === 'blue' ? sections : sections.filter((section) => !BLUE_ONLY_SECTIONS.includes(compact(section.querySelector('h2')?.textContent ?? '')))
 }
 
@@ -558,7 +550,7 @@ const LEDGER_GUIDE: { heading: string; paragraphs: string[] }[] = [
   },
 ]
 const CSV_SCOPE =
-  '対象は、仕訳日記帳・総勘定元帳・補助元帳・補助残高一覧表・合計残高試算表・訂正・削除の履歴です。年間推移試算表はCSVだけ出せます。この使い方も、印刷とPDFで出せます。'
+  '対象は、仕訳日記帳・総勘定元帳・補助元帳・補助残高一覧表・合計残高試算表・年間推移試算表・訂正・削除の履歴です。この使い方も、印刷とPDFで出せます。'
 const LEDGER_SECTION_HEADINGS = ['仕訳日記帳', '総勘定元帳', '補助元帳']
 const BALANCE_SECTION_HEADINGS = ['補助残高一覧表', '合計残高試算表', '年間推移試算表']
 
@@ -588,13 +580,13 @@ describe('補助元帳・補助残高一覧表・合計残高試算表・年間�
     }
   })
 
-  it('既にある総勘定元帳の段落と、「どちらも、上の「期間」で…」の段落は変えず、補助元帳の案内はその後ろに出る', async () => {
+  it('総勘定元帳の説明に続いて、期間の絞り込みと月の範囲の選び方が出る', async () => {
     const { wrapper } = await mountUsage()
     const section = await selectSection(wrapper, LEDGER_SECTION)
 
     expect(paragraphsUnder(section, '総勘定元帳')).toEqual([
       compact('左の一覧で選んだ勘定科目の動きと残高が出ます。月ごとの合計も出ます。左の欄に名称か KANA を入れると、科目を探せます。'),
-      compact('どちらも、上の「期間」で月や決算整理に絞れます。行をクリックすると、入力した画面へ移ります。'),
+      compact('どちらも、上の「期間」で月や決算整理に絞れます。「期間を指定」を選ぶと、開始の月と終了の月を選べます。行をクリックすると、入力した画面へ移ります。'),
     ])
   })
 

@@ -220,7 +220,7 @@ export async function chooseMonth(scope: Pick<DOMWrapper<Element>, 'findAll'>, n
   const selects = scope.findAll('select').filter(({ element }) =>
     element.getAttribute('aria-label') === name || Array.from(element.labels ?? []).some((label) => compact(label.textContent ?? '') === name),
   )
-  expect(selects, `「${name}」の欄`).toHaveLength(1)
+  if (selects.length !== 1) throw new Error(`「${name}」の欄が${selects.length}個ある（1個のはず）`)
   const select = selects[0]
   const option = Array.from(select.element.options).find((item) => compact(item.text) === month)
   if (option === undefined) throw new Error(`「${name}」に「${month}」が無い`)

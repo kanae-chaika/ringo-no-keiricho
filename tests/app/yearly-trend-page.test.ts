@@ -706,6 +706,30 @@ describe('年間推移試算表の印刷・PDF', () => {
     return Array.from(wrapper.get('[data-print-pages]').element.children, paperContents)
   }
 
+  function expectPortraitPages(pages: ReturnType<typeof outputPages>, landscape: ReturnType<typeof paperContents>) {
+    let row = 0
+    let column = 1
+    let rowCount = 0
+    for (const page of pages) {
+      expect(page.title).toBe(landscape.title)
+      const width = page.headings.length - 1
+      expect(width).toBeGreaterThan(0)
+      expect(width).toBeLessThan(landscape.headings.length - 1)
+      const visibleCells = (cells: string[]) => [cells[0], ...cells.slice(column, column + width)]
+      expect(page.headings).toEqual(visibleCells(landscape.headings))
+      if (column === 1) rowCount = page.rows.length
+      expect(rowCount).toBeGreaterThan(0)
+      expect(page.rows).toEqual(landscape.rows.slice(row, row + rowCount).map(visibleCells))
+      column += width
+      if (column === landscape.headings.length) {
+        row += rowCount
+        column = 1
+      }
+    }
+    expect(column).toBe(1)
+    expect(row).toBe(landscape.rows.length)
+  }
+
   it('表示中の損益計算書を横で開き、縦では同じ行の月を先に送り、両方を選ぶと貸借対照表から出す', async () => {
     const receiver = printReceiver()
     const { wrapper } = await mountYearlyTrend({
@@ -746,33 +770,6 @@ describe('年間推移試算表の印刷・PDF', () => {
 
       const portrait = outputPages(wrapper)
       expect(portrait.length).toBeGreaterThan(2)
-      const rowsSeen: string[] = []
-      let headingsSeen: string[] = []
-      let currentRows: string[] = []
-      for (const page of portrait) {
-        expect(page.title).toBe('年間推移試算表（損益計算書）')
-        const [account, ...headings] = page.headings
-        expect(account).toBe('勘定科目')
-        expect(headings.length).toBeLessThan(INCOME_STATEMENT_HEADINGS.length - 1)
-        const names = page.rows.map(([name]) => name)
-        if (headingsSeen.length === 0) currentRows = names
-        expect(names).toEqual(currentRows)
-        headingsSeen.push(...headings)
-
-        const sales = page.rows.find(([name]) => name === '売上高')
-        if (sales !== undefined) {
-          expect(sales.slice(1)).toEqual(headings.map((heading) => screenSales[INCOME_STATEMENT_HEADINGS.indexOf(heading)]))
-        }
-
-        if (headingsSeen.includes('合計')) {
-          expect(headingsSeen).toEqual(INCOME_STATEMENT_HEADINGS.slice(1))
-          rowsSeen.push(...currentRows)
-          headingsSeen = []
-        }
-      }
-      expect(headingsSeen).toEqual([])
-      expect(rowsSeen).toEqual(landscape[0].rows.map(([name]) => name))
-
       await chooseOption(wrapper, '出すもの', '両方')
 
       const both = outputPages(wrapper)
@@ -800,6 +797,8 @@ describe('年間推移試算表の印刷・PDF', () => {
       expect(landscapeBoth.map((page) => page.headings)).toEqual([BALANCE_SHEET_HEADINGS, INCOME_STATEMENT_HEADINGS])
       expect(landscapeBoth[0].rows.find(([name]) => name === '現金')).toEqual(screenCash)
       expect(landscapeBoth[1]).toEqual(landscape[0])
+      expectPortraitPages(both.slice(0, firstIncomePage), landscapeBoth[0])
+      expectPortraitPages(portrait, landscapeBoth[1])
     } finally {
       rects.mockRestore()
     }

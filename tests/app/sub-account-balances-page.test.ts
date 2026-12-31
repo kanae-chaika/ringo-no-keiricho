@@ -713,11 +713,18 @@ describe('書き出し（CSV）', () => {
     const january = screenCsvRows(wrapper)
     await click(clickableByName(wrapper.get('main'), CSV))
 
+    await chooseMonthRange(wrapper, '2月', '3月')
+    const range = screenCsvRows(wrapper)
+    expect(range.slice(1).map(([name]) => name)).toEqual(DEPOSIT_ROWS.map(([name]) => name))
+    expect(range).toContainEqual(['A銀行', '794500', '0', '70000', '724500'])
+    await click(clickableByName(wrapper.get('main'), CSV))
+
     expect(saveCsv.mock.calls.map(([name]) => name)).toEqual([
       `${SAMPLE_YEAR}年_${SAMPLE_OFFICE_NAME}_${PAGE_NAME}.csv`,
       `${SAMPLE_YEAR}年1月_${SAMPLE_OFFICE_NAME}_${PAGE_NAME}.csv`,
+      `${SAMPLE_YEAR}年2月〜3月_${SAMPLE_OFFICE_NAME}_${PAGE_NAME}.csv`,
     ])
-    expect(saveCsv.mock.calls.map(([, text]) => readCsvRows(text))).toEqual([all, january])
+    expect(saveCsv.mock.calls.map(([, text]) => readCsvRows(text))).toEqual([all, january, range])
     await store.flushSaves()
     expect(await storage.readText(folder, `${SAMPLE_YEAR}.json`)).toBe(yearBefore)
     expect(await storage.readText(folder, 'office.json')).toBe(officeBefore)
