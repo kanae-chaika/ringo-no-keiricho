@@ -2,6 +2,7 @@
 // 資産管理台帳（要件定義.md 5.7、保存形式.md 4.6、docs/design/Daicho.dc.html、docs/design/InputStates.dc.html の13・14、Issue 旧#58）。
 // 減価償却する資産の表と、資産から自動で作った12月31日の仕訳（決算整理）の表を出す。
 // 「＋ 減価償却する資産を追加」か、資産の名前の横の「修正」を押すと、ボタンの場所に入力欄が開く。
+// 資産が無いときは、表とボタンの代わりに、追加の入力欄を初めから出す（見るだけのときは「資産はまだありません」の文だけ）。
 // 打ちかけの値は画面が持ち、「追加」「保存」を押すまで帳簿に書かない。値の検査と金額の計算は core（assetValuesRejections・assetAmounts）、
 // 保存・削除は store の changeAssets に任せる（減価償却の伝票を作り直すのは core）。
 // 確定済みの年度は見るだけ（ボタンを押せなくする。store の側でも断る）。
@@ -104,6 +105,7 @@ const year = computed(() => {
 // 帳簿を変えられない間か（確定済みの年度と、閲覧のみで開いた帳簿）
 const isLedgerLocked = computed(() => !store.canEditLedger.value)
 const assets = computed(() => year.value.assets)
+const hasAssets = computed(() => assets.value.length > 0)
 
 // 資産の表の行。経費に入る額は、減価償却の伝票と同じ分け方（core）で出す
 const rows = computed(() => assets.value.map((asset) => ({ asset, expense: splitByBusinessPercent(asset.depreciation, asset.businessPercent).expense })))
@@ -162,9 +164,9 @@ type AssetForm = {
   isOpeningEdited: boolean
 }
 
-// 開いている入力欄。assetId が null なら、新しい資産を足す欄
-type Editor = { assetId: string | null; form: AssetForm }
-const editor = shallowRef<Editor | null>(null)
+// 開いている入力欄。assetId が null なら、新しい資産を足す欄。initial は開いたときの値（打ちかけの値があるかを、form と比べて決める）
+type Editor = { assetId: string | null; form: AssetForm; initial: AssetForm }
+const editor = shallowRef<Editor | null>(idleEditor())
 const pendingDeleteId = ref<string | null>(null)
 
 const ids = {
@@ -215,6 +217,17 @@ function initialForm(): AssetForm {
   }
 }
 
+// ボタンも「修正」も押していないときの入力欄。資産が無い間は、追加の入力欄をいつも開いておく
+function idleEditor(): Editor | null {
+  if (hasAssets.value) return null
+  const form = initialForm()
+  return { assetId: null, form, initial: form }
+}
+
+function hasTypedValues({ form, initial }: Editor): boolean {
+  return (Object.keys(initial) as (keyof AssetForm)[]).some((key) => form[key] !== initial[key])
+}
+
 // 保存してある資産の値。取得日が年度より前の資産の期首の帳簿価額は、手で修正した値として扱う
 // （取得日・取得価額・耐用年数を変えても、計算し直さない。前の年から引き継いだ値と、保存済みの値を、開いただけで変えないため）
 function formOf(asset: Asset): AssetForm {
@@ -236,7 +249,7 @@ async function open(assetId: string | null, form: AssetForm): Promise<void> {
   if (isLedgerLocked.value) return
   typing.stopTyping()
   typing.resetSubmit()
-  editor.value = { assetId, form }
+  editor.value = { assetId, form, initial: form }
   await nextTick()
   nameInput.value?.focus()
 }
@@ -249,9 +262,12 @@ function startEditing(asset: Asset): void {
   void open(asset.id, formOf(asset))
 }
 
+// 入力欄を閉じる。資産が無いときは、初めの値の入力欄に戻す
 function closeForm(): void {
-  editor.value = null
+  typing.stopTyping()
+  typing.resetSubmit()
   pendingDeleteId.value = null
+  editor.value = idleEditor()
 }
 
 function update(patch: Partial<AssetForm>): void {
@@ -454,14 +470,19 @@ function confirmDelete(): void {
 }
 
 // command + Z で取り消し、shift + command + Z でやり直し。
-// 入力欄を開いている間は、取り消しは入力欄を閉じるだけにし、やり直しは何もしない（カードの設定と同じ扱い）
+// ボタンか「修正」で開いた入力欄がある間は、取り消しは入力欄を閉じるだけにし、やり直しは何もしない（カードの設定と同じ扱い）。
+// 資産が無くて初めから出ている入力欄では、帳簿の取り消し・やり直しをする。ただし打ちかけの値があれば、取り消しは値を初めに戻すだけにし、やり直しは何もしない（勘定科目の画面と同じ扱い）
 const onKeydown = usePaneKeydown(handlePaneKey)
 function handlePaneKey(event: KeyboardEvent): void {
   if (isComposingKey(event)) return
   const undoRedo = undoRedoKey(event)
   if (undoRedo === null || isLedgerLocked.value) return
   event.preventDefault()
-  if (editor.value !== null) {
+  if (editor.value !== null && hasAssets.value) {
+    if (undoRedo === 'undo') closeForm()
+    return
+  }
+  if (editor.value !== null && hasTypedValues(editor.value)) {
     if (undoRedo === 'undo') closeForm()
     return
   }
@@ -471,9 +492,24 @@ function handlePaneKey(event: KeyboardEvent): void {
 
 // 帳簿を開き直したとき・別の帳簿に切り替えたときは、前の帳簿の打ちかけの値を残さない
 watch(store.openedCount, closeForm, { flush: 'sync' })
-// 修正している資産が、取り消しなどで帳簿から無くなったら、入力欄を閉じる
-watch(assets, () => {
-  if (editor.value !== null && editor.value.assetId !== null && editedAsset.value === null) closeForm()
+// 取り消し・やり直しや、ほかのウインドウでの変更で資産が変わったら、入力欄を合わせる。
+// 修正している資産が無くなったときと、1つ目の資産が入って、初めから出ていた入力欄が要らなくなったときは閉じる。
+// 資産が無くなったときは、追加の入力欄を出す（開いている追加の入力欄は、打ちかけの値を残す）
+watch(assets, (_current, previous) => {
+  const isEditedAssetGone = editor.value !== null && editor.value.assetId !== null && editedAsset.value === null
+  const isFirstAssetAdded = previous.length === 0 && hasAssets.value
+  const isFormMissing = editor.value === null && !hasAssets.value
+  if (isEditedAssetGone || isFirstAssetAdded || isFormMissing) closeForm()
+})
+// 資産が無くて初めから出ている入力欄では、帳簿の取り消し・やり直しができるので、出している間に勘定科目の「表示」が変わる。
+// 選んでいる勘定科目が表示する勘定科目でなくなったら選び直す（ほかの欄の打ちかけの値は残す）。
+// initial もそろえるのは、選び直しを打ちかけと数えて、次の command + Z が帳簿に届かなくなるのを防ぐため
+watch(() => year.value.accounts, (accounts) => {
+  const current = editor.value
+  if (current === null || current.assetId !== null || hasAssets.value) return
+  if (accounts.some((account) => account.id === current.form.accountId && isAssetAccount(account) && account.visible)) return
+  const { accountId } = initialForm()
+  editor.value = { ...current, form: { ...current.form, accountId }, initial: { ...current.initial, accountId } }
 })
 
 onMounted(() => window.addEventListener('keydown', onKeydown))
@@ -487,7 +523,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
       <span class="m">減価償却する資産の一覧です。</span>
     </div>
 
-    <BookTable :columns="COLUMNS">
+    <BookTable v-if="hasAssets" :columns="COLUMNS">
       <div v-for="row in rows" :key="row.asset.id" class="r book-row">
         <div>{{ row.asset.name }}</div>
         <div class="edit-cell">
@@ -504,7 +540,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
         <div class="n">{{ formatAmount(row.expense) }}</div>
         <div class="n">{{ formatAmount(row.asset.closingBookValue) }}</div>
       </div>
-      <div v-if="rows.length > 0" class="r book-row total-row">
+      <div class="r book-row total-row">
         <div>合計</div>
         <div></div>
         <div></div>
@@ -522,7 +558,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 
     <p v-for="notice in notices" :key="notice.assetId" class="notice">{{ notice.text }}</p>
 
-    <div class="entry">
+    <p v-if="!hasAssets && isLedgerLocked" class="message">資産はまだありません</p>
+    <div v-else class="entry" :class="{ 'is-empty': !hasAssets }">
       <button v-if="editor === null" type="button" class="b primary" :disabled="isLedgerLocked" @click="startAdding">＋ 減価償却する資産を追加</button>
       <form v-else class="asset-form" :aria-label="formLabel" @submit.prevent="save">
         <div class="fr">
@@ -700,14 +737,14 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
         <div class="actions">
           <button v-if="editedAsset !== null" type="button" class="b remove-button" @click="remove">この資産を削除</button>
           <div class="form-actions">
-            <button type="button" class="b" @click="closeForm">やめる</button>
+            <button v-if="hasAssets" type="button" class="b" @click="closeForm">やめる</button>
             <button type="submit" class="b primary">{{ editedAsset === null ? '追加' : '保存' }}</button>
           </div>
         </div>
       </form>
     </div>
 
-    <div class="vouchers">
+    <div v-if="hasAssets" class="vouchers">
       <div class="vouchers-head">
         <h2 class="vouchers-title">減価償却の仕訳</h2>
         <span class="m vouchers-message">資産を追加すると、12月31日の仕訳として自動で帳簿に入ります。</span>
@@ -758,8 +795,18 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 .notice {
   margin: 8px 0 0;
 }
+.message {
+  margin: 0;
+}
 .entry {
-  margin-top: 10px;
+  margin-top: 18px;
+}
+/* 資産が無いとき。上の余白は .head の下の余白と重なり、大きいほうの16pxになる。
+   幅を決める表が無いので、入力欄の最大の幅（620px と左右の枠）を取る */
+.entry.is-empty {
+  width: 622px;
+  max-width: 100%;
+  margin-top: 16px;
 }
 .asset-form {
   max-width: 620px;
@@ -851,7 +898,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   flex-wrap: wrap;
   align-items: center;
   gap: 4px 12px;
-  margin: 16px 0 6px;
+  margin: 36px 0 10px;
 }
 .vouchers-title {
   margin: 0;
