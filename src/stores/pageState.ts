@@ -1,10 +1,10 @@
-// 画面を離れても残す、帳票の絞り込みと、勘定科目の追加の欄の打ちかけ（要件定義.md 5章の初め）と、
+// 画面を離れても残す、帳票の絞り込みと、勘定科目の追加の欄・資産の入力欄の打ちかけ（要件定義.md 5章の初め・5.7）と、
 // 入力・設定の画面で選んだ勘定科目・期間と振替伝票で出していた伝票（要件定義.md 3章「開いた画面のタブ」。タブごとに覚える値）。
 // 仕訳を開いたあと「戻る」で戻ったときや、印刷の画面から戻ったとき、タブを移って戻ったときに、離れる前のまま出す。ファイルには保存しない。
 // 帳簿を開き直したとき・別の帳簿に切り替えたとき（store.openedCount が変わったとき）は、初めの値に戻す。
-import { reactive, ref, watch } from 'vue'
+import { reactive, ref, shallowRef, watch } from 'vue'
 import type { CardPeriod, HistoryDateChoice, JournalOrder, Period, SubAccountTarget } from '@core/ledger'
-import type { CategoryKey, FormLineKey, Statement } from '@core/model'
+import type { AssetType, CategoryKey, FormLineKey, Statement } from '@core/model'
 import { createImportFlow } from './importFlow'
 import type { LedgerStore } from './ledger'
 
@@ -19,6 +19,27 @@ export type LedgerSubAccount = { accountId: string; subAccountId: SubAccountTarg
 
 // 勘定科目の追加の行の値。区分ごとに持つ
 export type NewAccountInput = { name: string; kana: string; opening: string; formLine: FormLineKey | null }
+
+// 資産管理台帳の入力欄の値。日付と数は、打った文字のまま持つ
+export type AssetForm = {
+  name: string
+  // 空は、まだ選んでいない
+  accountId: string
+  acquiredInput: string
+  costInput: string
+  // other は「一覧にないもの・中古」。空は、まだ選んでいない
+  assetType: AssetType | 'other' | ''
+  usefulLifeInput: string
+  percentInput: string
+  openingInput: string
+  // 期首の帳簿価額の欄を、手で修正したか。修正するまでは、取得日・取得価額・耐用年数から計算した値を出す。
+  // 開いている入力欄の間だけ持ち、帳簿には保存しない
+  isOpeningEdited: boolean
+}
+
+// 資産管理台帳の、開いている入力欄。assetId が null なら、新しい資産を足す欄。
+// initial は開いたときの値（打ちかけの値があるかを、form と比べて決める）
+export type AssetEditor = { assetId: string | null; form: AssetForm; initial: AssetForm }
 
 export function createPageState(store: LedgerStore) {
   // 出納帳。tabKey は選んだ口座のタブ（null は先頭のタブ）
@@ -102,6 +123,7 @@ export function createPageState(store: LedgerStore) {
   }
 
   const newAccounts = reactive(new Map<CategoryKey, NewAccountInput>())
+  const assetEditor = shallowRef<AssetEditor | null>(null)
   const importFlow = createImportFlow(store)
 
   watch(
@@ -135,10 +157,11 @@ export function createPageState(store: LedgerStore) {
       yearlyTrend.statement.value = 'balanceSheet'
       resetHistory()
       newAccounts.clear()
+      assetEditor.value = null
       importFlow.resetPage()
     },
     { flush: 'sync' },
   )
 
-  return { cashbook, card, cardSetting, transfer, descriptions, accounts, journal, ledger, subAccountBalances, trialBalance, yearlyTrend, history, resetHistory, isHistoryNoOnly, newAccounts, importFlow }
+  return { cashbook, card, cardSetting, transfer, descriptions, accounts, journal, ledger, subAccountBalances, trialBalance, yearlyTrend, history, resetHistory, isHistoryNoOnly, newAccounts, assetEditor, importFlow }
 }
