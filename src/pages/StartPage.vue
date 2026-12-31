@@ -9,9 +9,10 @@ import StepMark from '../components/StepMark.vue'
 import UpdateButton from '../components/UpdateButton.vue'
 import { formatMonthDayTime } from '../components/format'
 import { historyKey, isComposingKey, keyLabel } from '../components/keyboard'
+import { UNREGISTERED_BOOK } from '../storage/types'
 import { useAppContext } from '../stores/appContext'
 import { useBookWindow } from '../stores/bookWindow'
-import { describeOpenFailure, describeReadFailure, describeOperationFailure, isBookFileMissing, openFailureGuide, withoutErrorPaths } from '../stores/errorText'
+import { describeOpenFailure, describeReadFailure, describeOperationFailure, isBookFileMissing, isBookUnregistered, openFailureGuide, withoutErrorPaths } from '../stores/errorText'
 import type { OpenLedgerFailure, RecentBookEntry } from '../stores/ledger'
 import type { PageId } from '../stores/pages'
 
@@ -19,6 +20,8 @@ const { store, session } = useAppContext()
 
 const recentBooks = shallowRef<readonly RecentBookEntry[]>([])
 const MISSING_MESSAGE = '帳簿が見つかりません。移動したり名前を変えたりした場合は選び直してください。'
+const CHOOSE_BOOK = '帳簿を選ぶ'
+const CHOOSE_AGAIN = '選び直す'
 const recentBooksError = ref<string | null>(null)
 const openError = ref<string | null>(null)
 // 一覧に無い帳簿を開く途中で、例外になったときの理由と場所
@@ -42,21 +45,36 @@ function bookNameAndYear(book: RecentBookEntry): string {
   return JSON.stringify([book.officeName.trim(), book.year])
 }
 
+function unregisteredBookMessage(action: typeof CHOOSE_BOOK | typeof CHOOSE_AGAIN): string {
+  return `${UNREGISTERED_BOOK}「${action}」を押して、同じ帳簿を選んでください。`
+}
+
+function topOpenMessage(message: string): string {
+  if (!isBookUnregistered(message)) return message
+  const guide = unregisteredBookMessage(CHOOSE_BOOK)
+  return message === UNREGISTERED_BOOK ? guide : `${guide} 場所: ${message.slice(UNREGISTERED_BOOK.length + ': '.length)}`
+}
+
 // 最近開いた帳簿の行。message は開けない理由（開けるときは null）
 const bookRows = computed(() => recentBooks.value.map((book) => {
     const failure = rowFailures.get(book.folder) ?? checkedBooks.value.get(book.folder)
     const availabilityFailure = book.isAvailable ? undefined : book.failure
     const missing = !book.isAvailable && availabilityFailure === undefined
     const message = missing ? MISSING_MESSAGE : failure?.message ?? availabilityFailure ?? null
+    const isUnregistered = message !== null && isBookUnregistered(message)
     const guide = message === null ? null : openFailureGuide(message)
+    const path = failure?.path ?? book.folder
+    const rowMessage = message === null ? null : guide?.message ?? withoutErrorPaths(message, [path, book.folder], true)
     return {
       ...book,
       missing,
-      path: failure?.path ?? book.folder,
+      path,
       fullMessage: message,
-      message: message === null ? null : guide?.message ?? withoutErrorPaths(message, [failure?.path ?? book.folder, book.folder], true),
+      message: isUnregistered ? unregisteredBookMessage(CHOOSE_AGAIN) : rowMessage,
       steps: guide?.steps ?? [],
-      canChooseAgain: missing || (message !== null && isBookFileMissing(message)),
+      canChooseAgain: missing || isUnregistered || (message !== null && isBookFileMissing(message)),
+      replaceOnChooseAgain: isUnregistered ? undefined : book.folder,
+      canRetry: !missing && !isUnregistered,
       issues: missing ? [] : failure?.issues ?? [],
       openedAt: formatMonthDayTime(book.lastOpenedAt),
     }
@@ -216,10 +234,10 @@ watch(() => store.settings.value?.recentBooks, () => {
 
       <div v-if="session.launchError.value !== null" role="alert" class="failure error-text">{{ session.launchError.value }}</div>
       <div v-if="recentBooksError !== null" role="alert" class="failure error-text">{{ recentBooksError }}</div>
-      <div v-if="openError !== null" role="alert" class="failure error-text">{{ openError }}</div>
+      <div v-if="openError !== null" role="alert" class="failure error-text">{{ topOpenMessage(openError) }}</div>
       <div v-if="topFailure !== null" role="alert" class="failure error-text">
         <div class="failure-path">{{ topFailure.path }}</div>
-        <div>{{ topFailure.message }}</div>
+        <div>{{ topOpenMessage(topFailure.message) }}</div>
         <ul v-if="topFailure.issues.length > 0" class="issues">
           <li v-for="(issue, index) in topFailure.issues" :key="index">
             <span v-if="issue.path !== ''" class="issue-path">{{ issue.path }}</span>{{ issue.message }}
@@ -228,7 +246,7 @@ watch(() => store.settings.value?.recentBooks, () => {
       </div>
       <div v-for="failure in coveredFailures" :key="failure.folder" role="alert" class="failure error-text">
         <div class="failure-path">{{ failure.path }}</div>
-        <div>{{ failure.message }}</div>
+        <div>{{ topOpenMessage(failure.message) }}</div>
         <ul v-if="failure.issues.length > 0" class="issues">
           <li v-for="(issue, index) in failure.issues" :key="index">
             <span v-if="issue.path !== ''" class="issue-path">{{ issue.path }}</span>{{ issue.message }}
@@ -237,13 +255,13 @@ watch(() => store.settings.value?.recentBooks, () => {
       </div>
       <div v-if="store.saveError.value !== null" role="alert" class="failure error-text">
         <div>保存できませんでした</div>
-        <div>{{ store.saveError.value.message }}</div>
+        <div>{{ topOpenMessage(store.saveError.value.message) }}</div>
         <div>保存先: <span class="failure-path">{{ store.saveError.value.path }}</span></div>
       </div>
 
       <div class="profiles">
         <button type="button" class="card pf new" @click="creating = 'new'">＋ 新しい帳簿を作る</button>
-        <button type="button" class="card pf new" @click="chooseBook()">帳簿を選ぶ</button>
+        <button type="button" class="card pf new" @click="chooseBook()">{{ CHOOSE_BOOK }}</button>
       </div>
 
       <ul v-if="visibleBooks.length > 0" class="recent">
@@ -285,8 +303,8 @@ watch(() => store.settings.value?.recentBooks, () => {
             </ol>
           </div>
           <div v-if="book.message !== null" class="card-actions">
-            <button v-if="!book.missing" type="button" class="b" :aria-label="`もう一度試す（${rowName(book)}）`" @click="openBook(book)">もう一度試す</button>
-            <button v-if="book.canChooseAgain" type="button" class="b" :aria-label="`選び直す（${rowName(book)}）`" @click="chooseBook(undefined, book.folder)">選び直す</button>
+            <button v-if="book.canRetry" type="button" class="b" :aria-label="`もう一度試す（${rowName(book)}）`" @click="openBook(book)">もう一度試す</button>
+            <button v-if="book.canChooseAgain" type="button" class="b" :aria-label="`${CHOOSE_AGAIN}（${rowName(book)}）`" @click="chooseBook(undefined, book.replaceOnChooseAgain)">{{ CHOOSE_AGAIN }}</button>
             <button v-if="book.missing" type="button" class="b" :aria-label="`一覧から外す（${rowName(book)}）`" @click="removeBook(book.folder)">一覧から外す</button>
           </div>
         </li>

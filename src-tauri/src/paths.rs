@@ -140,7 +140,7 @@ impl YearFolders {
     fn check_folder(&self, folder: &str) -> Result<PathBuf, FolderError> {
         let target = Path::new(folder);
         if !self.lock().map_err(FolderError::Rejected)?.iter().any(|granted| granted == target) {
-            return Err(FolderError::Rejected(format!("窓で選んでいない帳簿です: {folder}")));
+            return Err(FolderError::Rejected(format!("この帳簿を選んだ記録がありません。: {folder}")));
         }
         let canonical = fs::canonicalize(target).map_err(FolderError::Io)?;
         if canonical != target || !fs::metadata(&canonical).map_err(FolderError::Io)?.is_dir() {
