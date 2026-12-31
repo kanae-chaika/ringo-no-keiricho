@@ -964,7 +964,7 @@ describe('最近開いた帳簿の一覧', () => {
   it.each([
     ['ディスクを読めない', 5, 'disk', [RETRY]],
     ['事業所のファイルが無い', 2, 'office.json', [RETRY, RESELECT]],
-    ['その年の帳簿のファイルが無い', 2, YEAR_FILE, [RETRY, RESELECT]],
+    ['年度のファイルが無い', 2, YEAR_FILE, [RETRY, RESELECT]],
   ] as const)('ほかの理由で開けない行は押せず、操作はボタンで行い、「?」を出さない（%s）', async (_case, code, target, actions) => {
     const storage = await storageWithLedgers([{ name: OFFICE_A, filing: 'blue', year: TEST_YEAR }])
     if (target === YEAR_FILE) await storage.removeFile(FOLDER_A, YEAR_FILE)
@@ -1406,7 +1406,7 @@ describe('開けない帳簿', () => {
     const storage = await storageWithLedgers([{ name: OFFICE_A, filing: 'blue', year: TEST_YEAR }])
     const valid = await storage.readText(FOLDER_A, YEAR_FILE)
     const { wrapper, store, session } = await mountApp(storage, NOW)
-    // 一覧を出したあとで、その年の帳簿のファイルが壊れた
+    // 一覧を出したあとで、年度のファイルが壊れた
     const invalid = { ...JSON.parse(valid), year: '不正な年度', officeId: null }
     await storage.saveText(FOLDER_A, YEAR_FILE, JSON.stringify(invalid), 'd_aaaaaaaaaaaa')
 

@@ -225,7 +225,7 @@ describe('翌年の引き落としを合わせる・合わせない', () => {
   const paymentAmounts = (store: LedgerStore): (number | null | undefined)[] => vouchersOfKind(store, 'cardPayment').map((voucher) => voucher.lines[0].debit?.amount)
 
   it.each([
-    ['その年の帳簿のファイル', PREVIOUS_FILE],
+    ['年度のファイル', PREVIOUS_FILE],
     ['office.json', 'office.json'],
   ])('前の年の%sが読めないときは、翌年の開始残高も引き落としの仕訳も変えない', async (_label, fileName) => {
     const { storage, store, folder, nextFolder, cardId } = await setupChangedPrevious()
@@ -766,7 +766,7 @@ describe('この時点に戻す', () => {
     expect({ office: store.office.value, year: store.year.value }).toEqual(before)
   })
 
-  it('カードの名前がその年の帳簿のファイルから分からない（帳簿にない口座のカード）ときは、名前を省いた理由を出し、何も変えない', async () => {
+  it('カードの名前が年度のファイルから分からない（帳簿にない口座のカード）ときは、名前を省いた理由を出し、何も変えない', async () => {
     const { storage } = createBackupStorage()
     const { store, folder } = await setupBook(storage, '2026-01-25')
     const added = store.changeCards({ type: 'add', values: { name: 'Bカード', payFrom: { type: 'private' } } })

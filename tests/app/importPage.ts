@@ -231,7 +231,7 @@ export async function diskTexts(storage: LedgerStorage): Promise<{ office: strin
 
 export async function diskYear(storage: LedgerStorage): Promise<YearFile> {
   const parsed = parseYearFile(await storage.readText(IMPORT_FOLDER, YEAR_PATH))
-  if (!parsed.ok) throw new Error(`その年の帳簿のファイルが検査に通らない: ${JSON.stringify(parsed.issues)}`)
+  if (!parsed.ok) throw new Error(`年度のファイルが検査に通らない: ${JSON.stringify(parsed.issues)}`)
   return parsed.value
 }
 

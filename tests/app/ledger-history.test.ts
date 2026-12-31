@@ -23,7 +23,7 @@ import {
 import { ACCOUNT, TEST_YEAR, createTestStorage, setupStore } from './support'
 
 // 保存形式.md 2章（版の扱い）・4.1（伝票番号）・4.3（記帳日）・4.7（訂正・削除の履歴）・6章（バックアップ）、要件定義.md 4章・5.10。
-// 開いている帳簿を置き換える所（store）を通した変更が、その年の帳簿のファイルにどう残るかを、保存先のファイルで確かめる。
+// 開いている帳簿を置き換える所（store）を通した変更が、年度のファイルにどう残るかを、保存先のファイルで確かめる。
 
 const OFFICE_NAME = '架空の事業所'
 
@@ -49,7 +49,7 @@ const at = (iso: string): string => formatDateTime(new Date(iso))
 
 async function readYear(storage: LedgerStorage, folder: string, year: number = TEST_YEAR): Promise<YearFile> {
   const result = parseYearFile(await storage.readText(folder, `${year}.json`))
-  if (!result.ok) throw new Error(`その年の帳簿のファイルが検査に通らない: ${JSON.stringify(result.issues)}`)
+  if (!result.ok) throw new Error(`年度のファイルが検査に通らない: ${JSON.stringify(result.issues)}`)
   return result.value
 }
 
@@ -112,7 +112,7 @@ function hasVoucherWithText(year: YearFile, text: string): boolean {
 }
 
 describe('出納帳の訂正・削除・取り消し・やり直しの履歴', () => {
-  it('訂正・削除・取り消し・やり直しのたびに、その年の帳簿のファイルの履歴が1件ずつ増える', async () => {
+  it('訂正・削除・取り消し・やり直しのたびに、年度のファイルの履歴が1件ずつ増える', async () => {
     const { storage, store, folder, clock, deviceId } = await setupOpenedLedger()
     await addRow(store, expenseRow('架空の封筒'))
     const voucherId = voucherByText(store.year.value, '架空の封筒').id
@@ -525,7 +525,7 @@ describe('版1の帳簿を開く', () => {
   const YEAR_FILE = `${V1_YEAR}.json`
   const OPENED_AT = '2026-12-12T09:30:00+09:00'
 
-  // 版1の事業所のファイルとその年の帳簿のファイルが入った年度のフォルダを、保存先に置く。
+  // 版1の事業所のファイルと年度のファイルが入った年度のフォルダを、保存先に置く。
   async function storageWithVersion1Ledger(storage: LedgerStorage = createTestStorage()) {
     const folder = await storage.createYearFolder(V1_FOLDER_NAME)
     if (folder === null) throw new Error('年度のフォルダを作れなかった')
@@ -558,7 +558,7 @@ describe('版1の帳簿を開く', () => {
     return { storage, savedPaths }
   }
 
-  it('開くと、事業所のファイルとその年の帳簿のファイルが版2で保存され、core/io の検査を通る', async () => {
+  it('開くと、事業所のファイルと年度のファイルが版2で保存され、core/io の検査を通る', async () => {
     const { storage, folder, store, opened } = await openVersion1Ledger()
 
     expect(opened).toEqual({ ok: true })
@@ -673,7 +673,7 @@ describe('版1の帳簿を開く', () => {
   })
 
   // 事業所のバックアップは書けて、年度のバックアップで失敗したとき
-  it('[SCN-RA-007] その年の帳簿のファイルのバックアップだけを書けないときも、開かず、版1のファイルを書き換えない', async () => {
+  it('[SCN-RA-007] 年度のファイルのバックアップだけを書けないときも、開かず、版1のファイルを書き換えない', async () => {
     const prepared = await storageWithVersion1Ledger()
     const { storage, savedPaths } = recordingStorage(prepared.storage, (path) => path === V1_YEAR_BACKUP_PATH)
     const { store } = await setupStore({ storage })
@@ -691,7 +691,7 @@ describe('版1の帳簿を開く', () => {
     expect(savedPaths).toEqual([V1_OFFICE_BACKUP_PATH])
   })
 
-  it('別の帳簿を開いているときに、その年の帳簿のファイルのバックアップだけを書けなければ、開いている帳簿はそのままで、版1のファイルを書き換えない', async () => {
+  it('別の帳簿を開いているときに、年度のファイルのバックアップだけを書けなければ、開いている帳簿はそのままで、版1のファイルを書き換えない', async () => {
     const prepared = await storageWithVersion1Ledger()
     const { storage, savedPaths } = recordingStorage(prepared.storage, (path) => path === V1_YEAR_BACKUP_PATH)
     const { store } = await setupStore({ storage })
@@ -778,9 +778,9 @@ describe('版1の帳簿を開く', () => {
 
     function version2YearText(): string {
       const year = parseYearFile(toFileText(createVersion1Year()))
-      if (!year.ok) throw new Error('版1のその年の帳簿のファイルが読めない')
+      if (!year.ok) throw new Error('版1の年度のファイルが読めない')
       const text = serializeYearFile(year.value)
-      if (!text.ok) throw new Error('その年の帳簿のファイルを書き出せない')
+      if (!text.ok) throw new Error('年度のファイルを書き出せない')
       return text.value
     }
 
@@ -807,7 +807,7 @@ describe('版1の帳簿を開く', () => {
       return paths
     }
 
-    it('事業所が版2・年度が版1なら、その年の帳簿のファイルだけが版2になり、直す前の年度の内容だけがバックアップに残る', async () => {
+    it('事業所が版2・年度が版1なら、年度のファイルだけが版2になり、直す前の年度の内容だけがバックアップに残る', async () => {
       const { storage, folder, savedPaths, opened } = await openMixedLedger({ office: version2OfficeText(), year: toFileText(createVersion1Year()) })
 
       expect(opened).toEqual({ ok: true })

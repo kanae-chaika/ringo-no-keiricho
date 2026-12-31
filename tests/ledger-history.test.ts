@@ -8,7 +8,7 @@ import { accountByName, createInputYear, editAccount, subAccount } from './fixtu
 
 // 保存形式.md 4.1（伝票番号）・4.3（記帳日）・4.7（訂正・削除の履歴）、要件定義.md 4章・5.10。
 // 開いている帳簿を置き換える所が呼ぶ計算。置き換える前の帳簿（before）と、置き換えようとする内容（proposed）を比べて、
-// 伝票番号・記帳日・lastVoucherNo・履歴を入れたその年の帳簿のファイルを返す。
+// 伝票番号・記帳日・lastVoucherNo・履歴を入れた年度のファイルを返す。
 
 const AT = '2026-03-02T10:15:00+09:00'
 const DEVICE_ID = 'd_4h8s2k9w1m3p'
@@ -350,7 +350,7 @@ describe('伝票の履歴', () => {
 })
 
 // バックアップに戻すとき（cause が restoreBackup）。置き換える内容は、バックアップの内容（伝票と lastVoucherNo はバックアップのもの）。
-// その年の帳簿のファイルが古いものと入れ替わったあと、新しいバックアップに戻せるよう、今の lastVoucherNo より大きい番号の伝票も受け入れる（保存形式.md 6章）
+// 年度のファイルが古いものと入れ替わったあと、新しいバックアップに戻せるよう、今の lastVoucherNo より大きい番号の伝票も受け入れる（保存形式.md 6章）
 describe('バックアップに戻すときの伝票番号', () => {
   function restore(before: YearFile, backup: YearFile): YearFile {
     return commit(before, backup, 'restoreBackup')

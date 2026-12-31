@@ -6,7 +6,7 @@ import { createDraftVoucher } from '../fixtures/ledgerBook'
 // 年度の表に出す値（要件定義.md 6章）。ファイルの読み取りは、画面のテスト（years-page・years-revision・years-follow-previous）で確かめる。
 
 describe('修正版の印', () => {
-  it('元のその年の帳簿のファイルには、印が無い', () => {
+  it('元の年度のファイルには、印が無い', () => {
     expect(revisionMark(null)).toBeNull()
   })
 
@@ -18,7 +18,7 @@ describe('修正版の印', () => {
 })
 
 describe('年度の表の並び', () => {
-  it('年の新しい順。同じ年では、修正版の番号の大きい順で、元のその年の帳簿のファイルを最後にする', () => {
+  it('年の新しい順。同じ年では、修正版の番号の大きい順で、元の年度のファイルを最後にする', () => {
     const rows = [
       { year: 2024, revisionNo: null },
       { year: 2025, revisionNo: null },

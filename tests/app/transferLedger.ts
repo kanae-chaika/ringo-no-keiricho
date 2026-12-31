@@ -32,7 +32,7 @@ export async function setupSampleLedger(options: SampleLedgerOptions = {}) {
   const { folder } = created
 
   const yearText = serializeYearFile((options.editYear ?? ((year) => year))(createSampleYear()))
-  if (!yearText.ok) throw new Error(`その年の帳簿のファイルを書き出せない: ${JSON.stringify(yearText.issues)}`)
+  if (!yearText.ok) throw new Error(`年度のファイルを書き出せない: ${JSON.stringify(yearText.issues)}`)
   await storage.saveText(folder, 'office.json', serializeOfficeFile((options.editOffice ?? ((office) => office))(createSampleOffice())), SAMPLE_DEVICE_ID)
   await storage.saveText(folder, `${SAMPLE_YEAR}.json`, yearText.value, SAMPLE_DEVICE_ID)
   const opened = await store.openLedger(folder)
@@ -54,7 +54,7 @@ export async function setupSampleLedger(options: SampleLedgerOptions = {}) {
 
 export async function readYear(storage: LedgerStorage, folder: string): Promise<YearFile> {
   const result = parseYearFile(await storage.readText(folder, `${SAMPLE_YEAR}.json`))
-  if (!result.ok) throw new Error(`その年の帳簿のファイルが検査に通らない: ${JSON.stringify(result.issues)}`)
+  if (!result.ok) throw new Error(`年度のファイルが検査に通らない: ${JSON.stringify(result.issues)}`)
   return result.value
 }
 

@@ -46,7 +46,7 @@ const BOOK_PAGES = ['仕訳日記帳', '総勘定元帳・補助元帳'] as cons
 type SetupOptions = {
   // 用意の store で、画面を出す前に行う操作（割合の登録など）
   prepare?: (work: LedgerStore, rent: string) => void | Promise<void>
-  // 用意の store が保存したあと、画面の store で開く前に、その年の帳簿のファイルの中身を変える
+  // 用意の store が保存したあと、画面の store で開く前に、年度のファイルの中身を変える
   rewriteYear?: (year: YearFile) => YearFile
 }
 

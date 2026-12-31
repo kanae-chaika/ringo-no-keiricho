@@ -215,7 +215,7 @@ const META = {
   updatedAt: '2026-05-20T09:31:00+09:00',
 }
 
-// その年の帳簿のファイルに入れて書き出し、読み直したときに保存形式の検査（core/io）に通るか。
+// 年度のファイルに入れて書き出し、読み直したときに保存形式の検査（core/io）に通るか。
 // 番号と記帳日がそろっているかも検査で調べるので、型は帳簿に入った伝票として渡す。
 function isSavable(year: YearFile, voucher: PendingVoucher): boolean {
   const serialized = serializeYearFile({ ...year, lastVoucherNo: META.no, vouchers: [voucher as Voucher] })

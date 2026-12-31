@@ -80,7 +80,7 @@ const CASH_TAB = { accountId: ACCOUNT.cash, subAccountId: null, accountName: '�
 const HIGHER_VOUCHER_ID = 'v_kakuunodenpyo'
 
 // 最後の伝票番号が、今の帳簿（2）より先へ進んだバックアップ（ほかの場所で入力を続けた帳簿の写し）を置く。
-// 元にするのは、いまディスクにあるその年の帳簿のファイル。2番の伝票を写した、3番の伝票を足し、lastVoucherNo を 3 にする。置いた名前を返す
+// 元にするのは、いまディスクにある年度のファイル。2番の伝票を写した、3番の伝票を足し、lastVoucherNo を 3 にする。置いた名前を返す
 async function seedHigherBackup(context: Awaited<ReturnType<typeof setupSaved>>): Promise<string> {
   return seedBackup(context.inner, context.folder, YEAR_FILE, {
     savedAt: '2026-11-01T09:00:00+09:00',
@@ -114,7 +114,7 @@ async function restoreMilestones(context: Awaited<ReturnType<typeof setupSaved>>
 
 // ほかのパソコンで勘定科目の名前を変えた office.json だけが届いた帳簿を、開き直したところ。
 // 開いている年度の勘定科目の名前は office.json に合わせてあり、合わせた内容はまだ保存していない（保存形式.md 4.2）。
-// ディスクのその年の帳簿のファイルには、バックアップを取ったあとに足した伝票が1件ある
+// ディスクの年度のファイルには、バックアップを取ったあとに足した伝票が1件ある
 async function setupUnsavedReconcile() {
   const context = await setupSaved()
   saveCashIncome(context.store, 700, '架空の追加の売上')
@@ -182,7 +182,7 @@ describe('現在の時点を保存（store）', () => {
 
   it('保存を待つ間に別の帳簿へ切り替わっても、頼まれたときの帳簿の2つのファイルを写す', async () => {
     const context = await setupSaved()
-    // 元の帳簿の office.json も、前に自分で保存した内容から変えておく（その年の帳簿のファイルの勘定科目の名前も変わる）
+    // 元の帳簿の office.json も、前に自分で保存した内容から変えておく（年度のファイルの勘定科目の名前も変わる）
     expect(context.store.changeAccounts({ type: 'rename', id: ACCOUNT.supplies, name: '架空の消耗品' }).ok).toBe(true)
     await context.store.flushSaves()
     const otherYear = YEAR + 1
@@ -261,7 +261,7 @@ describe('バックアップのメモ（store）', () => {
 })
 
 describe('この時点に戻す（store）', () => {
-  it('確定済みの年度では、その年の帳簿のファイルも office.json も戻さず、何も書かない', async () => {
+  it('確定済みの年度では、年度のファイルも office.json も戻さず、何も書かない', async () => {
     const context = await setupSaved()
     expect(await context.store.closeYear()).toEqual({ ok: true })
     await context.store.flushSaves()
@@ -299,7 +299,7 @@ describe('この時点に戻す（store）', () => {
 
   it('年度のバックアップを、office.json のバックアップとして戻そうとしても、戻さない', async () => {
     const context = await setupSaved()
-    // その年の帳簿のファイルのバックアップを、office.json のバックアップのフォルダに置く
+    // 年度のファイルのバックアップを、office.json のバックアップのフォルダに置く
     const misplaced = '2026-11-01T090000-manual.json'
     await context.inner.saveText(context.folder, `${OFFICE_DIR}/${misplaced}`, await context.storage.readText(context.folder, `${YEAR_DIR}/${context.yearBackup}`), 'd_aaaaaaaaaaaa')
     const before = await snapshot(context)
@@ -513,7 +513,7 @@ describe('この時点に戻す（store）', () => {
     expect(await context.store.restoreBackup('year', context.yearBackup)).toEqual({ ok: true })
     await context.store.flushSaves()
 
-    // ディスクのその年の帳簿のファイルは、戻した内容（前の名前）のまま
+    // ディスクの年度のファイルは、戻した内容（前の名前）のまま
     const onDisk = (await readJson(context.storage, context.folder, YEAR_FILE)).accounts as { id: string; name: string }[]
     expect(onDisk.find((account) => account.id === ACCOUNT.cash)?.name).toBe('現金')
     // 開いている帳簿は、office.json に合わせた名前
@@ -525,7 +525,7 @@ describe('この時点に戻す（store）', () => {
     expect(openOfficeOf(context.store).accounts).toEqual(openOfficeOf(reopened).accounts)
   })
 
-  it('「勘定科目などの設定」を戻しても、その年の帳簿のファイルに残っている勘定科目は消えず、office.json の側へ足される', async () => {
+  it('「勘定科目などの設定」を戻しても、年度のファイルに残っている勘定科目は消えず、office.json の側へ足される', async () => {
     const context = await setupSaved()
     expect(context.store.changeAccounts({ type: 'addAccount', category: 'cash', name: '架空の預金', kana: 'KAKUUNOYOKIN', opening: 0, formLine: null })).toEqual({ ok: true })
     await context.store.flushSaves()
@@ -536,11 +536,11 @@ describe('この時点に戻す（store）', () => {
     expect(await context.store.restoreBackup('office', context.officeBackup)).toEqual({ ok: true })
     await context.store.flushSaves()
 
-    // ディスクの office.json は、戻した内容（足す前）のまま。その年の帳簿のファイルは変わらない
+    // ディスクの office.json は、戻した内容（足す前）のまま。年度のファイルは変わらない
     const onDisk = (await readJson(context.storage, context.folder, OFFICE_FILE)).accounts as { id: string }[]
     expect(onDisk.some((account) => account.id === added.id)).toBe(false)
     expect(await context.storage.readText(context.folder, YEAR_FILE)).toBe(yearText)
-    // 開いている帳簿では、その年の帳簿のファイルにある勘定科目が office.json の側にも足されている
+    // 開いている帳簿では、年度のファイルにある勘定科目が office.json の側にも足されている
     expect(openOfficeOf(context.store).accounts.some((account) => account.id === added.id)).toBe(true)
     expect(openYearOf(context.store).accounts.some((account) => account.id === added.id)).toBe(true)
     const reopened = await launch(context)
@@ -678,7 +678,7 @@ describe('戻した内容を保存できないとき', () => {
     expect(await context.store.saveCurrentPoint()).toEqual({ type: 'saved' })
     expect(await textsOf(context.storage, context.folder, [YEAR_FILE, OFFICE_FILE])).toEqual(texts)
 
-    // もう一度戻すと、選んだその年の帳簿のファイルだけが変わり、開き直したときと同じになる
+    // もう一度戻すと、選んだ年度のファイルだけが変わり、開き直したときと同じになる
     expect(await context.store.restoreBackup('year', context.yearBackup)).toEqual({ ok: true })
     await context.store.flushSaves()
     expect((await readJson(context.storage, context.folder, YEAR_FILE)).vouchers).toHaveLength(2)
@@ -692,7 +692,7 @@ describe('戻した内容を保存できないとき', () => {
 })
 
 describe('勘定科目を合わせた内容が未保存の帳簿で戻す', () => {
-  it('年度を戻しても office.json は変わらず、合わせた内容はその年の帳簿のファイルに保存しない', async () => {
+  it('年度を戻しても office.json は変わらず、合わせた内容は年度のファイルに保存しない', async () => {
     const context = await setupUnsavedReconcile()
     const before = await readJson(context.storage, context.folder, YEAR_FILE)
     const saved = (await readBackup(context.storage, context.folder, `${YEAR_DIR}/${context.yearBackup}`)).original
@@ -718,7 +718,7 @@ describe('勘定科目を合わせた内容が未保存の帳簿で戻す', () =
     expect(openYearOf(context.store).vouchers).toEqual(openYearOf(reopened).vouchers)
   })
 
-  it('「勘定科目などの設定」を戻しても、その年の帳簿のファイルは変わらない', async () => {
+  it('「勘定科目などの設定」を戻しても、年度のファイルは変わらない', async () => {
     const context = await setupUnsavedReconcile()
     const saved = (await readBackup(context.storage, context.folder, `${OFFICE_DIR}/${context.officeBackup}`)).original
 
@@ -729,7 +729,7 @@ describe('勘定科目を合わせた内容が未保存の帳簿で戻す', () =
     expect((await readJson(context.storage, context.folder, OFFICE_FILE)).accounts).toEqual(saved.accounts)
   })
 
-  it('その年の帳簿のファイルを保存できないときは、その年の帳簿のファイルも office.json も変わらず、失敗を返す', async () => {
+  it('年度のファイルを保存できないときは、年度のファイルも office.json も変わらず、失敗を返す', async () => {
     const context = await setupUnsavedReconcile()
     const year = openYearOf(context.store)
     const office = openOfficeOf(context.store)
@@ -749,8 +749,8 @@ describe('勘定科目を合わせた内容が未保存の帳簿で戻す', () =
     expect(context.store.saveError.value).toBeNull()
   })
 
-  it('その年の帳簿のファイルを保存できないときは、開いている office.json の側に足してあった勘定科目も、戻す前のまま残る', async () => {
-    // ほかのパソコンで勘定科目を足したその年の帳簿のファイルだけが届いた帳簿（ディスクの office.json には、その勘定科目が無い）を、開き直したところ。
+  it('年度のファイルを保存できないときは、開いている office.json の側に足してあった勘定科目も、戻す前のまま残る', async () => {
+    // ほかのパソコンで勘定科目を足した年度のファイルだけが届いた帳簿（ディスクの office.json には、その勘定科目が無い）を、開き直したところ。
     // 開いている office.json の側には、その勘定科目が足してあり、まだ保存していない（保存形式.md 4.2）
     const context = await setupSaved()
     saveCashIncome(context.store, 700, '架空の追加の売上')
@@ -783,7 +783,7 @@ describe('勘定科目を合わせた内容が未保存の帳簿で戻す', () =
     expect(store.saveError.value).toBeNull()
   })
 
-  it('office.json を保存できないときは、office.json もその年の帳簿のファイルも変わらず、失敗を返す', async () => {
+  it('office.json を保存できないときは、office.json も年度のファイルも変わらず、失敗を返す', async () => {
     const context = await setupUnsavedReconcile()
     const year = openYearOf(context.store)
     const office = openOfficeOf(context.store)
@@ -877,7 +877,7 @@ describe('開始残高を前の年に合わせた内容が未保存の帳簿で�
     return { ...target, store, folder, previousFolder, yearBackup, officeBackup, texts }
   }
 
-  it('年度を戻しても office.json は変わらず、合わせた開始残高はその年の帳簿のファイルに保存しない。戻したあとは開き直したときと同じ', async () => {
+  it('年度を戻しても office.json は変わらず、合わせた開始残高は年度のファイルに保存しない。戻したあとは開き直したときと同じ', async () => {
     const context = await setupUnsavedOpeningFollow()
     const before = JSON.parse(context.texts[YEAR_FILE])
     const saved = (await readBackup(context.storage, context.folder, `${YEAR_DIR}/${context.yearBackup}`)).original
@@ -904,7 +904,7 @@ describe('開始残高を前の年に合わせた内容が未保存の帳簿で�
     expect(openYearOf(context.store).vouchers).toEqual(openYearOf(reopened).vouchers)
   })
 
-  it('「勘定科目などの設定」を戻しても、その年の帳簿のファイルは変わらない', async () => {
+  it('「勘定科目などの設定」を戻しても、年度のファイルは変わらない', async () => {
     const context = await setupUnsavedOpeningFollow()
     const before = JSON.parse(context.texts[OFFICE_FILE])
 
@@ -965,7 +965,7 @@ describe('開始残高を前の年に合わせた内容が未保存の帳簿で�
     context.fail()
 
     expect(await context.restoring).toMatchObject({ ok: false, reason: 'failed', isWriteFailure: true })
-    // 帳簿に保存できていない変更は無いので、ディスクにある内容（その年の帳簿のファイルは、前に保存したあと伝票が増えている）が写される
+    // 帳簿に保存できていない変更は無いので、ディスクにある内容（年度のファイルは、前に保存したあと伝票が増えている）が写される
     expect(await saving).toEqual({ type: 'saved' })
     await context.store.flushSaves()
     expect(openYearOf(context.store)).toBe(context.year)
@@ -976,7 +976,7 @@ describe('開始残高を前の年に合わせた内容が未保存の帳簿で�
     expect(context.writesIn(context.folder).filter((write) => write === `save:${OFFICE_FILE}`)).toHaveLength(1)
   })
 
-  it('戻した内容の書き込みを待つ間に伝票を足すと、書き込みが失敗しても伝票は消えず、その年の帳簿のファイルには、合わせた開始残高と一緒に保存される', async () => {
+  it('戻した内容の書き込みを待つ間に伝票を足すと、書き込みが失敗しても伝票は消えず、年度のファイルには、合わせた開始残高と一緒に保存される', async () => {
     const context = await restoreOfficeUntilWrite()
 
     saveCashIncome(context.store, 900, '架空の途中の売上')

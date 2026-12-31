@@ -86,7 +86,7 @@ const BANK_A_CSV = [
 type MountOptions = {
   // 見本の帳簿を、未確定のまま開くか（勘定科目の画面で補助科目を消すテスト用）。渡さなければ、確定済みの年度として開く
   isEditable?: boolean
-  // 開く帳簿（その年の帳簿のファイル）。渡さなければ、帳票の計算の見本の帳簿
+  // 開く帳簿（年度のファイル）。渡さなければ、帳票の計算の見本の帳簿
   year?: () => YearFile
   editOffice?: (office: OfficeFile) => OfficeFile
   saveCsv?: LedgerStorage['saveCsv']

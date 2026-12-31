@@ -171,7 +171,7 @@ describe('バックアップの中身を調べる', () => {
     return `${JSON.stringify({ ...change(yearJson(year)), backup }, null, 2)}\n`
   }
 
-  it('同じ事業所・同じ年のその年の帳簿のファイルは使える。内容から backup は除いてある', () => {
+  it('同じ事業所・同じ年の年度のファイルは使える。内容から backup は除いてある', () => {
     const result = classifyBackup(yearBackup(), yearIdentity)
 
     expect(result).toEqual({ type: 'usable', backup: info(), content: { target: 'year', file: year } })
@@ -184,7 +184,7 @@ describe('バックアップの中身を調べる', () => {
     expect(classifyBackup(text, officeIdentity)).toEqual({ type: 'usable', backup, content: { target: 'office', file: office } })
   })
 
-  it('古い版のその年の帳簿のファイルのバックアップは、今の版に変換した内容で使える', () => {
+  it('古い版の年度のファイルのバックアップは、今の版に変換した内容で使える', () => {
     // 古い版の帳簿を開くときに書く、変換の直前の節目（migrate）と同じ形
     const backup = info({ reason: 'migrate', keep: true, voucherCount: 2 })
     const text = toFileText({ ...createVersion1Year(), backup })
@@ -205,7 +205,7 @@ describe('バックアップの中身を調べる', () => {
   it.each<[string, () => string, BackupIdentity]>([
     ['JSON でない', () => '{ "壊れた": ', yearIdentity],
     ['読み込みの検査を通らない', () => yearBackup((original) => ({ ...original, lastVoucherNo: -1 })), yearIdentity],
-    ['種類が違う（その年の帳簿のファイルを office.json として読む）', () => yearBackup(), officeIdentity],
+    ['種類が違う（年度のファイルを office.json として読む）', () => yearBackup(), officeIdentity],
     ['backup が無い', () => expectOk(serializeYearFile(year)), yearIdentity],
     ['backup の kind が決まった値でない', () => yearBackup(undefined, { ...info(), kind: 'daily' }), yearIdentity],
     ['backup の keep が真偽でない', () => yearBackup(undefined, { ...info(), keep: 'yes' }), yearIdentity],
@@ -275,7 +275,7 @@ describe('自動で消す分を選ぶ', () => {
     expect(selectBackupsToPrune([written, ...sameDay, auto('2026-12-11')], TODAY, written.name).sort()).toEqual(namesOf(sameDay).sort())
   })
 
-  it('書いた分と同じ日でも、書いた分より後に保存した内容の分は消さない（その年の帳簿のファイルが古い内容に入れ替わったとき）', () => {
+  it('書いた分と同じ日でも、書いた分より後に保存した内容の分は消さない（年度のファイルが古い内容に入れ替わったとき）', () => {
     const written = auto(TODAY, '10:00:00')
     const before = auto(TODAY, '09:00:00')
     const after = auto(TODAY, '12:00:00')
@@ -379,7 +379,7 @@ describe('メモの差し替え', () => {
 })
 
 describe('戻す内容', () => {
-  it('その年の帳簿のファイルは、未確定にし、revision・savedAt・savedBy・revisionOf は今の値を残す', () => {
+  it('年度のファイルは、未確定にし、revision・savedAt・savedBy・revisionOf は今の値を残す', () => {
     const backup: YearFile = { ...newYear(), status: 'closed', closedAt: '2026-11-30T10:00:00+09:00', revision: 3, savedAt: '2026-11-30T10:00:00+09:00', savedBy: 'd_bbbbbbbbbbbb', revisionOf: null }
     const current: YearFile = { ...newYear(), revision: 12, savedAt: '2026-12-08T14:02:00+09:00', savedBy: DEVICE_ID, revisionOf: '2026.json' }
 

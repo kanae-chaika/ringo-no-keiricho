@@ -709,13 +709,13 @@ describe('取り込んでいる間の表', () => {
     expect(textOf(mainOf(wrapper))).toContain(IMPORTED)
   })
 
-  it('その年の帳簿のファイルが書けなかったときは、中身を確かめる段階に戻り、今の帳簿での判定で、取り込むボタンをまた押せる', async () => {
+  it('年度のファイルが書けなかったときは、中身を確かめる段階に戻り、今の帳簿での判定で、取り込むボタンをまた押せる', async () => {
     const { wrapper, files, store, storage } = await mountImportPage()
     await readyToImport(wrapper, files)
     const before = tablesOf(wrapper)
     const inner = storage.saveText.bind(storage)
     storage.saveText = async (folder, path, text, deviceId) => {
-      if (folder === IMPORT_FOLDER && path === YEAR_PATH) throw new Error('書き込めない: その年の帳簿のファイル')
+      if (folder === IMPORT_FOLDER && path === YEAR_PATH) throw new Error('書き込めない: 年度のファイル')
       return inner(folder, path, text, deviceId)
     }
 

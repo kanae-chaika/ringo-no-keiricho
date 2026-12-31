@@ -9,6 +9,8 @@ const ABSOLUTE_LOCATION = /^(?:\/|[A-Za-z]:[\\/]|\\\\)/
 const DETAILS = 'エラーの内容: '
 // 年度のフォルダに、年度のファイルが無いときの理由
 export const YEAR_FILE_MISSING = 'その年の帳簿のファイルがありません'
+// 並べて表示・別ウインドウで開いた帳簿の年が、一覧の年と違うときの理由
+export const YEAR_MISMATCH = '年が一致しません'
 
 export class SettingsIoError extends Error {
   constructor(readonly operation: 'read' | 'write', cause: unknown) {
@@ -97,7 +99,7 @@ const EXPECTED_REFUSALS = [
   'ファイルの名前が長すぎます',
   '帳簿の指定がありません',
   '画面の指定が正しくありません',
-  '年が一致しません',
+  YEAR_MISMATCH,
   '帳簿が切り替わりました',
   'ウインドウの指定が正しくありません',
   '元のウインドウに接続できません',

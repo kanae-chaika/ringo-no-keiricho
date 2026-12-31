@@ -11,7 +11,7 @@ import { withoutOpening } from '../fixtures/accountLists'
 import { V1_YEAR, createVersion1Office, createVersion1Year, toFileText } from '../fixtures/version1Book'
 import { ACCOUNT, TEST_YEAR, createTestStorage, sequenceRandom, setupStore } from './support'
 
-// Issue 旧#9（勘定科目・補助科目と開始残高）の store の操作。勘定科目は office.json とその年の帳簿のファイルの両方にある（保存形式.md 3.1・4.2）。
+// Issue 旧#9（勘定科目・補助科目と開始残高）の store の操作。勘定科目は office.json と年度のファイルの両方にある（保存形式.md 3.1・4.2）。
 // 勘定科目の変更は store の changeAccounts の1か所を通り、両方のファイルを replaceFile で置き換えて、取り消しの1回分として積む。
 // 決まり（勘定科目の初期データ.md 5章・7章）の計算は core にあり、ここでは store を通した結果（開いている帳簿・保存先のファイル・履歴）を確かめる。
 
@@ -73,7 +73,7 @@ function officeAccountByName(office: OfficeFile, name: string): Account {
 
 function yearAccountByName(year: YearFile, name: string): YearAccount {
   const found = year.accounts.filter((account) => account.name === name)
-  if (found.length !== 1) throw new Error(`その年の帳簿のファイルに「${name}」が${found.length}個ある（1個のはず）`)
+  if (found.length !== 1) throw new Error(`年度のファイルに「${name}」が${found.length}個ある（1個のはず）`)
   return found[0]
 }
 
@@ -89,7 +89,7 @@ async function readOffice(storage: LedgerStorage, folder: string): Promise<Offic
 
 async function readYear(storage: LedgerStorage, folder: string): Promise<YearFile> {
   const result = parseYearFile(await storage.readText(folder, `${TEST_YEAR}.json`))
-  if (!result.ok) throw new Error(`その年の帳簿のファイルが検査に通らない: ${JSON.stringify(result.issues)}`)
+  if (!result.ok) throw new Error(`年度のファイルが検査に通らない: ${JSON.stringify(result.issues)}`)
   return result.value
 }
 
@@ -149,7 +149,7 @@ function addDraftVoucher(store: LedgerStore, account: YearAccount, subAccountId:
 }
 
 describe('勘定科目・補助科目の追加', () => {
-  it('勘定科目を足すと、a_ で始まる同じ ID の勘定科目が office.json とその年の帳簿のファイルの両方に入り、保存される', async () => {
+  it('勘定科目を足すと、a_ で始まる同じ ID の勘定科目が office.json と年度のファイルの両方に入り、保存される', async () => {
     const { storage, store, folder } = await setupOpenedLedger()
 
     expect(addNetBank(store, 35000)).toEqual({ ok: true })
@@ -175,7 +175,7 @@ describe('勘定科目・補助科目の追加', () => {
     expect(yearAccountByName(await readYear(storage, folder), 'ネット銀行')).toEqual(inYear)
   })
 
-  it('足した勘定科目は、区分の最後（現預金ならその他の預金の次）に入る。office.json とその年の帳簿のファイルで同じ並び', async () => {
+  it('足した勘定科目は、区分の最後（現預金ならその他の預金の次）に入る。office.json と年度のファイルで同じ並び', async () => {
     const { store } = await setupOpenedLedger()
 
     addNetBank(store, 0)
@@ -398,8 +398,8 @@ describe('名前・KANA・表示・確定申告の欄', () => {
 
 // 片方のファイルだけ保存された帳簿は、開くときに office.json に合わせる（tests/app/ledger-reconcile.test.ts）。
 // 合わせると別の ID で同じ名前が重なるときは、読んだ内容のまま開くので、開いたあとも名前が食い違っている。
-describe('合わせられずに、office.json とその年の帳簿のファイルで名前が食い違ったまま開いた帳簿', () => {
-  // office.json では「小口現金」が「架空の口座」に変わり、その年の帳簿のファイルでは「現金」が「手元現金」に変わって、別の ID の「架空の口座」が足されている
+describe('合わせられずに、office.json と年度のファイルで名前が食い違ったまま開いた帳簿', () => {
+  // office.json では「小口現金」が「架空の口座」に変わり、年度のファイルでは「現金」が「手元現金」に変わって、別の ID の「架空の口座」が足されている
   async function setupWithDifferentNames() {
     const { storage, store, folder } = await setupOpenedLedger()
     const pettyCashId = idOf(store, '小口現金')
@@ -801,7 +801,7 @@ describe('Issue 旧#27 の前に作った、補助科目に開始残高のある
     const year = parseYearFile(texts.year)
     if (!office.ok || !year.ok) throw new Error('版1の帳簿が読み込みの検査に通らない')
     const yearText = serializeYearFile(year.value)
-    if (!yearText.ok) throw new Error('その年の帳簿のファイルを書き出せない')
+    if (!yearText.ok) throw new Error('年度のファイルを書き出せない')
     return { office: serializeOfficeFile(office.value), year: yearText.value }
   }
 

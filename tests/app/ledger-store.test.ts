@@ -83,7 +83,7 @@ describe('新しい帳簿を作る', () => {
     expect(year.revision).toBe(FIRST_REVISION)
   })
 
-  it('白色の申告で作ると、その年の帳簿のファイルの申告の種類が白色になる', async () => {
+  it('白色の申告で作ると、年度のファイルの申告の種類が白色になる', async () => {
     const { storage, store } = await setupStore()
 
     const result = await store.createLedger({ name: OFFICE_NAME, filing: 'white', year: TEST_YEAR })
@@ -192,7 +192,7 @@ describe('新しい帳簿の途中の失敗', () => {
     expect(result).toMatchObject({ ok: false, cancelled: false })
   })
 
-  it('その年の帳簿のファイルを保存できなければ、作った年度のフォルダとファイルを片づけ、同じ名前で作り直せる', async () => {
+  it('年度のファイルを保存できなければ、作った年度のフォルダとファイルを片づけ、同じ名前で作り直せる', async () => {
     const { storage, store } = await setupStore()
     const original = storage.saveText.bind(storage)
     const saveText = vi.spyOn(storage, 'saveText').mockImplementation(async (folder, path, text, deviceId) => {
@@ -213,7 +213,7 @@ describe('新しい帳簿の途中の失敗', () => {
 })
 
 describe('年度のフォルダの中身で開く', () => {
-  it('フォルダの名前が別の年・別の名前でも、中の事業所のファイルとその年の帳簿のファイルで開く', async () => {
+  it('フォルダの名前が別の年・別の名前でも、中の事業所のファイルと年度のファイルで開く', async () => {
     const storage = createTestStorage({ chooseNewYearFolder: async () => '/memory/2025_別名' })
     const { store } = await setupStore({ storage })
     const created = await store.createLedger({ name: OFFICE_NAME, filing: 'blue', year: TEST_YEAR })
@@ -227,7 +227,7 @@ describe('年度のフォルダの中身で開く', () => {
     expect(await store.listRecentBooks()).toMatchObject([{ folder: '/memory/2025_別名.keiricho', officeName: OFFICE_NAME, year: TEST_YEAR }])
   })
 
-  it('決まった名前でないファイル（写し・修正版・一時ファイル）しかなければ、その年の帳簿のファイルがないとして開かない', async () => {
+  it('決まった名前でないファイル（写し・修正版・一時ファイル）しかなければ、年度のファイルがないとして開かない', async () => {
     const { storage, store } = await setupStore()
     const created = await store.createLedger({ name: OFFICE_NAME, filing: 'blue', year: TEST_YEAR })
     if (!created.ok) throw new Error('帳簿を作れなかった')
@@ -245,7 +245,7 @@ describe('年度のフォルダの中身で開く', () => {
     expect(store.year.value).toBeNull()
   })
 
-  it('その年の帳簿のファイルと同じ年度の修正版があっても、その年の帳簿のファイルの中身で開く', async () => {
+  it('年度のファイルと同じ年度の修正版があっても、年度のファイルの中身で開く', async () => {
     const { storage, store } = await setupStore()
     const created = await store.createLedger({ name: OFFICE_NAME, filing: 'blue', year: TEST_YEAR })
     if (!created.ok) throw new Error('帳簿を作れなかった')
@@ -261,7 +261,7 @@ describe('年度のフォルダの中身で開く', () => {
     expect(store.year.value?.vouchers).toEqual(original.vouchers)
   })
 
-  it('その年の帳簿のファイルが2つある年度のフォルダは開かない', async () => {
+  it('年度のファイルが2つある年度のフォルダは開かない', async () => {
     const { storage, store } = await setupStore()
     const created = await store.createLedger({ name: OFFICE_NAME, filing: 'blue', year: TEST_YEAR })
     if (!created.ok) throw new Error('帳簿を作れなかった')
@@ -374,7 +374,7 @@ describe('最近開いた帳簿の一覧', () => {
   })
 
   // 読み書きできる範囲から外すと、その年度のフォルダへ書けなくなる（Tauri 用の保存先）。開いている帳簿は、範囲から外さない
-  it('帳簿を開いている間に全部消しても、開いている帳簿は読み書きできる範囲に残り、そのあとの変更をその年の帳簿のファイルに保存できる', async () => {
+  it('帳簿を開いている間に全部消しても、開いている帳簿は読み書きできる範囲に残り、そのあとの変更を年度のファイルに保存できる', async () => {
     const { storage, store, a, b } = await setupTwoBooks()
     await store.openLedger(b)
     await store.openLedger(a)
@@ -389,7 +389,7 @@ describe('最近開いた帳簿の一覧', () => {
     expect((await readSavedSettings(storage)).recentBooks).toEqual([])
   })
 
-  it('保存が待っている変更があるときに全部消しても、変更はその年の帳簿のファイルに保存される', async () => {
+  it('保存が待っている変更があるときに全部消しても、変更は年度のファイルに保存される', async () => {
     const { storage, store, a } = await setupTwoBooks()
     await store.openLedger(a)
     store.applyChange('year', (year) => addVoucher(year, 'v_aaaaaaaaaaa1'))
@@ -426,7 +426,7 @@ describe('見ていた画面', () => {
 })
 
 describe('自動で保存する', () => {
-  it('その年の帳簿のファイルだけを変えると、その年の帳簿のファイルだけを保存し、revision が1増え savedAt・savedBy が入る', async () => {
+  it('年度のファイルだけを変えると、年度のファイルだけを保存し、revision が1増え savedAt・savedBy が入る', async () => {
     const clock = steppingClock(new Date('2026-12-12T09:30:00+09:00'))
     const { storage, store, folder } = await setupOpenedLedger(clock.now)
     const officeBefore = await storage.readText(folder, 'office.json')
@@ -545,10 +545,10 @@ describe('開けないファイル', () => {
   it.each([
     ['version が新しい事業所のファイル', 'office' as const, (valid: string) => withVersion(valid, SAVE_FORMAT_VERSION + 1), 'newerVersion'],
     ['JSON として壊れている事業所のファイル', 'office' as const, (valid: string) => valid.slice(0, valid.length / 2), 'invalidJson'],
-    ['version が新しいその年の帳簿のファイル', 'year' as const, (valid: string) => withVersion(valid, SAVE_FORMAT_VERSION + 1), 'newerVersion'],
-    ['JSON として壊れているその年の帳簿のファイル', 'year' as const, (valid: string) => valid.slice(0, valid.length / 2), 'invalidJson'],
+    ['version が新しい年度のファイル', 'year' as const, (valid: string) => withVersion(valid, SAVE_FORMAT_VERSION + 1), 'newerVersion'],
+    ['JSON として壊れている年度のファイル', 'year' as const, (valid: string) => valid.slice(0, valid.length / 2), 'invalidJson'],
     [
-      '検査に通らないその年の帳簿のファイル（同じ伝票番号が2つ）',
+      '検査に通らない年度のファイル（同じ伝票番号が2つ）',
       'year' as const,
       (valid: string) => {
         const year = JSON.parse(valid)
@@ -592,7 +592,7 @@ describe('開けないファイル', () => {
 })
 
 describe('保存できない変更', () => {
-  it('core/io で書き出せないその年の帳簿のファイルは保存せず、保存先の中身はそのまま', async () => {
+  it('core/io で書き出せない年度のファイルは保存せず、保存先の中身はそのまま', async () => {
     const { storage, store, folder } = await setupOpenedLedger()
     const yearBefore = await storage.readText(folder, `${TEST_YEAR}.json`)
     // 科目の一覧にない科目の伝票は、serializeYearFile が書き出せない。
@@ -908,7 +908,7 @@ describe('保存できていない変更があるときの切り替え', () => {
     expect((await store.openLedger(other)).ok).toBe(true)
   })
 
-  it('その年の帳簿のファイルが書き出せず事業所のファイルが保存できても、年度の失敗の理由が残り、切り替えない', async () => {
+  it('年度のファイルが書き出せず事業所のファイルが保存できても、年度の失敗の理由が残り、切り替えない', async () => {
     const { storage, store, folder, other } = await setupWithOther()
 
     store.applyChange('year', (year) => addVoucherRaw(year, brokenVoucher()))

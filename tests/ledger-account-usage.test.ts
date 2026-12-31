@@ -19,7 +19,7 @@ function withOfficeSubAccount(office: OfficeFile, accountName: string, id: strin
   return { ...office, accounts: office.accounts.map(edit) }
 }
 
-// 普通預金に補助科目「A銀行」、未払金に補助科目「架空のカード」のある、架空の帳簿（office.json とその年の帳簿のファイルの両方にある）
+// 普通預金に補助科目「A銀行」、未払金に補助科目「架空のカード」のある、架空の帳簿（office.json と年度のファイルの両方にある）
 function createBooks(): { office: OfficeFile; year: YearFile } {
   const created = createOfficeFile({ year: 2026, name: '架空の事業所', deviceId: DEVICE_ID, now: NOW, random: () => 0.5 })
   const office = withOfficeSubAccount(withOfficeSubAccount(created, '普通預金', BANK_A, 'A銀行', 'AGINKOU'), '未払金', CARD_SUB, '架空のカード', 'KAKUUNOKADO')
@@ -113,7 +113,7 @@ describe('collectAccountUsage', () => {
     expect(usage.vouchers.accounts.size).toBe(0)
   })
 
-  it('その年の帳簿のファイルの按分の割合・カードの利用・資産が指す勘定科目も、場所ごとに集める（カードの利用は、カードに入る）', () => {
+  it('年度のファイルの按分の割合・カードの利用・資産が指す勘定科目も、場所ごとに集める（カードの利用は、カードに入る）', () => {
     const { office, year } = createBooks()
     const utilities = idOf(year, '水道光熱費')
     const supplies = idOf(year, '消耗品費')

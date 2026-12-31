@@ -136,7 +136,7 @@ describe('ブックマークから作る伝票のひな型', () => {
     expect(store.canUndo.value).toBe(false)
   })
 
-  it('その年の帳簿のファイルに無い勘定科目の側は、勘定科目を選んでいない状態にする', async () => {
+  it('年度のファイルに無い勘定科目の側は、勘定科目を選んでいない状態にする', async () => {
     const { store } = await setupSampleLedger()
     store.applyChange('year', (year) => ({ ...year, accounts: year.accounts.filter((account) => account.id !== ACCOUNT.utilities) }))
 
@@ -149,7 +149,7 @@ describe('ブックマークから作る伝票のひな型', () => {
     })
   })
 
-  it('その年の帳簿のファイルに無い補助科目の側も、勘定科目を選んでいない状態にする', async () => {
+  it('年度のファイルに無い補助科目の側も、勘定科目を選んでいない状態にする', async () => {
     const { store } = await setupSampleLedger()
     store.applyChange('year', (year) => ({
       ...year,
@@ -235,7 +235,7 @@ describe('ブックマークの中身を変更する', () => {
     ])
   })
 
-  it('ブックマークから作って保存した伝票と、その年の帳簿のファイルは変わらない', async () => {
+  it('ブックマークから作って保存した伝票と、年度のファイルは変わらない', async () => {
     const { storage, store, folder } = await setupThreeBookmarks()
     const fromBookmark = store.createTransferInputFromBookmark({ bookmarkId: SAMPLE_BOOKMARK.id, isClosing: false })
     if (fromBookmark === null) throw new Error('ブックマークから伝票を作れなかった')
@@ -249,7 +249,7 @@ describe('ブックマークの中身を変更する', () => {
     await store.flushSaves()
 
     expect((await readOffice(storage, folder)).bookmarks[1].lines).toEqual(RENT_LINES)
-    // 伝票・訂正と削除の履歴・revision を含めて、その年の帳簿のファイルは書き換えない
+    // 伝票・訂正と削除の履歴・revision を含めて、年度のファイルは書き換えない
     expect(await readYear(storage, folder)).toEqual(yearBefore)
     expect(saveText.mock.calls.map(([, path]) => path)).not.toContain(`${SAMPLE_YEAR}.json`)
     expect(yearBefore.vouchers.find((item) => item.id === voucher.id)?.lines[0].text).toBe('家賃')
@@ -484,7 +484,7 @@ describe('先頭が式の記号の摘要のブックマークがある帳簿', (
 })
 
 describe('ブックマークを並べ替える', () => {
-  it('一覧の順だけが変わり、ファイルの配列も同じ順になる。その年の帳簿のファイルは変わらない', async () => {
+  it('一覧の順だけが変わり、ファイルの配列も同じ順になる。年度のファイルは変わらない', async () => {
     const { storage, store, folder } = await setupThreeBookmarks()
     const yearBefore = await readYear(storage, folder)
 

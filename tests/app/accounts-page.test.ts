@@ -274,13 +274,13 @@ async function readOffice(storage: LedgerStorage): Promise<OfficeFile> {
 
 async function readYear(storage: LedgerStorage): Promise<YearFile> {
   const result = parseYearFile(await storage.readText(FOLDER, `${TEST_YEAR}.json`))
-  if (!result.ok) throw new Error(`その年の帳簿のファイルが検査に通らない: ${JSON.stringify(result.issues)}`)
+  if (!result.ok) throw new Error(`年度のファイルが検査に通らない: ${JSON.stringify(result.issues)}`)
   return result.value
 }
 
 function yearAccount(store: LedgerStore, name: string) {
   const found = store.year.value?.accounts.filter((account) => account.name === name) ?? []
-  if (found.length !== 1) throw new Error(`その年の帳簿のファイルに「${name}」が${found.length}個ある（1個のはず）`)
+  if (found.length !== 1) throw new Error(`年度のファイルに「${name}」が${found.length}個ある（1個のはず）`)
   return found[0]
 }
 

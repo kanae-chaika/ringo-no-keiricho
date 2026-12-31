@@ -125,7 +125,7 @@ describe('JSON として読めるか', () => {
 })
 
 describe('format', () => {
-  it('事業所用の関数にその年の帳簿のファイルを渡すと wrongFormat の失敗1件になる', () => {
+  it('事業所用の関数に年度のファイルを渡すと wrongFormat の失敗1件になる', () => {
     const text = expectOk(serializeYearFile(createSampleYear()))
     expect(kindsAndPaths(expectIssues(parseOfficeFile(text)))).toEqual([at('wrongFormat', 'format')])
   })
@@ -224,7 +224,7 @@ describe('確定申告の欄の「家事消費」「その他の収入」と、�
     expect(SAVE_FORMAT_VERSION).toBe(2)
   })
 
-  it('雑収入の欄が「売上（収入）金額」の版2のその年の帳簿のファイルは、検査を通り、欄を変えずに読め、書き出すと同じ文字列になる', () => {
+  it('雑収入の欄が「売上（収入）金額」の版2の年度のファイルは、検査を通り、欄を変えずに読め、書き出すと同じ文字列になる', () => {
     const text = expectOk(serializeYearFile(createOldYear()))
     expect(JSON.parse(text).version).toBe(2)
     const read = expectOk(parseYearFile(text))
@@ -250,7 +250,7 @@ describe('確定申告の欄の「家事消費」「その他の収入」と、�
     expect(rows.find((row) => row.type !== 'heading' && row.number === '④')).toMatchObject({ amount: 493000 })
   })
 
-  it.each(['homeConsumption', 'otherIncome'] as const)('欄が %s の勘定科目がある事業所・その年の帳簿のファイルも、版2のまま書き出して読める', (formLine) => {
+  it.each(['homeConsumption', 'otherIncome'] as const)('欄が %s の勘定科目がある事業所・年度のファイルも、版2のまま書き出して読める', (formLine) => {
     const year = withFormLine(createSampleYear(), ACCOUNT.sales, formLine)
     const yearText = expectOk(serializeYearFile(year))
     expect(JSON.parse(yearText).version).toBe(2)

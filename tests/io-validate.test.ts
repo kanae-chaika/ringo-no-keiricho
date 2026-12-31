@@ -690,7 +690,7 @@ describe('カードの利用', () => {
     expect(yearIssues((d) => (d.cardUses[0].accountId = 'k_999'))).toEqual([at('unknownAccount', 'cardUses[0].accountId')])
   })
 
-  it('cardId はその年の帳簿のファイルだけでは確かめられないので調べない', () => {
+  it('cardId は年度のファイルだけでは確かめられないので調べない', () => {
     expect(yearIssues((d) => (d.cardUses[0].cardId = 'c_000000000000'))).toEqual([])
   })
 
@@ -811,7 +811,7 @@ describe('複数の誤り', () => {
     expect(issues).toHaveLength(4)
   })
 
-  it('その年の帳簿のファイルの誤りを全部返す（最初の1つで止めない）', () => {
+  it('年度のファイルの誤りを全部返す（最初の1つで止めない）', () => {
     const issues = yearIssues((d) => {
       d.filing = 'red'
       d.vouchers[0].date = '2023-12-31'

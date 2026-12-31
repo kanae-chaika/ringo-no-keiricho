@@ -361,7 +361,7 @@ describe('開始残高が固まっている（fixed）翌年', () => {
     }
     await closeYearFile(target.inner, PREVIOUS_FOLDER, PREVIOUS_FILE, CLOSED_AT)
     await writeNextYearBook(target, PREVIOUS_FOLDER, PREVIOUS, { edit: fixed })
-    // 確定を解除する（保存先のその年の帳簿のファイルを、未確定にして書く）
+    // 確定を解除する（保存先の年度のファイルを、未確定にして書く）
     const closed = await readYearIn(target.inner, PREVIOUS_FOLDER, PREVIOUS_FILE)
     await writeYearIn(target.inner, PREVIOUS_FOLDER, PREVIOUS_FILE, { ...closed, status: 'open', closedAt: null, revision: closed.revision + 1 })
     await openWith(work, PREVIOUS_FOLDER)
@@ -371,7 +371,7 @@ describe('開始残高が固まっている（fixed）翌年', () => {
   }
 
   const addSale = (work: LedgerStore): void => saveCashIncome(work, 10000, 'あとから足した売上', '9/1')
-  // 開始残高の変わらない変更（摘要を足す。office.json だけが変わる）と、その年の帳簿のファイルの保存（伝票を足して消す）
+  // 開始残高の変わらない変更（摘要を足す。office.json だけが変わる）と、年度のファイルの保存（伝票を足して消す）
   const changeWithoutBalance = (work: LedgerStore): void => {
     saveCashIncome(work, 10000, 'あとから足した売上', '9/1')
     work.undo()

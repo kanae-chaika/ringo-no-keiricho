@@ -239,7 +239,7 @@ async function openOnBoth() {
   return { target, clock, a, b }
 }
 
-// その年の帳簿のファイルで食い違ったところ。B が先に伝票（VOUCHER_B）を保存し、A があとから伝票（VOUCHER_A）を足した
+// 年度のファイルで食い違ったところ。B が先に伝票（VOUCHER_B）を保存し、A があとから伝票（VOUCHER_A）を足した
 async function conflictOnYear() {
   const opened = await openOnBoth()
   const { target, a, b } = opened
@@ -559,7 +559,7 @@ describe('開くときの「ほかのパソコンで開いている」の知ら�
 })
 
 describe('保存の直前の revision の照合', () => {
-  it('その年の帳簿のファイル: ほかの端末が先に保存していると、上書きせず、食い違いと保存の失敗を出す', async () => {
+  it('年度のファイル: ほかの端末が先に保存していると、上書きせず、食い違いと保存の失敗を出す', async () => {
     const { target, a, diskTextByB } = await conflictOnYear()
 
     expect(await target.storage.readText(FOLDER, YEAR_FILE)).toBe(diskTextByB)
@@ -908,7 +908,7 @@ describe('今ある帳簿がそのまま開けて、金額が変わらない', (
     const office = createSampleOffice()
     const year = createSampleYear()
     const yearText = serializeYearFile(year)
-    if (!yearText.ok) throw new Error('見本のその年の帳簿のファイルを書き出せない')
+    if (!yearText.ok) throw new Error('見本の年度のファイルを書き出せない')
     const officeText = serializeOfficeFile(office)
     const yearFile = yearFileOf(year.year)
     await target.inner.saveText(folder, OFFICE_FILE, officeText, DEVICE_B)
@@ -1148,7 +1148,7 @@ describe('食い違ったときの選び方の失敗とカード', () => {
     }
     await saved(a.store)
     expect(a.store.saveError.value).toBeNull()
-    // 開いているその年の帳簿のファイルは、次の変更まで書かない
+    // 開いている年度のファイルは、次の変更まで書かない
     expect(await target.inner.readText(FOLDER, YEAR_FILE)).toBe(yearText)
 
     // 上書きで書けた変更は、次に書けなかったときの、消える変更に出さない

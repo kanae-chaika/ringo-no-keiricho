@@ -82,7 +82,7 @@ const CLOSING_ROWS = [
 ]
 
 type MountOptions = {
-  // 開く帳簿（その年の帳簿のファイル）。渡さなければ、帳票の計算の見本の帳簿
+  // 開く帳簿（年度のファイル）。渡さなければ、帳票の計算の見本の帳簿
   year?: () => YearFile
   editOffice?: (office: OfficeFile) => OfficeFile
 }

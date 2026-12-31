@@ -283,7 +283,7 @@ describe('CSV の行', () => {
     ])
   })
 
-  it('勘定科目の名前はその年の帳簿のファイルの一覧の名前', () => {
+  it('勘定科目の名前は年度のファイルの一覧の名前', () => {
     const year = createLedgerYear()
     year.accounts = year.accounts.map((account) => (account.id === ACCOUNT.capital ? { ...account, name: '元入金（一覧）' } : account))
 
@@ -297,7 +297,7 @@ describe('CSV の行', () => {
     expect(csvOf(withDraft, ALL, [ACCOUNT.cash])).toEqual(csvOf(base, ALL, [ACCOUNT.cash]))
   })
 
-  it('引数のその年の帳簿のファイルを書き換えない', () => {
+  it('引数の年度のファイルを書き換えない', () => {
     const year = createLedgerYear()
     csvOf(year, ALL, [ACCOUNT.rent, ACCOUNT.ordinaryDeposit])
     listGeneralLedgerAccounts(year, ALL)

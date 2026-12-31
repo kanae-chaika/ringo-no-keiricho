@@ -50,7 +50,7 @@ function isLockPath(path: string): boolean {
   return path.startsWith('locks/')
 }
 
-// 帳簿のファイル（その年の帳簿のファイル・office.json など）か。アプリが取るバックアップと、開いている間の印は、帳簿のファイルではない
+// 帳簿のファイル（年度のファイル・office.json など）か。アプリが取るバックアップと、開いている間の印は、帳簿のファイルではない
 function isBookPath(path: string): boolean {
   return !isBackupPath(path) && !isLockPath(path)
 }
@@ -135,7 +135,7 @@ export function createYearsStorage() {
     hooks,
     // その年度のフォルダへの書き込み・削除（年度のフォルダの中の相対パス）
     writesIn: (folder: string): string[] => writes.filter((write) => write.folder === folder).map((write) => `${write.kind}:${write.path}`),
-    // 帳簿のファイル（その年の帳簿のファイル・office.json など、backups/ と locks/ の外）への書き込み・削除。
+    // 帳簿のファイル（年度のファイル・office.json など、backups/ と locks/ の外）への書き込み・削除。
     // 帳簿を開いた・切り替えた・閉じたときにアプリが取る、その日の自動のバックアップ（backups/ の中。保存形式.md 6章）と、
     // 開いている間の印（locks/ の中。7章）は数えない
     bookWrites: (): StorageWrite[] => writes.filter((write) => isBookPath(write.path)),
@@ -156,7 +156,7 @@ function parsedOffice(text: string): OfficeFile {
 
 function parsedYear(text: string): YearFile {
   const result = parseYearFile(text)
-  if (!result.ok) throw new Error(`その年の帳簿のファイルが検査に通らない: ${JSON.stringify(result.issues)}`)
+  if (!result.ok) throw new Error(`年度のファイルが検査に通らない: ${JSON.stringify(result.issues)}`)
   return result.value
 }
 
@@ -186,7 +186,7 @@ export async function textsOf(storage: LedgerStorage, folder: string, fileNames:
 
 export async function writeYearIn(storage: LedgerStorage, folder: string, fileName: string, year: YearFile): Promise<void> {
   const text = serializeYearFile(year)
-  if (!text.ok) throw new Error(`その年の帳簿のファイルを書き出せない: ${JSON.stringify(text.issues)}`)
+  if (!text.ok) throw new Error(`年度のファイルを書き出せない: ${JSON.stringify(text.issues)}`)
   await storage.saveText(folder, fileName, text.value, DEVICE_ID)
 }
 
@@ -281,9 +281,9 @@ export function siblingFrom(previousFolder: string, previousYear: number): strin
 }
 
 export type NextYearOptions = {
-  // 翌年のその年の帳簿のファイルの opening.from。渡さなければ、同じ場所に並べたときの相対パス
+  // 翌年の年度のファイルの opening.from。渡さなければ、同じ場所に並べたときの相対パス
   from?: string
-  // 翌年のその年の帳簿のファイルに入れておく変更
+  // 翌年の年度のファイルに入れておく変更
   edit?: (year: YearFile) => YearFile
 }
 
@@ -320,7 +320,7 @@ export async function writeSameOfficeBook(target: YearsStorage, fromFolder: stri
   return folder
 }
 
-// 保存先のその年の帳簿のファイルを確定済みにする（画面の「確定する」は通さない。履歴には残さない）
+// 保存先の年度のファイルを確定済みにする（画面の「確定する」は通さない。履歴には残さない）
 export async function closeYearFile(storage: LedgerStorage, folder: string, fileName: string, closedAt: string): Promise<void> {
   const year = await readYearIn(storage, folder, fileName)
   await writeYearIn(storage, folder, fileName, { ...year, status: 'closed', closedAt, revision: year.revision + 1 })

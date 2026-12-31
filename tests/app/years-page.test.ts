@@ -71,17 +71,17 @@ async function setup(prepare?: (store: Awaited<ReturnType<typeof setupWorkStore>
   return { ...target, ...mounted, folder }
 }
 
-// 保存のたびに変わる項目・確定の状態・履歴を除いた、その年の帳簿のファイルの中身
+// 保存のたびに変わる項目・確定の状態・履歴を除いた、年度のファイルの中身
 function contentOf(year: YearFile) {
   const { revision: _revision, savedAt: _savedAt, savedBy: _savedBy, status: _status, closedAt: _closedAt, history: _history, ...content } = year
   return content
 }
 
-// バックアップのファイルの置き場所（保存形式.md 6章）: backups/<その年の帳簿のファイルの名前から .json を除いたもの>/<savedAt>-auto.json。
+// バックアップのファイルの置き場所（保存形式.md 6章）: backups/<年度のファイルの名前から .json を除いたもの>/<savedAt>-auto.json。
 // 同じ名前で中身の違うバックアップ（開いたときに取った、その日の自動の分など）が既にあるときは、番号が付く（<savedAt>-auto-2.json）
 const BACKUP_PATH = new RegExp(`^save:backups/${YEAR}/\\d{4}-\\d{2}-\\d{2}T\\d{6}-auto(?:-\\d+)?\\.json$`)
 
-// その年の帳簿のファイルのバックアップを1つ書いてから、その年の帳簿のファイルを1回だけ書いたことを確かめ、バックアップの置き場所を返す
+// 年度のファイルのバックアップを1つ書いてから、年度のファイルを1回だけ書いたことを確かめ、バックアップの置き場所を返す
 function expectBackupBeforeYearFile(writes: string[]): string {
   const backups = writes.filter((write) => BACKUP_PATH.test(write))
   expect(backups).toHaveLength(1)
@@ -174,7 +174,7 @@ describe('確定する', () => {
     expect(headerText(wrapper)).not.toContain('未確定')
   })
 
-  it('その年の帳簿のファイルは、確定の状態・確定した日時・履歴の1件（帳簿の確定）だけが変わり、office.json は変わらない', async () => {
+  it('年度のファイルは、確定の状態・確定した日時・履歴の1件（帳簿の確定）だけが変わり、office.json は変わらない', async () => {
     const { wrapper, store, storage, folder } = await setup()
     const before = await readYearIn(storage, folder, YEAR_FILE)
     const officeBefore = await storage.readText(folder, OFFICE_FILE)
@@ -191,7 +191,7 @@ describe('確定する', () => {
     expect(await storage.readText(folder, OFFICE_FILE)).toBe(officeBefore)
   })
 
-  it('その年の帳簿のファイルを変える前に、変える前の内容を、消さない節目のバックアップ（理由は close）に書く', async () => {
+  it('年度のファイルを変える前に、変える前の内容を、消さない節目のバックアップ（理由は close）に書く', async () => {
     const { wrapper, store, storage, folder, writesIn } = await setup()
     const beforeText = await storage.readText(folder, YEAR_FILE)
 
@@ -204,7 +204,7 @@ describe('確定する', () => {
     expect(original).toEqual(JSON.parse(beforeText))
   })
 
-  it('バックアップを書けなければ確定せず、その年の帳簿のファイルも変えない', async () => {
+  it('バックアップを書けなければ確定せず、年度のファイルも変えない', async () => {
     const { wrapper, store, storage, folder, hooks } = await setup()
     const beforeText = await storage.readText(folder, YEAR_FILE)
     hooks.beforeSave = async (_folder, path) => {
@@ -223,7 +223,7 @@ describe('確定する', () => {
     expect((await readYearIn(storage, folder, YEAR_FILE)).status).toBe('closed')
   })
 
-  it('按分の私用が伝票の行の金額の上限を超えるときは確定せず、理由を出し、バックアップもその年の帳簿のファイルも書かない', async () => {
+  it('按分の私用が伝票の行の金額の上限を超えるときは確定せず、理由を出し、バックアップも年度のファイルも書かない', async () => {
     const { wrapper, store, storage, folder, writes } = await setup((work) => {
       const rent = accountByName(openYearOf(work), '地代家賃').id
       payExpense(work, rent, MAX_AMOUNT, '架空の家賃')
@@ -283,7 +283,7 @@ describe('確定を解除する', () => {
     expect(headerText(wrapper)).toContain('未確定')
   })
 
-  it('その年の帳簿のファイルは、確定の状態・確定した日時・履歴の1件（確定の解除）だけが変わり、office.json は変わらない', async () => {
+  it('年度のファイルは、確定の状態・確定した日時・履歴の1件（確定の解除）だけが変わり、office.json は変わらない', async () => {
     const { wrapper, store, storage, folder } = await setupClosed()
     const before = await readYearIn(storage, folder, YEAR_FILE)
     const officeBefore = await storage.readText(folder, OFFICE_FILE)
@@ -299,7 +299,7 @@ describe('確定を解除する', () => {
     expect(await storage.readText(folder, OFFICE_FILE)).toBe(officeBefore)
   })
 
-  it('その年の帳簿のファイルを変える前に、確定済みの内容を、消さない節目のバックアップ（理由は reopen）に書く', async () => {
+  it('年度のファイルを変える前に、確定済みの内容を、消さない節目のバックアップ（理由は reopen）に書く', async () => {
     const { wrapper, store, storage, folder, writesIn } = await setupClosed()
     const beforeText = await storage.readText(folder, YEAR_FILE)
 
@@ -312,7 +312,7 @@ describe('確定を解除する', () => {
     expect(original).toEqual(JSON.parse(beforeText))
   })
 
-  it('バックアップを書けなければ解除せず、その年の帳簿のファイルも変えない', async () => {
+  it('バックアップを書けなければ解除せず、年度のファイルも変えない', async () => {
     const { wrapper, store, storage, folder, hooks } = await setupClosed()
     const beforeText = await storage.readText(folder, YEAR_FILE)
     hooks.beforeSave = async (_folder, path) => {
@@ -414,7 +414,7 @@ describe('確定した年度は、store からも変えられない', () => {
     await expectUnchanged(context)
   })
 
-  it('その年の帳簿のファイルへの変更を入れようとしても、変わらない', async () => {
+  it('年度のファイルへの変更を入れようとしても、変わらない', async () => {
     const context = await setupChangedThenClosed()
 
     attempt(() => context.store.applyChange('year', (file) => ({ ...file, vouchers: file.vouchers.slice(0, 1) })))

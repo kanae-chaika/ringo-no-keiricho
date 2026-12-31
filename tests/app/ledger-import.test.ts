@@ -53,7 +53,7 @@ import { setupStore } from './support'
 
 enableAutoUnmount(afterEach)
 
-// その年の帳簿のファイルを書けず、先に書いた office.json を戻せなかったときの文（Issue 旧#59 の人の回答6）
+// 年度のファイルを書けず、先に書いた office.json を戻せなかったときの文（Issue 旧#59 の人の回答6）
 const ROLLBACK_FAILED_MESSAGE =
   '取り込みを保存できませんでした。勘定科目などの設定が、取り込む前と違うおそれがあります。帳簿を開き直して、繰越・確定の画面のバックアップで「勘定科目などの設定」を選び、取り込む直前の内容に戻してください。'
 
@@ -216,7 +216,7 @@ describe('取り込んだ中身', () => {
 })
 
 describe('2つのファイルの保存', () => {
-  it('取り込む前の office.json とその年の帳簿のファイルを、節目のバックアップ（import）に書いてから、2つのファイルを書く', async () => {
+  it('取り込む前の office.json と年度のファイルを、節目のバックアップ（import）に書いてから、2つのファイルを書く', async () => {
     const { wrapper, files, store, storage } = await mountImportPage()
     const before = await diskTexts(storage)
 
@@ -246,9 +246,9 @@ describe('2つのファイルの保存', () => {
 
   it.each<[string, (path: string) => boolean]>([
     ['office.json のバックアップが書けない', (path) => path.startsWith('backups/office/')],
-    ['その年の帳簿のファイルのバックアップが書けない', (path) => path.startsWith('backups/2025/')],
+    ['年度のファイルのバックアップが書けない', (path) => path.startsWith('backups/2025/')],
     ['1つ目（office.json）が書けない', (path) => path === OFFICE_PATH],
-    ['2つ目（その年の帳簿のファイル）が書けない', (path) => path === YEAR_PATH],
+    ['2つ目（年度のファイル）が書けない', (path) => path === YEAR_PATH],
   ])('%sときは取り込まず、2つのファイルと開いている帳簿は、取り込む前と同じ', async (_label, isFailing) => {
     const { wrapper, files, store, storage } = await mountImportPage()
     const before = await diskTexts(storage)
@@ -282,9 +282,9 @@ describe('2つのファイルの保存', () => {
     const inner = storage.saveText.bind(storage)
     storage.saveText = async (folder, path, text, deviceId) => {
       if (folder === IMPORT_FOLDER && path === YEAR_PATH) {
-        // その年の帳簿のファイルを書く前に、ほかから office.json が書き換えられた
+        // 年度のファイルを書く前に、ほかから office.json が書き換えられた
         await inner(folder, OFFICE_PATH, external, 'd_bbbbbbbbbbbb')
-        throw new Error('書き込めない: その年の帳簿のファイル')
+        throw new Error('書き込めない: 年度のファイル')
       }
       return inner(folder, path, text, deviceId)
     }
@@ -297,12 +297,12 @@ describe('2つのファイルの保存', () => {
     expect(textOf(mainOf(wrapper))).not.toContain(IMPORTED)
   })
 
-  // その年の帳簿のファイルを書けず、先に書いた office.json を戻す書き込みも失敗するようにする。戻り値を呼ぶと、書き込みの失敗を解除する
+  // 年度のファイルを書けず、先に書いた office.json を戻す書き込みも失敗するようにする。戻り値を呼ぶと、書き込みの失敗を解除する
   function failYearAndOfficeRollback(storage: LedgerStorage): () => void {
     const inner = storage.saveText.bind(storage)
     let officeWrites = 0
     storage.saveText = async (folder, path, text, deviceId) => {
-      if (folder === IMPORT_FOLDER && path === YEAR_PATH) throw new Error('書き込めない: その年の帳簿のファイル')
+      if (folder === IMPORT_FOLDER && path === YEAR_PATH) throw new Error('書き込めない: 年度のファイル')
       if (folder === IMPORT_FOLDER && path === OFFICE_PATH) {
         officeWrites += 1
         // 1回目は取り込んだ内容の書き込み、2回目からは戻す書き込み
@@ -315,7 +315,7 @@ describe('2つのファイルの保存', () => {
     }
   }
 
-  it('2つ目が書けず、1つ目を戻す書き込みも失敗したときは、その年の帳簿のファイルは取り込む前のままで、開いている帳簿は取り込む前に戻す', async () => {
+  it('2つ目が書けず、1つ目を戻す書き込みも失敗したときは、年度のファイルは取り込む前のままで、開いている帳簿は取り込む前に戻す', async () => {
     const { wrapper, files, store, storage } = await mountImportPage()
     const before = await diskTexts(storage)
     const parts = importedParts(store)
@@ -346,7 +346,7 @@ describe('2つのファイルの保存', () => {
     await click(clickableByName(wrapper.get('nav'), '繰越・確定'))
     await settle(store)
     const select = mainOf(wrapper).get<HTMLSelectElement>('select[aria-label="バックアップを見る年"]')
-    // 一覧は、初めはその年の帳簿のファイルのもの
+    // 一覧は、初めは年度のファイルのもの
     expect(select.element.value).toBe('year')
     const option = Array.from(select.element.options).find((item) => compact(item.textContent ?? '') === compact('勘定科目などの設定'))
     if (option === undefined) throw new Error('選択に「勘定科目などの設定」が無い')
@@ -358,7 +358,7 @@ describe('2つのファイルの保存', () => {
     expect(text).toContain(compact('データの取り込みの直前'))
   })
 
-  it('1つ目を戻せなかったときの文のとおりに、帳簿を開き直し、年度の画面で「勘定科目などの設定」の「データの取り込みの直前」の行を戻すと、office.json は取り込む直前の内容に戻り、その年の帳簿のファイルは変わらない', async () => {
+  it('1つ目を戻せなかったときの文のとおりに、帳簿を開き直し、年度の画面で「勘定科目などの設定」の「データの取り込みの直前」の行を戻すと、office.json は取り込む直前の内容に戻り、年度のファイルは変わらない', async () => {
     const { wrapper, files, store, storage, session } = await mountImportPage()
     const before = await diskTexts(storage)
     const officeBefore = await diskOffice(storage)
@@ -400,7 +400,7 @@ describe('2つのファイルの保存', () => {
     expect((await diskTexts(storage)).year).toBe(before.year)
   })
 
-  // 勘定科目「架空の電子マネー」がその年の帳簿のファイルだけにある帳簿にする（開くときに office.json へ足して合わせる。保存形式.md 4.2）。
+  // 勘定科目「架空の電子マネー」が年度のファイルだけにある帳簿にする（開くときに office.json へ足して合わせる。保存形式.md 4.2）。
   // 作り方は tests/app/ledger-reconcile.test.ts と同じ（変更を保存してから、office.json だけを変える前に戻す）
   async function addAccountOnlyToYear(storage: LedgerStorage): Promise<void> {
     const officeBefore = await storage.readText(IMPORT_FOLDER, OFFICE_PATH)
@@ -457,7 +457,7 @@ describe('2つのファイルの保存', () => {
     expect(trial.balanceSheet.find((row) => row.type === 'account' && row.accountId === cash)).toMatchObject({ amounts: { ending: Number.MAX_SAFE_INTEGER } })
   })
 
-  it('開くときに合わせた勘定科目が未保存の帳簿に、office.json を変えない取り込みをしても、office.json → その年の帳簿のファイルの順に、合わせた内容を2つとも書く', async () => {
+  it('開くときに合わせた勘定科目が未保存の帳簿に、office.json を変えない取り込みをしても、office.json → 年度のファイルの順に、合わせた内容を2つとも書く', async () => {
     const { wrapper, files, store, storage } = await mountImportPage(addAccountOnlyToYear)
     expect(hasElectronicMoney(await diskOffice(storage))).toBe(false)
     expect(hasElectronicMoney(requireOffice(store))).toBe(true)
@@ -476,7 +476,7 @@ describe('2つのファイルの保存', () => {
     expect(hasElectronicMoney(await diskYear(storage))).toBe(true)
     expect((await diskYear(storage)).vouchers).toHaveLength(3)
     expect(textOf(mainOf(wrapper))).toContain(IMPORTED)
-    // 保存待ちの印が残っていないので、その年の帳簿のファイルだけの変更では office.json を書かない
+    // 保存待ちの印が残っていないので、年度のファイルだけの変更では office.json を書かない
     const officeText = (await diskTexts(storage)).office
     const year = requireYear(store)
     expect(store.changeAccounts({ type: 'setOpening', id: accountIdOf(year, '架空の電子マネー'), opening: 700 }).ok).toBe(true)
@@ -485,14 +485,14 @@ describe('2つのファイルの保存', () => {
     expect((await diskTexts(storage)).office).toBe(officeText)
   })
 
-  it('開くときに合わせた勘定科目が未保存の帳簿で、その年の帳簿のファイルが書けないときは、2つのファイルと開いている帳簿は、取り込む前と同じ', async () => {
+  it('開くときに合わせた勘定科目が未保存の帳簿で、年度のファイルが書けないときは、2つのファイルと開いている帳簿は、取り込む前と同じ', async () => {
     const { wrapper, files, store, storage } = await mountImportPage(addAccountOnlyToYear)
     const before = await diskTexts(storage)
     const parts = importedParts(store)
     await pickFile(wrapper, files, '仕訳日記帳.txt', threeVoucherText())
     const inner = storage.saveText.bind(storage)
     storage.saveText = async (folder, path, text, deviceId) => {
-      if (folder === IMPORT_FOLDER && path === YEAR_PATH) throw new Error('書き込めない: その年の帳簿のファイル')
+      if (folder === IMPORT_FOLDER && path === YEAR_PATH) throw new Error('書き込めない: 年度のファイル')
       return inner(folder, path, text, deviceId)
     }
 
@@ -504,8 +504,8 @@ describe('2つのファイルの保存', () => {
     expect(textOf(mainOf(wrapper))).not.toContain(IMPORTED)
   })
 
-  // 読み取りからは出ない値（整数でない行番号）を、取り込む所に渡す。書き出しは通るが、読み込みの検査は通らないその年の帳簿のファイルになる
-  it('その年の帳簿のファイルが読み込みの検査を通らないときは、office.json も書く取り込みでも、2つのファイルのどちらも書かず、開いている帳簿は取り込む前と同じ', async () => {
+  // 読み取りからは出ない値（整数でない行番号）を、取り込む所に渡す。書き出しは通るが、読み込みの検査は通らない年度のファイルになる
+  it('年度のファイルが読み込みの検査を通らないときは、office.json も書く取り込みでも、2つのファイルのどちらも書かず、開いている帳簿は取り込む前と同じ', async () => {
     const { wrapper, files, store, storage } = await mountImportPage(addAccountOnlyToYear)
     const before = await diskTexts(storage)
     const parts = importedParts(store)
@@ -559,14 +559,14 @@ describe('2つのファイルの保存', () => {
     expect(textOf(mainOf(wrapper))).toContain(IMPORTED)
   })
 
-  it('その年の帳簿のファイルを書いている間に帳簿が変わり、書けなかったときは、あとから入った変更を消さず（開いている帳簿を戻さず）、続く保存で2つのファイルに書く', async () => {
+  it('年度のファイルを書いている間に帳簿が変わり、書けなかったときは、あとから入った変更を消さず（開いている帳簿を戻さず）、続く保存で2つのファイルに書く', async () => {
     const { wrapper, files, store, storage } = await mountImportPage()
     await pickFile(wrapper, files, '帳簿.tien', tienBytes())
     const held = holdFirstWrite(
       storage,
       (path) => path === YEAR_PATH,
       async () => {
-        throw new Error('書き込めない: その年の帳簿のファイル')
+        throw new Error('書き込めない: 年度のファイル')
       },
     )
 
@@ -782,7 +782,7 @@ describe('仕訳の CSV を取り込む', () => {
     ])
   })
 
-  it('取り込む前の2つのファイルを節目のバックアップに書いてから書く。その年の帳簿のファイルが書けないときは、2つのファイルと開いている帳簿は取り込む前と同じ', async () => {
+  it('取り込む前の2つのファイルを節目のバックアップに書いてから書く。年度のファイルが書けないときは、2つのファイルと開いている帳簿は取り込む前と同じ', async () => {
     const { wrapper, files, store, storage } = await mountImportPage()
     const before = await diskTexts(storage)
     const parts = importedParts(store)

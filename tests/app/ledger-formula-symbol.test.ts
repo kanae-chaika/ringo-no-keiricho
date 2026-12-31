@@ -42,7 +42,7 @@ function version2Texts() {
   const year = parseYearFile(texts.year)
   if (!office.ok || !year.ok) throw new Error('記号のある版1の帳簿が読み込みの検査に通らない')
   const yearText = serializeYearFile(year.value)
-  if (!yearText.ok) throw new Error('その年の帳簿のファイルを書き出せない')
+  if (!yearText.ok) throw new Error('年度のファイルを書き出せない')
   return { office: serializeOfficeFile(office.value), year: yearText.value }
 }
 
@@ -61,7 +61,7 @@ async function openWith(texts: { office: string; year: string }) {
 
 async function readYear(storage: LedgerStorage, folder: string): Promise<YearFile> {
   const result = parseYearFile(await storage.readText(folder, `${TEST_YEAR}.json`))
-  if (!result.ok) throw new Error(`その年の帳簿のファイルが検査に通らない: ${JSON.stringify(result.issues)}`)
+  if (!result.ok) throw new Error(`年度のファイルが検査に通らない: ${JSON.stringify(result.issues)}`)
   return result.value
 }
 

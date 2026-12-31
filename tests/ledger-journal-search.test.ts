@@ -548,7 +548,7 @@ describe('行の形', () => {
     expect(search(year, '300000').rows).toMatchObject([{ text: '架空の貸借違い', amount: 300000 }])
   })
 
-  it('科目・補助科目の名前は、その年の帳簿のファイルの科目の一覧から ID で引き、伝票の名前は使わない', () => {
+  it('科目・補助科目の名前は、年度のファイルの科目の一覧から ID で引き、伝票の名前は使わない', () => {
     const year = createLedgerYear()
     year.accounts = year.accounts.map((account) =>
       account.id === ACCOUNT.communication

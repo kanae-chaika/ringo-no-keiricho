@@ -99,7 +99,7 @@ describe('保存していない変更の一覧', () => {
     expect(listUnsavedChanges(saved, { office, year })).toEqual(expected)
   })
 
-  it('名前の変更がその年の帳簿のファイルにだけ保存できたあとで開始残高を変えたときは、名前の変更と開始残高を1件に出す', () => {
+  it('名前の変更が年度のファイルにだけ保存できたあとで開始残高を変えたときは、名前の変更と開始残高を1件に出す', () => {
     const before = files()
     const renamed = editAccount(before.year, '普通預金', (account) => ({ ...account, name: '架空の預金' }))
     const office = { ...before.office, accounts: before.office.accounts.map((account) => (account.name === '普通預金' ? { ...account, name: '架空の預金' } : account)) }

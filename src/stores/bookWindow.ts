@@ -10,7 +10,7 @@ import { connectLedger } from './ledgerLink'
 import type { ViewBook } from './yearFiles'
 import { canOpenInPane, isPageId } from './pages'
 import type { PageId } from './pages'
-import { describeWindowFailure, errorMessage, SettingsIoError } from './errorText'
+import { describeWindowFailure, errorMessage, SettingsIoError, YEAR_MISMATCH } from './errorText'
 
 type WindowRequest = {
   book: ViewBook
@@ -55,7 +55,7 @@ export async function createBookWindow(storage: LedgerStorage, now: () => Date, 
     await store.initialize(!isRight)
     const result = await store.openLedger(book.folder, book.fileName)
     if (!result.ok) throw new Error('message' in result ? result.message : '帳簿を開けません')
-    if (store.year.value?.year !== book.year) throw new Error('年度が一致しません')
+    if (store.year.value?.year !== book.year) throw new Error(YEAR_MISMATCH)
     return { store, session: paneSession(store, request, isRight) }
   }
 
