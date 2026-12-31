@@ -7,7 +7,7 @@
 // 確定済みの年度（status が closed）は見るだけにする（追加の行と削除のボタンを出さず、どの欄も変えられない）。
 // 閲覧のみで開いた帳簿（ほかのパソコンで開いている帳簿）も、確定済みの年度と同じく見るだけにする。
 import { usePaneKeydown } from '../components/paneKeys'
-import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, useId, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, useId, useTemplateRef, watch } from 'vue'
 import type { ComponentPublicInstance, Ref } from 'vue'
 import { parseOpeningInput } from '@core/input'
 import {
@@ -33,6 +33,7 @@ import type { CommitTrigger } from '../components/InlineEditInput.vue'
 import StickyTable from '../components/StickyTable.vue'
 import { INVALID_OPENING_MESSAGE, accountAlertOf, newAccountFieldAlert } from '../components/accountAlerts'
 import type { AccountFieldAlert as FieldAlert, AccountFormField as FormField } from '../components/accountAlerts'
+import { reorderStep, useDragReorder } from '../components/dragReorder'
 import { formatAmount } from '../components/format'
 import { isComposingKey, keyLabel, undoRedoKey } from '../components/keyboard'
 import { vKanaInput } from '../components/kanaInput'
@@ -900,6 +901,86 @@ const stopCloseRequests = store.onCloseRequested(commitAllEdits)
 const stopTerminateRequests = store.onTerminateRequested(commitAllEdits)
 const stopLedgerOpens = store.onBeforeLedgerOpen(commitAllEdits)
 
+const accountRows = useTemplateRef<HTMLElement>('accountRows')
+const accountRowIds = computed(() => accounts.value.map(({ id }) => id))
+const subAccountRowIds = computed(() => {
+  const account = accounts.value.find(({ id }) => id === selectedAccountId.value)
+  return account === undefined ? [] : account.subAccounts.map(({ id }) => id)
+})
+const canReorderAccounts = computed(() => !isLedgerLocked.value && pendingPlacement.value === null && pendingDelete.value === null && pendingChange.value === null)
+
+function moveRow(id: string, gapIndex: number, accountId: string | null): boolean {
+  if (!canReorderAccounts.value) return false
+  const ids = accountId === null ? accountRowIds.value : subAccountRowIds.value
+  const from = ids.indexOf(id)
+  if (from === -1 || gapIndex < 0 || gapIndex > ids.length || gapIndex === from || gapIndex === from + 1) return false
+  const isMovingDown = gapIndex > from
+  return store.changeAccounts({
+    type: 'move',
+    id,
+    accountId,
+    targetId: ids[isMovingDown ? gapIndex - 1 : gapIndex],
+    position: isMovingDown ? 'after' : 'before',
+  }).ok
+}
+
+function isRowEditor(target: EventTarget | null): boolean {
+  return target instanceof Element && target.closest('input, select, textarea, [contenteditable="true"]') !== null
+}
+
+function canDropAccount(event: PointerEvent): boolean {
+  const bounds = accountRows.value?.parentElement?.getBoundingClientRect()
+  return bounds !== undefined && event.clientX >= bounds.left && event.clientX <= bounds.right &&
+    !(event.target instanceof Element && event.target.closest('[data-account-category-picker]') !== null)
+}
+
+const accountDrag = useDragReorder({
+  list: accountRows,
+  rowSelector: '.account-row',
+  hasExtendedRowBounds: true,
+  ids: () => accountRowIds.value,
+  canDrag: () => canReorderAccounts.value,
+  canDrop: canDropAccount,
+  move: (id, gap) => moveRow(id, gap, null),
+})
+const subAccountDrag = useDragReorder({
+  list: accountRows,
+  rowSelector: '.sub-account-row',
+  ids: () => subAccountRowIds.value,
+  canDrag: () => canReorderAccounts.value && selectedAccountId.value !== null,
+  canDrop: (event) => {
+    const bounds = accountRows.value?.querySelector('.sub-account-group')?.getBoundingClientRect()
+    return bounds !== undefined && event.clientY >= bounds.top && event.clientY < bounds.bottom && canDropAccount(event)
+  },
+  move: (id, gap) => {
+    if (selectedAccountId.value !== null) moveRow(id, gap, selectedAccountId.value)
+  },
+})
+const { draggingId: draggingAccountId, gapIndex: accountDropGap } = accountDrag
+const { draggingId: draggingSubAccountId, gapIndex: subAccountDropGap } = subAccountDrag
+
+watch([store.openedCount, selectedCategory, selectedAccountId, canReorderAccounts], () => {
+  accountDrag.clear()
+  subAccountDrag.clear()
+}, { flush: 'sync' })
+
+function pressRow(drag: typeof accountDrag, id: string, event: PointerEvent): void {
+  if (!isRowEditor(event.target)) drag.press(id, event)
+}
+
+async function onRowReorderKeydown(id: string, accountId: string | null, event: KeyboardEvent): Promise<void> {
+  const step = reorderStep(event)
+  const focused = event.target
+  if (step === null || !canReorderAccounts.value || !(focused instanceof HTMLElement) || isRowEditor(focused)) return
+  const ids = accountId === null ? accountRowIds.value : subAccountRowIds.value
+  const from = ids.indexOf(id)
+  if (from === -1) return
+  event.preventDefault()
+  if (!moveRow(id, from + (step < 0 ? -1 : 2), accountId)) return
+  await nextTick()
+  focused.focus()
+}
+
 onMounted(() => window.addEventListener('keydown', onKeydown))
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKeydown)
@@ -914,9 +995,9 @@ onBeforeUnmount(() => {
   <div class="mw accounts-page">
     <h1 class="title">勘定科目・補助科目</h1>
     <div class="layout">
-      <AccountCategoryTree v-model="selectedCategory" />
+      <AccountCategoryTree v-model="selectedCategory" data-account-category-picker />
       <div class="detail">
-        <AccountCategoryTree v-model="selectedCategory" is-dropdown />
+        <AccountCategoryTree v-model="selectedCategory" is-dropdown data-account-category-picker />
         <div class="category" :class="{ beside: selectedCategory === 'sga' }">
           <b>{{ category.name }}</b>
           <span class="m note">{{ categoryNote }}</span>
@@ -937,10 +1018,17 @@ onBeforeUnmount(() => {
             </div>
           </template>
           <template #default>
-            <div class="rows" :class="isIncomeStatement ? 'income' : 'balance'">
-              <template v-for="account in accounts" :key="account.id">
-                <div class="r" :class="{ sel: account.id === selectedAccountId, mismatch: hasSubAccountExcess(account) }">
+            <div ref="accountRows" class="rows" :class="[isIncomeStatement ? 'income' : 'balance', { sorting: draggingAccountId !== null || draggingSubAccountId !== null }]">
+              <template v-for="(account, index) in accounts" :key="account.id">
+                <div v-if="accountDropGap === index" class="drop-line"></div>
+                <div
+                  class="r account-row"
+                  :class="{ sel: account.id === selectedAccountId, mismatch: hasSubAccountExcess(account), reorderable: canReorderAccounts, dragging: draggingAccountId === account.id }"
+                  @pointerdown="pressRow(accountDrag, account.id, $event)"
+                  @keydown="onRowReorderKeydown(account.id, null, $event)"
+                >
                   <div class="cb">
+                    <span class="grip" aria-hidden="true"></span>
                     <input
                       type="checkbox"
                       :checked="account.visible"
@@ -1032,9 +1120,17 @@ onBeforeUnmount(() => {
                 <div v-if="hasSubAccountExcess(account)" role="alert" class="mismatch-reason" :class="{ selected: account.id === selectedAccountId }">
                   {{ account.name }}の開始残高が、補助科目の合計と合っていません（差額 {{ formatAmount(subAccountOpeningExcess(account)) }}）
                 </div>
-                <template v-if="account.id === selectedAccountId">
-                  <div v-for="sub in account.subAccounts" :key="sub.id" class="r sub">
+                <div v-if="account.id === selectedAccountId" class="sub-account-group">
+                  <template v-for="(sub, subIndex) in account.subAccounts" :key="sub.id">
+                  <div v-if="subAccountDropGap === subIndex" class="drop-line"></div>
+                  <div
+                    class="r sub sub-account-row"
+                    :class="{ reorderable: canReorderAccounts, dragging: draggingSubAccountId === sub.id }"
+                    @pointerdown="pressRow(subAccountDrag, sub.id, $event)"
+                    @keydown="onRowReorderKeydown(sub.id, account.id, $event)"
+                  >
                     <div class="cb">
+                      <span class="grip" aria-hidden="true"></span>
                       <input
                         type="checkbox"
                         :checked="sub.visible"
@@ -1093,6 +1189,8 @@ onBeforeUnmount(() => {
                       {{ alert.message }}
                     </div>
                   </div>
+                  </template>
+                  <div v-if="subAccountDropGap === account.subAccounts.length" class="drop-line"></div>
                   <!-- 勘定科目の開始残高のうち、補助科目に分けていない額。差があるときだけ出す。見るだけの行（変えられず、削除もできない） -->
                   <div v-if="openingWithoutSubAccount(account) !== 0" class="r sub" :class="{ mismatch: hasSubAccountExcess(account) }">
                     <div></div>
@@ -1184,8 +1282,9 @@ onBeforeUnmount(() => {
                       />
                     </div>
                   </div>
-                </template>
+                </div>
               </template>
+              <div v-if="accountDropGap === accounts.length" class="drop-line"></div>
               <!-- 勘定科目の追加の行。確定済みの年度と、勘定科目を足せない区分（純資産の部・その他）には出さない。見た目と動きは、補助科目の追加の行と同じ -->
               <div v-if="!isLedgerLocked && category.canAddAccount" ref="newAccountRow" class="r" @keydown="onNewAccountKeydown" @focusout="onNewAccountFocusout">
                 <div></div>
@@ -1372,13 +1471,15 @@ onBeforeUnmount(() => {
 .balance {
   min-width: 688px;
 }
-.balance > .r {
+.balance > .r,
+.balance > .sub-account-group > .r {
   grid-template-columns: 48px 56px minmax(180px, 256px) minmax(100px, 130px) 84px 120px 68px;
 }
 .income {
   min-width: 728px;
 }
-.income > .r {
+.income > .r,
+.income > .sub-account-group > .r {
   grid-template-columns: 48px 56px minmax(150px, 222px) minmax(148px, 154px) 76px minmax(170px, 204px) 68px;
 }
 .center {
@@ -1411,8 +1512,21 @@ onBeforeUnmount(() => {
   gap: 6px;
 }
 .r > div.cb {
+  position: relative;
   overflow: visible;
   text-align: center;
+}
+.cb > .grip {
+  position: absolute;
+  inset-inline-start: 0;
+  top: 50%;
+  transform: translateY(-50%);
+}
+.rows .drop-line {
+  position: relative;
+  z-index: 1;
+  margin-bottom: -2px;
+  pointer-events: none;
 }
 .cb input {
   margin: 0;

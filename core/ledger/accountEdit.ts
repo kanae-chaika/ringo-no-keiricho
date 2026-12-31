@@ -5,13 +5,15 @@ import { isKanaInput, leadingFormulaSymbol } from '../input'
 import { OPENING_AMOUNT, isInRange } from '../io/ranges'
 import { CATEGORIES, MAX_ACCOUNT_NAME_LENGTH, isInitialAccount, statementOfTotal } from '../model'
 import type { Account, CategoryKey, FormLineKey, RoleKey, SubAccount, YearAccount, YearSubAccount } from '../model'
-import { insertIntoCategory } from './accountOrder'
+import { insertIntoCategory, moveAccount } from './accountOrder'
+import type { AccountMove } from './accountOrder'
 import type { AccountUsage } from './accountUsage'
 
 export type AccountOperation =
   // formLine は、損益の区分ではキー、貸借対照表の区分では null
   | { type: 'addAccount'; category: CategoryKey; name: string; kana: string; opening: number; formLine: FormLineKey | null }
   | { type: 'addSubAccount'; accountId: string; name: string; kana: string; opening: number }
+  | ({ type: 'move' } & AccountMove)
   // id は、勘定科目の ID か補助科目の ID
   | { type: 'rename'; id: string; name: string }
   | { type: 'setKana'; id: string; kana: string }
@@ -380,6 +382,13 @@ export function editAccounts(lists: AccountLists, operation: AccountOperation, c
       return addAccount(lists, operation, context)
     case 'addSubAccount':
       return addSubAccount(lists, operation, context)
+    case 'move': {
+      const year = moveAccount(lists.year, operation)
+      if (year === null || year === lists.year) return unchanged(lists)
+      const office = moveAccount(lists.office, operation)
+      // 合わせずに開いた帳簿では、事業所に無い科目を年度だけで移動できる。
+      return { ok: true, office: office ?? lists.office, year }
+    }
     case 'rename':
       return rename(lists, operation)
     case 'setKana':

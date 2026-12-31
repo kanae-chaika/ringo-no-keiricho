@@ -37,6 +37,7 @@
 | ボタンの文字の右の下向きの印、開け閉めする行の頭の印（閉じている間は右向き） | `DropdownMark` |
 | 印だけのボタン（勘定科目の行の、補助科目を開け閉めする矢印） | `base.css` の `.mark-button` |
 | 前・次へ動くボタンの矢印 | `StepMark` |
+| 一覧の行の並べ替え（勘定科目・補助科目、振替伝票のブックマーク） | `dragReorder.ts`、`base.css` の `.grip`、`.reorderable`、`.sorting`、`.dragging`、`.drop-line` |
 | キーの印 | `base.css` の `.k` |
 | 欄や説明に添える、灰色の小さい説明 | `base.css` の `.hp` |
 | 画面の中を移る、リンクの見た目のボタン | `base.css` の `.link-button` |
