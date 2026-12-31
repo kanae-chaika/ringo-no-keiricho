@@ -18,6 +18,10 @@ describe('printPeriodLine（仕訳日記帳・総勘定元帳）', () => {
     expect(printPeriodLine(year, { type: 'month', month }, null)).toBe(expected)
   })
 
+  it('月の範囲の終わりは終了の月の末日', () => {
+    expect(printPeriodLine(2028, { type: 'range', from: 1, to: 2 }, null)).toBe('2028年1月1日 〜 2028年2月29日')
+  })
+
   it('決算整理は「2026年 決算整理」', () => {
     expect(printPeriodLine(2026, { type: 'closing' }, null)).toBe('2026年 決算整理')
   })

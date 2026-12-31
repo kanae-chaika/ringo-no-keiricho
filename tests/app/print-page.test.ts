@@ -364,6 +364,60 @@ describe('ページに分けたとき', () => {
 
     expect(paperText(wrapper)).toBe(before.slice(0, -`2/${total}`.length))
   })
+
+  it.each(['総勘定元帳', '補助元帳'])('%s の繰越金額は改ページ時だけ表示し、月の合計行をまたいでも直前の残高を引き継ぐ', async (kind) => {
+    const { wrapper, receiver } = await mountBook()
+    await openPage(wrapper, LEDGER)
+    const account = wrapper.get('aside[aria-label="勘定科目"]').findAll('button').find((button) => /^普通預金\d+$/.test(textOf(button)))
+    if (account === undefined) throw new Error('普通預金の勘定科目が無い')
+    await click(account)
+    if (kind === '補助元帳') await click(clickableByName(wrapper.get('main'), kind))
+
+    const isCarry = (row: string) => row.split('|').includes('繰越金額')
+    rowHeight = 0
+    await openPrint(wrapper, PRINT_BUTTON)
+    const whole = printedPageRows(wrapper)
+    expect(whole).toHaveLength(1)
+    expect(whole[0].some(isCarry)).toBe(false)
+    expect(whole[0].length).toBeGreaterThan(3)
+
+    await click(clickableByName(printHeader(wrapper), `${LEDGER}へ戻る`))
+    rowHeight = 45
+    await openPrint(wrapper, PRINT_BUTTON)
+
+    const pages = printedPageRows(wrapper)
+    expect(pages.length).toBeGreaterThan(2)
+    expect(pages.flat().filter((row) => !isCarry(row))).toEqual(whole[0])
+    expect(pages[0].some(isCarry)).toBe(false)
+
+    let lastBalance = ''
+    let crossedSummary = false
+    for (const [index, rows] of pages.entries()) {
+      expect(rows.length * rowHeight).toBeLessThanOrEqual(BODY_HEIGHT)
+      const originalRows = rows.filter((row) => !isCarry(row))
+      expect(originalRows.length).toBeGreaterThan(0)
+      if (index > 0) {
+        expect(rows.filter(isCarry)).toEqual([rows[0]])
+        expect(lastBalance).not.toBe('')
+        expect(rows[0].split('|').at(-1)).toBe(lastBalance)
+      }
+      for (const row of originalRows) {
+        const balance = row.split('|').at(-1)
+        if (balance !== undefined && balance !== '') lastBalance = balance
+      }
+      if (index < pages.length - 1 && /\d+月.*合計/.test(originalRows.at(-1)?.split('|')[4] ?? '')) crossedSummary = true
+    }
+    expect(crossedSummary).toBe(true)
+    expect(await previewPageRows(wrapper)).toEqual(pages)
+    await savePdf(wrapper)
+    expect(receiver.pdfCalls).toHaveLength(1)
+    if (kind === '総勘定元帳') {
+      await chooseOption(wrapper, '勘定科目', '現金')
+      const cash = printedPageRows(wrapper)
+      expect(cash[0][0]).toContain('前期繰越')
+      expect(cash[0].some(isCarry)).toBe(false)
+    }
+  })
 })
 
 describe('PDF保存', () => {

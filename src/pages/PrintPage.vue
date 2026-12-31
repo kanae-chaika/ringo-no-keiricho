@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// 印刷・PDF の画面（要件定義.md 5.9「印刷・PDF」、docs/design/Print.dc.html）。仕訳日記帳・総勘定元帳・補助元帳・補助残高一覧表・合計残高試算表・訂正・削除の履歴・事務手続の書類・使い方から開く。
+// 印刷・PDF の画面（要件定義.md 5.9「印刷・PDF」、docs/design/Print.dc.html）。仕訳日記帳・総勘定元帳・補助元帳・補助残高一覧表・合計残高試算表・年間推移試算表・訂正・削除の履歴・事務手続の書類・使い方から開く。
 // ヘッダーと左のメニューの無い、ウインドウ全体の画面。左に設定、右に紙の見本（1ページずつ）。設定を変えると、見本がその場で変わる。
 // 紙のページの分け方: 見えない入れ物に全部の行を紙の幅で並べて、行の高さと本文の高さを測り、core の splitIntoPages で分ける。
 // 本文より高い書類の段落は、折り返した行の始まりを測って行ごとに分けてから渡す（段落の途中の行と行の間でページを分けられるようにする）。
@@ -12,6 +12,7 @@ import type { PdfFileTarget, TrialBalanceReport } from '@core/io'
 import {
   ALL_SUB_ACCOUNT_ACCOUNTS_NAME,
   buildTrialBalance,
+  buildYearlyTrend,
   formatProcedureDate,
   historyPrintPeriodLine,
   listGeneralLedgerAccounts,
@@ -22,12 +23,13 @@ import {
   splitIntoPages,
   splitTextAtLineStarts,
 } from '@core/ledger'
-import type { JournalAccountChoice, JournalOrder, Period, PrintPageSlice, TrialBalance } from '@core/ledger'
+import type { JournalAccountChoice, JournalOrder, Period, TrialBalance } from '@core/ledger'
 import type { Statement } from '@core/model'
 import ExportFailure from '../components/ExportFailure.vue'
 import OpeningBalanceNotice from '../components/OpeningBalanceNotice.vue'
 import PrintSheet from '../components/PrintSheet.vue'
 import StepMark from '../components/StepMark.vue'
+import MonthRangeSelect, { INITIAL_MONTH_RANGE } from '../components/MonthRangeSelect.vue'
 import { periodName } from '../components/format'
 import { FORM_LINE_OPTIONS, INCOME_STATEMENT_LAYOUTS, STATEMENTS } from '../components/statementChoices'
 import { historyKey, isComposingKey, keyLabel } from '../components/keyboard'
@@ -35,12 +37,14 @@ import {
   formLinePaper,
   historyPaper,
   journalPaper,
+  ledgerCarryRow,
   ledgerPaper,
   proceduresPaper,
   subAccountBalancesPaper,
   subsidiaryLedgerPaper,
   trialBalancePaper,
   usagePaper,
+  yearlyTrendPapers,
 } from '../components/printPaper'
 import type { Paper, PaperItem } from '../components/printPaper'
 import type { PaperOrientation } from '../storage/types'
@@ -71,6 +75,7 @@ const REPORTS = {
   subsidiaryLedger: { page: 'generalLedger', name: '補助元帳' },
   subAccountBalances: { page: 'subAccountBalances', name: '補助残高一覧表' },
   trialBalance: { page: 'trialBalance', name: '合計残高試算表' },
+  yearlyTrend: { page: 'yearlyTrend', name: '年間推移試算表' },
   history: { page: 'revisionHistory', name: '訂正・削除の履歴' },
   procedures: { page: 'procedures', name: '事務手続の書類' },
   usage: { page: 'usage', name: '使い方' },
@@ -82,7 +87,7 @@ const PAPERS: { value: PaperOrientation; label: string }[] = [
 ]
 
 const MONTHS = Array.from({ length: 12 }, (_, index) => index + 1)
-const PERIODS: Period[] = [{ type: 'all' }, ...MONTHS.map((month): Period => ({ type: 'month', month })), { type: 'closing' }]
+const PERIODS: Period[] = [{ type: 'all' }, ...MONTHS.map((month): Period => ({ type: 'month', month })), { type: 'closing' }, INITIAL_MONTH_RANGE]
 
 // 期間の選択肢の値（select の value）
 function periodValueOf(item: Period): string {
@@ -91,19 +96,19 @@ function periodValueOf(item: Period): string {
 
 const ids = { report: useId(), layout: useId(), period: useId(), account: useId(), order: useId(), paper: useId(), procedure: useId() }
 
-// 合計残高試算表の「出すもの」（order Q6）。「両方」は、貸借対照表のページの後ろに損益計算書のページを続ける
+// 合計残高試算表・年間推移試算表の「出すもの」（order Q6）。「両方」は、貸借対照表のページの後ろに損益計算書のページを続ける
 type TrialBalancePrintReport = Statement | 'both'
 const TRIAL_BALANCE_REPORTS: readonly { value: TrialBalancePrintReport; label: string }[] = [...STATEMENTS, { value: 'both', label: '両方' }]
 
-// 紙の左上の帳票の名前と紙の組。ページはこの組ごとに分けて、組の順に続ける（合計残高試算表の「両方」は2つ、ほかは1つ）
-type PaperSection = { title: string | null; paper: Paper }
+// 紙の左上の帳票の名前と紙の組。年間推移の続きの月は、同じ行の範囲で分ける
+type PaperSection = { title: string | null; paper: Paper; isColumnContinuation?: boolean }
 
 const report = REPORTS[request.type]
 const backName = pageNameOf(report.page)
 // 帳票（表）の紙か。事務手続の書類と使い方は表でなく、帳票の名前・事業所の名前・期間の行と「用紙」を出さない（用紙は A4 縦だけ）
 const isTable = request.type !== 'procedures' && request.type !== 'usage'
 // 左の設定に「期間」を出す帳票か（訂正・削除の履歴は、画面の条件のまま出す）
-const hasPeriodSetting = isTable && request.type !== 'history'
+const hasPeriodSetting = 'period' in request
 
 // 帳票の種類ごとの、按分一括の仕訳の扱い（要件定義.md 5.5）。
 //   statement: 確定する前と確定を解除している間は、今の時点の按分の金額を入れた年度で紙を作る
@@ -114,6 +119,7 @@ const OUTPUT_KINDS: Partial<Record<PrintRequest['type'], OutputKind>> = {
   subsidiaryLedger: 'book',
   subAccountBalances: 'statement',
   trialBalance: 'statement',
+  yearlyTrend: 'statement',
 }
 const outputKind = OUTPUT_KINDS[request.type]
 const guard = useAllocationOutputGuard(outputKind ?? 'statement')
@@ -136,7 +142,7 @@ const office = computed(() => {
 
 // 左の設定。最初の値は、帳票の画面で選んでいた値
 const period = ref<Period>('period' in request ? request.period : { type: 'all' })
-const trialBalanceReport = ref<TrialBalancePrintReport>(request.type === 'trialBalance' ? request.statement : 'balanceSheet')
+const trialBalanceReport = ref<TrialBalancePrintReport>('statement' in request ? request.statement : 'balanceSheet')
 const chosenLayout = ref<TrialBalanceLayout>(request.type === 'trialBalance' ? request.layout : 'account')
 const isLayoutShown = computed(() => request.type === 'trialBalance' && trialBalanceReport.value !== 'balanceSheet')
 const isFormLineShown = computed(() => isLayoutShown.value && chosenLayout.value === 'formLine')
@@ -147,7 +153,7 @@ const ledgerAccount = shallowRef<JournalAccountChoice | null>(request.type === '
 // 補助残高一覧表の勘定科目（null は「補助科目があるものすべて」）
 const balancesAccount = shallowRef<JournalAccountChoice | null>(request.type === 'subAccountBalances' ? request.account : null)
 const order = ref<JournalOrder>(request.type === 'journal' ? request.order : 'date')
-const orientation = ref<PaperOrientation>('portrait')
+const orientation = ref<PaperOrientation>(request.type === 'yearlyTrend' ? 'landscape' : 'portrait')
 const procedureIndex = ref(request.type === 'procedures' ? Math.max(0, office.value.procedures.findIndex((item) => item.from === request.from)) : 0)
 // 入れるもの。事務手続の書類は、ページ番号も初めはオフ
 const isOfficeShown = ref(isTable)
@@ -249,6 +255,14 @@ const sections = computed<PaperSection[]>(() => {
       return [{ title: report.name, paper: subAccountBalancesPaper(year.value, { period: period.value, accountId: balancesAccount.value?.accountId ?? null }) }]
     case 'trialBalance':
       return trialBalanceSections()
+    case 'yearlyTrend': {
+      const trend = buildYearlyTrend(year.value)
+      return STATEMENTS.filter(({ value }) => trialBalanceReport.value === 'both' || trialBalanceReport.value === value).flatMap(({ value, label }) =>
+        yearlyTrendPapers(trend, value, orientation.value).map((paper, index) => ({
+          title: `${report.name}（${label}）`, paper, isColumnContinuation: index > 0,
+        })),
+      )
+    }
     case 'history':
       return [{ title: report.name, paper: historyPaper(year.value, request.condition) }]
     // 事務手続の書類と使い方は、紙の左上に帳票の名前を出さない
@@ -267,6 +281,7 @@ const periodLine = computed<string | null>(() => {
     case 'ledger':
     case 'subsidiaryLedger':
     case 'subAccountBalances':
+    case 'yearlyTrend':
       return printPeriodLine(year.value.year, period.value, null)
     case 'trialBalance':
       return printPeriodLine(year.value.year, trialBalanceOptions.value.period, null)
@@ -309,6 +324,8 @@ const pdfTarget = computed<PdfFileTarget>(() => {
       return { type: 'subAccountBalances', officeName: office.value.name, year: year.value.year, period: period.value }
     case 'trialBalance':
       return { type: 'trialBalance', officeName: office.value.name, year: year.value.year, period: trialBalanceOptions.value.period, report: trialBalanceFileReport() }
+    case 'yearlyTrend':
+      return { type: 'yearlyTrend', officeName: office.value.name, year: year.value.year, statement: trialBalanceReport.value }
     case 'history':
       return { type: 'history', officeName: office.value.name, year: year.value.year }
     case 'procedures':
@@ -323,8 +340,8 @@ const printedDate = computed(() => (isPrintedDateShown.value ? `印刷日 ${form
 
 // 測った紙の組と、組ごとの、測って決めた行のまとまり（本文より高い段落は、折り返した行ごとに分けたもの）とページの分け方。
 // 紙が変わってから測り直すまでは、組ごとに全部の行を1ページに入れる（前の紙の分け方を使わない）
-type MeasuredSection = { groups: PaperItem[][]; pages: PrintPageSlice[][] }
-const measured = shallowRef<{ sections: PaperSection[]; results: MeasuredSection[] } | null>(null)
+type MeasuredSection = { groups: PaperItem[][]; heights: number[][]; bodyHeight: number; carryHeight: number }
+const measured = shallowRef<{ sections: PaperSection[]; pages: PrintPageItems[] } | null>(null)
 const measureArea = useTemplateRef<HTMLElement>('measureArea')
 
 // 1ページ分。section は、紙の組の番号（帳票の名前と列は、その組のもの）
@@ -334,9 +351,7 @@ const pages = computed<PrintPageItems[]>(() => {
   if (measured.value === null || measured.value.sections !== sections.value) {
     return sections.value.map((section, index) => ({ section: index, items: section.paper.groups.flat() }))
   }
-  return measured.value.results.flatMap(({ groups, pages: slicesOfPages }, index) =>
-    slicesOfPages.map((slices) => ({ section: index, items: slices.flatMap((slice) => groups[slice.group].slice(slice.from, slice.to)) })),
-  )
+  return measured.value.pages
 })
 
 // 見本に出しているページ（0から）。ページが減ったときは最後のページ
@@ -404,13 +419,49 @@ function measure(): void {
   if (area === null) return
   const sheets = Array.from(area.querySelectorAll('[data-print-section]'))
   if (sheets.length !== sections.value.length) throw new Error(`測った紙の数（${sheets.length}）が紙の組の数（${sections.value.length}）と違います`)
-  measured.value = { sections: sections.value, results: sections.value.map((section, index) => measureSection(section.paper, sheets[index])) }
+  const results: PrintPageItems[] = []
+  for (let start = 0; start < sheets.length;) {
+    const parts: MeasuredSection[] = []
+    do {
+      const index = start + parts.length
+      parts.push(measureSection(sections.value[index].paper, sheets[index]))
+    } while (sections.value[start + parts.length]?.isColumnContinuation)
+    results.push(...sectionPages(start, parts))
+    start += parts.length
+  }
+  measured.value = { sections: sections.value, pages: results }
+}
+
+function sectionPages(start: number, parts: MeasuredSection[]): PrintPageItems[] {
+  const bodyHeight = Math.min(...parts.map((part) => part.bodyHeight))
+  const heights = parts[0].heights.map((group, g) => group.map((_, r) => Math.max(...parts.map((part) => part.heights[g][r]))))
+  const pages = splitIntoPages(bodyHeight, heights, parts[0].carryHeight)
+  return pages.flatMap((slices, page) =>
+    parts.map(({ groups }, index) => {
+      const section = start + index
+      const items = slices.flatMap((slice) => groups[slice.group].slice(slice.from, slice.to))
+      const balances = sections.value[section].paper.ledgerBalances
+      if (balances && page > 0) {
+        const previous = pages[page - 1].at(-1)
+        if (!previous) throw new Error('元帳の前のページに行がありません')
+        items.unshift(ledgerCarryRow(balances[previous.group][previous.to - 1]))
+      }
+      return { section, items }
+    }),
+  )
+}
+
+function measurementItems(paper: Paper): PaperItem[] {
+  const items = paper.groups.flat()
+  if (paper.ledgerBalances) items.push(ledgerCarryRow(paper.ledgerBalances[0][0]))
+  return items
 }
 
 function measureSection(paper: Paper, sheet: Element): MeasuredSection {
   const body = sheet.querySelector('[data-print-body]')
   if (body === null) throw new Error('紙の本文がありません')
   const rows = Array.from(sheet.querySelectorAll('[data-print-row]'))
+  const carryHeight = paper.ledgerBalances ? rows.pop()!.getBoundingClientRect().height : 0
   const itemCount = paper.groups.flat().length
   if (rows.length !== itemCount) throw new Error(`測った行の数（${rows.length}）が紙の行の数（${itemCount}）と違います`)
   const bodyHeight = body.getBoundingClientRect().height
@@ -426,10 +477,9 @@ function measureSection(paper: Paper, sheet: Element): MeasuredSection {
   })
   return {
     groups: groups.map((group) => group.map((row) => row.item)),
-    pages: splitIntoPages(
-      bodyHeight,
-      groups.map((group) => group.map((row) => row.height)),
-    ),
+    bodyHeight,
+    carryHeight,
+    heights: groups.map((group) => group.map((row) => row.height)),
   }
 }
 
@@ -503,7 +553,7 @@ watch(
     </header>
     <div class="layout screen-only">
       <form class="settings" aria-label="印刷の設定" @submit.prevent>
-        <div v-if="request.type === 'trialBalance'" class="sr">
+        <div v-if="'statement' in request" class="sr">
           <label :for="ids.report">出すもの</label>
           <select :id="ids.report" v-model="trialBalanceReport" class="fi">
             <option v-for="item in TRIAL_BALANCE_REPORTS" :key="item.value" :value="item.value">{{ item.label }}</option>
@@ -520,6 +570,7 @@ watch(
           <select :id="ids.period" v-model="periodValue" class="fi">
             <option v-for="item in PERIODS" :key="periodValueOf(item)" :value="periodValueOf(item)">{{ periodName(item) }}</option>
           </select>
+          <MonthRangeSelect v-if="period.type === 'range'" v-model="period" has-labels />
         </div>
         <template v-if="request.type === 'journal' || request.type === 'ledger' || request.type === 'subAccountBalances'">
           <div class="sr">
@@ -605,7 +656,7 @@ watch(
           :period-line="periodLine"
           :printed-date="printedDate"
           :columns="section.paper.columns"
-          :items="section.paper.groups.flat()"
+          :items="measurementItems(section.paper)"
           :empty-text="section.paper.emptyText"
           :page-number="pageNumberOf(0)"
         />

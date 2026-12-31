@@ -32,6 +32,7 @@ export type PdfFileTarget =
   | SubAccountBalancesTarget
   | (Book & { type: 'trialBalance'; period: Period; report: TrialBalanceReport | 'both' })
   | (Book & { type: 'history' })
+  | (Book & { type: 'yearlyTrend'; statement: Statement | 'both' })
   | (Book & { type: 'procedures' })
   | { type: 'usage' }
 
@@ -69,7 +70,7 @@ function contentParts(target: CsvFileTarget | Exclude<PdfFileTarget, { type: 'us
     case 'trialBalance':
       return ['合計残高試算表', ...TRIAL_BALANCE_REPORT_PARTS[target.report]]
     case 'yearlyTrend':
-      return ['年間推移試算表', STATEMENT_PARTS[target.statement]]
+      return ['年間推移試算表', ...TRIAL_BALANCE_REPORT_PARTS[target.statement]]
     case 'history':
       return ['訂正・削除の履歴']
     case 'procedures':
@@ -85,12 +86,6 @@ const TRIAL_BALANCE_REPORT_PARTS: Readonly<Record<TrialBalanceReport | 'both', r
   both: [],
 }
 
-// 「年間推移試算表」の後ろに付ける部分
-const STATEMENT_PARTS: Readonly<Record<Statement, string>> = {
-  balanceSheet: '貸借対照表',
-  incomeStatement: '損益計算書',
-}
-
 // 全期間のときは、年だけにする
 function yearAndPeriod(year: number, period: Period): string {
   switch (period.type) {
@@ -98,6 +93,8 @@ function yearAndPeriod(year: number, period: Period): string {
       return `${year}年`
     case 'month':
       return `${year}年${period.month}月`
+    case 'range':
+      return `${year}年${period.from}月〜${period.to}月`
     case 'closing':
       return `${year}年決算整理`
   }
