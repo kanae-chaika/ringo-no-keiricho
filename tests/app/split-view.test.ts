@@ -79,6 +79,20 @@ describe('選ぶメニュー', () => {
     expect([...labels].sort()).toEqual([`${BEFORE_PREVIOUS_YEAR}年（2年前）`, `${PREVIOUS_YEAR}年（前の年）`, `${PREVIOUS_YEAR}年（前の年）修正版`].sort())
   })
 
+  it('選んだ年と帳簿の中の年が違うときは並べず、理由だけを出す', async () => {
+    const { wrapper, book, folders } = await mountCurrent()
+
+    await book.open('split', {
+      book: { folder: folders.previous, fileName: `${PREVIOUS_YEAR}.json`, year: BEFORE_PREVIOUS_YEAR, mark: null },
+      page: 'journal',
+      isCurrent: false,
+    })
+    await flushPromises()
+
+    expect(panes(wrapper)).toHaveLength(0)
+    expect(book.failure.value).toBe('年が一致しません')
+  })
+
   it('別の年が1つも無い帳簿では、「別の年の帳簿」を選べない', async () => {
     const target = createYearsStorage()
     const work = await setupWorkStore(target.inner)
