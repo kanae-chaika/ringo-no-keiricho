@@ -42,7 +42,7 @@ function segmentClass(item: PaperSegment): Record<string, boolean> {
       <div class="push">{{ printedDate }}</div>
     </div>
     <div v-if="columns !== null" class="paper-row table-head">
-      <div v-for="(column, index) in columns" :key="index" :class="{ num: column.isNumber, apart: column.isApart }">{{ column.label }}</div>
+      <div v-for="(column, index) in columns" :key="index" :style="{ fontSize: column.fontSize }" :class="{ num: column.isNumber, apart: column.isApart }">{{ column.label }}</div>
     </div>
     <div class="body" data-print-body>
       <template v-for="(item, index) in items" :key="index">
@@ -56,7 +56,7 @@ function segmentClass(item: PaperSegment): Record<string, boolean> {
             v-for="(cell, cellIndex) in item.cells"
             :key="cellIndex"
             :class="{ num: columns?.[cellIndex]?.isNumber, apart: columns?.[cellIndex]?.isApart }"
-            :style="{ gridColumn: cell.columnSpan === undefined ? undefined : `span ${cell.columnSpan}` }"
+            :style="{ fontSize: columns?.[cellIndex]?.fontSize, gridColumn: cell.columnSpan === undefined ? undefined : `span ${cell.columnSpan}` }"
           >
             <template v-if="cell.type === 'text'">
               <template v-for="(part, partIndex) in cell.segments" :key="partIndex">

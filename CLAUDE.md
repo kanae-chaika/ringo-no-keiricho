@@ -72,7 +72,7 @@
 | 帳票（貸借対照表・損益計算書）の選択肢 | `statementChoices.ts` |
 | 入力している行の、個別の按分 | `AllocateButton`、`RowAllocationLine` |
 | 値の入った欄を押して入ったときに、全部選ぶ動き | `selectOnPress.ts` |
-| 期間・勘定科目での絞り込み | `PeriodSelect`、`AccountFilterSelect` |
+| 期間・勘定科目での絞り込み | `PeriodSelect`、`MonthRangeSelect`、`AccountFilterSelect` |
 | 訂正・削除の履歴の日付の絞り込み | `HistoryDateFilterSelect` |
 | 窓・一覧を、外側を押して閉じる処理 | `outsidePress.ts` |
 | 日本語の変換中のキーかの判定 | `keyboard.ts` の `isComposingKey` |

@@ -13,7 +13,7 @@ import { confirmedVouchers } from './period'
 import type { Period } from './period'
 
 // カードの画面の期間（全期間と月だけ。決算整理は選べない）
-export type CardPeriod = Exclude<Period, { type: 'closing' }>
+export type CardPeriod = Extract<Period, { type: 'all' | 'month' }>
 
 // 表の1行（カードの利用1件）
 export type CardRow = {

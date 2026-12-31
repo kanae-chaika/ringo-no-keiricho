@@ -12,6 +12,7 @@ import { SAMPLE_OFFICE_NAME, SAMPLE_YEAR } from '../fixtures/sampleBook'
 import { CLOSED_AT, asClosedYear } from '../fixtures/closedYear'
 import { createTrialBalanceYear } from '../fixtures/trialBalanceBook'
 import { click, clickableByName, compact, hasClickable, mountApp, textOf, tableBodyOfHeading } from './mountApp'
+import { PAPER_LANDSCAPE, PAPER_PORTRAIT, chooseOption, openPrint, paperPreview, printHeading, printPaper, printReceiver, savePdf, selectByLabel, selectedText, withPrintReceiver } from './printPage'
 import { setupSampleLedger } from './transferLedger'
 import { choosePeriod, openPage, periodText } from './transferPage'
 
@@ -57,6 +58,7 @@ type StatementName = typeof BALANCE_SHEET | typeof INCOME_STATEMENT
 type MountOptions = {
   editYear?: (year: YearFile) => YearFile
   saveCsv?: LedgerStorage['saveCsv']
+  receiver?: ReturnType<typeof printReceiver>
 }
 
 // 試算表の見本の帳簿を開き、メニューからこの画面を出す
@@ -64,7 +66,8 @@ async function mountYearlyTrend(options: MountOptions = {}) {
   const { storage: inner, folder } = await setupSampleLedger({
     editYear: () => asClosedYear((options.editYear ?? ((year) => year))(createTrialBalanceYear()), CLOSED_AT),
   })
-  const storage: LedgerStorage = options.saveCsv === undefined ? inner : { ...inner, saveCsv: options.saveCsv }
+  const printable = options.receiver === undefined ? inner : withPrintReceiver(inner, options.receiver)
+  const storage: LedgerStorage = options.saveCsv === undefined ? printable : { ...printable, saveCsv: options.saveCsv }
   const mounted = await mountApp(storage, NOW)
   await mounted.session.openBook(folder)
   await flushPromises()
@@ -685,5 +688,120 @@ describe('帳簿を変えない', () => {
     expect(store.year.value?.vouchers).toEqual(before.vouchers)
     expect(store.year.value?.history).toEqual(before.history)
     expect(await storage.readText(folder, `${SAMPLE_YEAR}.json`)).toBe(fileBefore)
+  })
+})
+
+describe('年間推移試算表の印刷・PDF', () => {
+  function paperContents(sheet: Element) {
+    const header = sheet.querySelector('.table-head')
+    if (header === null) throw new Error('紙に列の見出しが無い')
+    return {
+      title: compact(sheet.querySelector('.report')?.textContent ?? ''),
+      headings: cellTexts(header),
+      rows: Array.from(sheet.querySelectorAll('[data-print-body] [data-print-row]'), cellTexts),
+    }
+  }
+
+  function outputPages(wrapper: VueWrapper) {
+    return Array.from(wrapper.get('[data-print-pages]').element.children, paperContents)
+  }
+
+  it('表示中の損益計算書を横で開き、縦では同じ行の月を先に送り、両方を選ぶと貸借対照表から出す', async () => {
+    const receiver = printReceiver()
+    const { wrapper } = await mountYearlyTrend({
+      receiver,
+      editYear: (year) => {
+        const line = year.vouchers[0].lines[0]
+        if (line.debit === null || line.credit === null) throw new Error('見本の売上伝票に借方・貸方が無い')
+        line.debit.amount = 12_345_678
+        line.credit.amount = 12_345_678
+        return year
+      },
+    })
+    const screenCash = cellTexts(rowNamed(wrapper, '現金'))
+    expect(screenCash[2]).toBe('12,135,678')
+    await showStatement(wrapper, INCOME_STATEMENT)
+    const screenSales = cellTexts(rowNamed(wrapper, '売上高'))
+    expect(screenSales[1]).toBe('12,345,678')
+
+    let rowHeight = 0
+    const rects = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+      const height = this.hasAttribute('data-print-body') ? 100 : this.hasAttribute('data-print-row') ? rowHeight : 0
+      const width = this.closest('.landscape') === null ? 700 : 1032
+      return new DOMRect(0, 0, width, height)
+    })
+    try {
+      await openPrint(wrapper, '印刷・PDF')
+
+      expect(printHeading(wrapper)).toBe(compact('印刷・PDF 年間推移試算表'))
+      expect(selectedText(selectByLabel(wrapper, '用紙'))).toBe(compact(PAPER_LANDSCAPE))
+      expect(selectedText(selectByLabel(wrapper, '出すもの'))).toBe(INCOME_STATEMENT)
+      const landscape = outputPages(wrapper)
+      expect(landscape).toHaveLength(1)
+      expect(landscape[0].headings).toEqual(INCOME_STATEMENT_HEADINGS)
+      expect(landscape[0].rows.find(([name]) => name === '売上高')).toEqual(screenSales)
+
+      rowHeight = 30
+      await chooseOption(wrapper, '用紙', PAPER_PORTRAIT)
+
+      const portrait = outputPages(wrapper)
+      expect(portrait.length).toBeGreaterThan(2)
+      const rowsSeen: string[] = []
+      let headingsSeen: string[] = []
+      let currentRows: string[] = []
+      for (const page of portrait) {
+        expect(page.title).toBe('年間推移試算表（損益計算書）')
+        const [account, ...headings] = page.headings
+        expect(account).toBe('勘定科目')
+        expect(headings.length).toBeLessThan(INCOME_STATEMENT_HEADINGS.length - 1)
+        const names = page.rows.map(([name]) => name)
+        if (headingsSeen.length === 0) currentRows = names
+        expect(names).toEqual(currentRows)
+        headingsSeen.push(...headings)
+
+        const sales = page.rows.find(([name]) => name === '売上高')
+        if (sales !== undefined) {
+          expect(sales.slice(1)).toEqual(headings.map((heading) => screenSales[INCOME_STATEMENT_HEADINGS.indexOf(heading)]))
+        }
+
+        if (headingsSeen.includes('合計')) {
+          expect(headingsSeen).toEqual(INCOME_STATEMENT_HEADINGS.slice(1))
+          rowsSeen.push(...currentRows)
+          headingsSeen = []
+        }
+      }
+      expect(headingsSeen).toEqual([])
+      expect(rowsSeen).toEqual(landscape[0].rows.map(([name]) => name))
+
+      await chooseOption(wrapper, '出すもの', '両方')
+
+      const both = outputPages(wrapper)
+      const firstIncomePage = both.findIndex((page) => page.title === '年間推移試算表（損益計算書）')
+      expect(firstIncomePage).toBeGreaterThan(0)
+      expect(both.slice(0, firstIncomePage).map((page) => page.title)).toEqual(
+        Array<string>(firstIncomePage).fill('年間推移試算表（貸借対照表）'),
+      )
+      expect(both.slice(firstIncomePage)).toEqual(portrait)
+
+      for (const [index, page] of both.entries()) {
+        if (index > 0) await click(clickableByName(wrapper, '次のページ'))
+        const preview = paperPreview(wrapper)
+        expect(paperContents(preview.element)).toEqual(page)
+        expect(textOf(preview)).toMatch(new RegExp(`${index + 1}/${both.length}$`))
+      }
+      await savePdf(wrapper)
+      expect(receiver.pdfCalls).toEqual([{ name: `${SAMPLE_YEAR}年_${SAMPLE_OFFICE_NAME}_年間推移試算表.pdf`, orientation: 'portrait' }])
+      await printPaper(wrapper)
+      expect(receiver.printCalls).toEqual([{ orientation: 'portrait' }])
+
+      rowHeight = 0
+      await chooseOption(wrapper, '用紙', PAPER_LANDSCAPE)
+      const landscapeBoth = outputPages(wrapper)
+      expect(landscapeBoth.map((page) => page.headings)).toEqual([BALANCE_SHEET_HEADINGS, INCOME_STATEMENT_HEADINGS])
+      expect(landscapeBoth[0].rows.find(([name]) => name === '現金')).toEqual(screenCash)
+      expect(landscapeBoth[1]).toEqual(landscape[0])
+    } finally {
+      rects.mockRestore()
+    }
   })
 })

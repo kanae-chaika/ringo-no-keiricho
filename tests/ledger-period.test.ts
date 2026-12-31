@@ -143,6 +143,12 @@ describe('入力途中の伝票', () => {
 })
 
 describe('期間', () => {
+  it('月の範囲は両端を含み、同じ月を選べる。12月末の決算整理は除く', () => {
+    const { vouchers } = createLedgerYear()
+    expect(nos(vouchersInPeriod(vouchers, { type: 'range', from: 2, to: 3 }))).toEqual([10, 11, 2, 4])
+    expect(nos(vouchersInPeriod(vouchers, { type: 'range', from: 12, to: 12 }))).toEqual([12])
+  })
+
   it('決算整理の伝票（12月31日）は12月に入らず、決算整理ではない12月31日の伝票は12月に入る', () => {
     const year = createLedgerYear()
     expect(nos(vouchersInPeriod(year.vouchers, month(12)))).toEqual([12])

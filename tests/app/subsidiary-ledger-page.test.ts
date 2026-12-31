@@ -14,7 +14,7 @@ import { click, clickableByName, compact, editYearFile, mountApp, textOf, tableB
 import { printHeading, printReceiver, printedPageRows, savePdf, selectByLabel, selectedText, withPrintReceiver } from './printPage'
 import { cashIncomeVoucher } from './support'
 import { setupSampleLedger } from './transferLedger'
-import { choosePeriod, filledLines, openPage, periodText } from './transferPage'
+import { chooseMonthRange, choosePeriod, filledLines, openPage, periodText } from './transferPage'
 
 enableAutoUnmount(afterEach)
 
@@ -739,6 +739,21 @@ describe('初めに出す補助科目と期間', () => {
 })
 
 describe('補助元帳の書き出し（CSV）', () => {
+  it('2月〜4月の補助元帳の開始残高と期間内の増減をCSVと紙にも出す', async () => {
+    const receiver = csvReceiver()
+    const { wrapper } = await mountLedger({ saveCsv: receiver.saveCsv })
+    await chooseAccount(wrapper, '普通預金')
+    await showKind(wrapper, SUBSIDIARY)
+    await chooseMonthRange(wrapper, '2月', '4月')
+    const screen = shownRows(wrapper)
+    expect(screen.map((cells) => cells[7])).toEqual(['794,500', '724,500', '', '723,180', '', ''])
+    await click(clickableByName(wrapper.get('main'), EXPORT))
+    expect(receiver.calls[0].name).toBe(`${SAMPLE_YEAR}年2月〜4月_${SAMPLE_OFFICE_NAME}_補助元帳_普通預金_A銀行.csv`)
+    expect(parseSimpleCsv(receiver.calls[0].text).slice(1).map((row) => row[9])).toEqual(['794500', '724500', '', '723180', '', ''])
+    await openPrint(wrapper)
+    expect(paperRows(wrapper)).toEqual(screen.map((cells) => cells.join('|')))
+  })
+
   it('下向きの印の無いボタンを1回押すと、一覧を出さず、画面と同じ行を決めた名前で書き出す', async () => {
     const receiver = csvReceiver()
     const { wrapper } = await mountLedger({ saveCsv: receiver.saveCsv })

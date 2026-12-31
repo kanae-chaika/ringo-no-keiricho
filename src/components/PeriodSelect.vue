@@ -8,8 +8,9 @@ import DropdownMenu from './DropdownMenu.vue'
 import { periodName } from './format'
 import StepMark from './StepMark.vue'
 
-// 「決算整理」も選べるようにするか（振替伝票の画面だけ）
-const { hasClosingOption = false } = defineProps<{ hasClosingOption?: boolean }>()
+import MonthRangeSelect, { INITIAL_MONTH_RANGE } from './MonthRangeSelect.vue'
+
+const { hasClosingOption = false, hasRangeOption = false } = defineProps<{ hasClosingOption?: boolean; hasRangeOption?: boolean }>()
 
 const period = defineModel<Period>({ required: true })
 
@@ -67,7 +68,18 @@ function moveMonth(step: number): void {
       >
         決算整理
       </button>
+      <button
+        v-if="hasRangeOption"
+        type="button"
+        role="menuitemradio"
+        class="option"
+        :aria-checked="period.type === 'range'"
+        @click="choose(period.type === 'range' ? period : INITIAL_MONTH_RANGE, close)"
+      >
+        {{ periodName(INITIAL_MONTH_RANGE) }}
+      </button>
     </DropdownMenu>
+    <MonthRangeSelect v-if="period.type === 'range'" v-model="period" />
     <button v-if="month !== null" type="button" class="b step" aria-label="次の月" :disabled="month === 12" @click="moveMonth(1)"><StepMark direction="forward" /></button>
   </div>
 </template>

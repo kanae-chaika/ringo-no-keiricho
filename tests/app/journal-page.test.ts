@@ -12,7 +12,7 @@ import { fieldIn, rowContaining, tableRows } from './cashbookInput'
 import { click, clickableByName, compact, firstMissingInOrder, hasClickable, mountApp, selectedTabName, textOf, tableBodyOfHeading, tableOfHeading } from './mountApp'
 import { setupSampleLedger } from './transferLedger'
 import { chooseOption, paperText, previewRowCells, printHeading, selectByLabel, selectedText } from './printPage'
-import { choosePeriod, filledLines, openPage, periodText } from './transferPage'
+import { chooseMonthRange, choosePeriod, filledLines, openPage, periodText } from './transferPage'
 
 enableAutoUnmount(afterEach)
 
@@ -553,6 +553,18 @@ describe('表の下の案内', () => {
 })
 
 describe('期間での絞り込み', () => {
+  it('2月〜3月の確定した仕訳だけを画面・CSV・印刷に出す', async () => {
+    const receiver = csvReceiver()
+    const { wrapper } = await mountJournal({ saveCsv: receiver.saveCsv })
+    await chooseMonthRange(wrapper, '2月', '3月')
+    expect(shownRows(wrapper)).toEqual(SAMPLE_ROWS.slice(1, 5))
+    await exportCsv(wrapper)
+    expect(receiver.calls[0].name).toBe(`${SAMPLE_YEAR}年2月〜3月_${SAMPLE_OFFICE_NAME}_仕訳日記帳.csv`)
+    expect(csvBody(receiver).map((row) => [row[0], row[6]])).toEqual([['2', '70000'], ['2', '3300'], ['2', ''], ['4', '1320']])
+    await click(clickableByName(wrapper.get('main'), PRINT))
+    expect(previewRowCells(wrapper).at(-1)?.slice(4, 9)).toEqual(['74,620', '', '', '74,620', '2件'])
+  })
+
   it('月を選ぶと、その月の仕訳だけを出し、合計と件数もその月の分になる', async () => {
     const { wrapper } = await mountJournal()
 

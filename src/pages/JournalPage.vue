@@ -118,7 +118,7 @@ async function exportCsv(): Promise<void> {
     <div class="head">
       <h1 class="title">仕訳日記帳</h1>
       <AllocationStatementNotice />
-      <PeriodSelect v-model="period" has-closing-option />
+      <PeriodSelect v-model="period" has-closing-option has-range-option />
       <AccountFilterSelect v-model="account" :choices="accountChoices" />
       <ChoiceSwitch v-model="order" :choices="ORDERS" label="並び順" />
       <div class="head-actions">

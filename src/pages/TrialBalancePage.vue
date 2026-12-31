@@ -187,7 +187,7 @@ function openPrint(): void {
       <h1 class="title">合計残高試算表</h1>
       <ChoiceSwitch v-model="statement" :choices="STATEMENTS" label="表示する帳票" />
       <template v-if="!isFormLineShown">
-        <PeriodSelect v-model="period" has-closing-option />
+        <PeriodSelect v-model="period" has-closing-option has-range-option />
         <label class="check"><input v-model="isInactiveHidden" type="checkbox" /> 取引のない勘定科目を隠す</label>
       </template>
       <div class="head-actions">

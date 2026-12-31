@@ -13,7 +13,7 @@ import { click, clickableByName, compact, editYearFile, hasClickable, mountApp, 
 import { chooseOption, optionTexts, printHeading, printReceiver, printedPageRows, savePdf, selectByLabel, selectNames, selectedText, withPrintReceiver } from './printPage'
 import { cashIncomeVoucher } from './support'
 import { setupSampleLedger } from './transferLedger'
-import { choosePeriod, openPage, periodText } from './transferPage'
+import { chooseMonthRange, choosePeriod, openPage, periodText } from './transferPage'
 
 enableAutoUnmount(afterEach)
 
@@ -414,6 +414,19 @@ describe('表に出す行', () => {
 })
 
 describe('期間と勘定科目での絞り込み', () => {
+  it('2月〜3月の残高を補助元帳と印刷に引き継ぐ', async () => {
+    const { wrapper } = await mountBalances()
+    await chooseMonthRange(wrapper, '2月', '3月')
+    const screen = table(wrapper)
+    expect(screen).toContainEqual(['A銀行', '794,500', '0', '70,000', '724,500'])
+    await clickRow(subRow(wrapper, '普通預金', 'A銀行'))
+    expect(ledgerHeading(wrapper)).toEqual({ accountName: '普通預金', subAccount: 'A銀行', ending: '724,500' })
+    await goBack(wrapper)
+    await openPrint(wrapper)
+    expect(paperRows(wrapper)).toEqual(screen.map((cells) => cells.join('|')))
+    expect(paperText(wrapper)).toContain(compact('2024年2月1日 〜 2024年3月31日'))
+  })
+
   it('月を選ぶと、4つの金額がその月の分になる（開始残高は、その月より前の増減を入れたもの）', async () => {
     const { wrapper } = await mountBalances()
 

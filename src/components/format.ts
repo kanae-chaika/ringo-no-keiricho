@@ -58,6 +58,8 @@ export function periodName(period: Period): string {
       return '全期間'
     case 'month':
       return `${period.month}月`
+    case 'range':
+      return '期間を指定'
     case 'closing':
       return '決算整理'
   }
