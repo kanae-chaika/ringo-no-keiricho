@@ -1,0 +1,168 @@
+name: Release
+
+# 配布用の .dmg を作る。手順は docs/release.md。
+# - 版のタグ（v0.1.0 など）を push したとき: .dmg を作り、Releases の下書きに載せる。公開は人がおこなう。
+# - Actions の画面から手で動かしたとき: .dmg を作るだけ。実行の結果の画面から落として試せる。
+# Apple の鍵が secrets にあれば署名と公証をし、1つも無ければ、仮の署名（ad-hoc）だけで作る。
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  # 最新版のリンク（releases/latest/download/<名前>）を変えないために、版を入れない名前にする
+  DMG_NAME: ringo-no-keiricho.dmg
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    outputs:
+      signed: ${{ steps.mode.outputs.signed }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: タグと、アプリの版が同じかを確かめる
+        if: github.ref_type == 'tag'
+        run: |
+          version="$(jq -r .version src-tauri/tauri.conf.json)"
+          if [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::タグ（$GITHUB_REF_NAME）と、src-tauri/tauri.conf.json の版（$version）が違います"
+            exit 1
+          fi
+
+      - name: Apple の鍵があるかを調べる
+        id: mode
+        env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          missing=()
+          for name in APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_ID APPLE_PASSWORD APPLE_TEAM_ID; do
+            if [ -z "${!name}" ]; then missing+=("$name"); fi
+          done
+          if [ "${#missing[@]}" -eq 0 ]; then
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+          elif [ "${#missing[@]}" -eq 5 ]; then
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Apple の鍵が無いので、仮の署名だけで作ります"
+          else
+            echo "::error::Apple の鍵が足りません: ${missing[*]}"
+            exit 1
+          fi
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: corepack enable
+      - uses: dtolnay/rust-toolchain@v1
+        with:
+          toolchain: stable
+          targets: aarch64-apple-darwin
+      - run: yarn install --immutable
+
+      - name: .dmg を作る（仮の署名）
+        if: steps.mode.outputs.signed == 'false'
+        env:
+          # CI でも、.dmg の窓の背景とアイコンの位置を付ける
+          TAURI_BUNDLER_DMG_IGNORE_CI: 'true'
+        run: yarn tauri build --target aarch64-apple-darwin --bundles app,dmg
+
+      - name: .dmg を作る（Apple の署名と公証）
+        if: steps.mode.outputs.signed == 'true'
+        env:
+          TAURI_BUNDLER_DMG_IGNORE_CI: 'true'
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        # 仮の署名の設定（"-"）を消して、証明書の名前を使わせる
+        run: |
+          yarn tauri build --target aarch64-apple-darwin --bundles app,dmg \
+            --config '{"bundle":{"macOS":{"signingIdentity":null}}}'
+
+      - name: 名前を固定して、中身を確かめる
+        run: |
+          bundle=src-tauri/target/aarch64-apple-darwin/release/bundle
+          mkdir dist-dmg
+          cp "$bundle"/dmg/*.dmg "dist-dmg/$DMG_NAME"
+          codesign --verify --deep --strict --verbose=2 "$bundle"/macos/*.app
+
+      # Tauri が公証するのは中のアプリだけなので、.dmg も公証する
+      - name: .dmg を公証する
+        if: steps.mode.outputs.signed == 'true'
+        env:
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          xcrun notarytool submit "dist-dmg/$DMG_NAME" --wait \
+            --apple-id "$APPLE_ID" --password "$APPLE_PASSWORD" --team-id "$APPLE_TEAM_ID"
+          xcrun stapler staple "dist-dmg/$DMG_NAME"
+          xcrun stapler validate src-tauri/target/aarch64-apple-darwin/release/bundle/macos/*.app
+          spctl --assess --type execute --verbose=2 src-tauri/target/aarch64-apple-darwin/release/bundle/macos/*.app
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dmg
+          path: dist-dmg/${{ env.DMG_NAME }}
+          if-no-files-found: error
+
+  # 書き込みの許可は、下書きを作るこの job だけに付ける
+  draft-release:
+    if: github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      SIGNED: ${{ needs.build.outputs.signed }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dmg
+      - name: 説明の文を作る
+        run: |
+          cat > notes.md <<'NOTES'
+          ## ダウンロード
+
+          下の Assets の `ringo-no-keiricho.dmg` を押してください。Apple シリコン（M1 以降）の Mac、macOS 13.3 以降が対象です。
+          NOTES
+          if [ "$SIGNED" != "true" ]; then
+            cat >> notes.md <<'NOTES'
+
+          ## 初めて開くとき
+
+          Apple の審査（有料）を受けていないアプリなので、初めの1回だけ警告が出ます。どの窓でも、青い「ゴミ箱に入れる」は押さないでください。
+
+          1. アプリを開き、「開いていません」の窓で「完了」を押す。
+          2. 「システム設定」→「プライバシーとセキュリティ」を開き、下のほうの「このまま開く」を押す。
+          3. もう一度出る窓で、真ん中の「このまま開く」を押す。Mac のパスワードか Touch ID を求められたら入れる。
+          NOTES
+          fi
+      - name: 下書きを作る
+        run: |
+          if [ "$(gh release view "$GITHUB_REF_NAME" --json isDraft --jq .isDraft 2>/dev/null)" = "false" ]; then
+            echo "::error::$GITHUB_REF_NAME は、もう公開されています。版を上げてください"
+            exit 1
+          fi
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" "$DMG_NAME" --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" "$DMG_NAME" --draft --verify-tag \
+              --title "林檎の経理帳 $GITHUB_REF_NAME" --notes-file notes.md
+          fi

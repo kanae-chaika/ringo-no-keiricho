@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>林檎の経理帳 - 個人事業主のための無料の帳簿アプリ（Mac）</title>
+<meta name="description" content="個人事業主のための、複式簿記の帳簿アプリです。青色申告と白色申告に対応しています。Mac で無料で使えます。">
+<link rel="icon" href="icon.svg">
+<style>
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff;color:#242229;font:16px/1.8 'Hiragino Sans','Noto Sans JP',sans-serif}
+h1,h2,h3,p,ul,ol,dl,dd{margin:0;padding:0}ul,ol{list-style:none}
+h1{font-size:30px;line-height:1.35}
+h2{font-size:clamp(23px,2.6vw,30px);line-height:1.4;margin-bottom:28px}
+h3{font-size:17px;line-height:1.5;margin-bottom:4px}
+a{color:#685C9C}.nb{display:inline-block}.line{display:block}
+section{padding:72px 0}.w{max-width:1080px;margin:auto;padding:0 24px}.tint{background:#F4F2FB}
+.name{font-weight:700;font-size:52px;line-height:1.3;margin-bottom:10px}
+.hero{text-align:center;padding:64px 0 64px}.lead{margin:18px auto 28px;max-width:760px;color:#4D4958}
+.dl{display:inline-block;background:#3A383D;box-shadow:inset 0 0 0 2px #3A383D;color:#fff;text-decoration:none;font-weight:700;font-size:20px;padding:15px 32px;border-radius:10px}
+.dl:focus-visible,a:focus-visible{outline:3px solid #4F86AE;outline-offset:3px}
+.icon{display:block;width:120px;margin:0 auto 22px}
+.env{font-size:14px;color:#5E5A69;margin-top:10px}
+.gh{display:inline-flex;gap:8px;align-items:center;margin-top:18px;color:#242229;text-decoration:none}.dl,.gh,.links a{transition:background-color .3s,color .3s,opacity .3s}.gh:hover{opacity:.55}.dl:hover{background:#fff;color:#3A383D}
+.shot{width:100%;aspect-ratio:16/9.2;object-fit:cover;object-position:top left;border:1px solid #DDDAE3;border-radius:12px;box-shadow:0 18px 50px rgba(36,34,41,.14);display:block;margin-top:44px}
+.sub{color:#4D4958;font-size:15px}.two{display:grid;grid-template-columns:1fr 1fr;gap:34px 56px}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:28px}.steps b{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#C2565F;color:#fff;margin-bottom:10px}
+.warn{margin-top:32px;background:#fff;border:1px solid #DDDAE3;border-radius:12px;padding:24px 28px}.warn ol{list-style:decimal;padding-left:1.4em;margin:8px 0}.warn strong{color:#8A3238}
+dl{border-top:1px solid #DDDAE3}dl div{display:grid;grid-template-columns:200px 1fr;gap:20px;padding:14px 0;border-bottom:1px solid #E8E5EC}dt{font-weight:700}dd{color:#4D4958;font-size:15px}
+.note{margin-top:20px;font-size:14px;color:#5E5A69}.read{max-width:720px}.read p+p{margin-top:14px}
+footer .gh{margin-top:28px}footer{font-size:14px;color:#4D4958;padding:48px 24px 56px;text-align:center;border-top:1px solid #E8E5EC}.links{max-width:400px;margin:20px auto 0;display:grid;gap:12px}.links a{display:grid;grid-template-columns:22px 1fr 18px;align-items:center;gap:14px;padding:13px 18px;border:1px solid #DDDAE3;border-radius:12px;color:#242229;text-align:left;text-decoration:none;font-size:15px}.links a:hover{background:#F4F2FB}.ar{color:#5E5A69}
+@media(max-width:760px){section{padding:48px 0}.hero{padding-top:44px}.name{font-size:36px}h1{font-size:23px}.line{display:inline}.two,.steps{grid-template-columns:1fr;gap:24px}.steps li{display:grid;grid-template-columns:34px 1fr;gap:14px}.dl{display:block;padding:15px 12px}.lead{text-align:left}.shot{margin-top:32px}.warn{padding:20px 18px}dl div{grid-template-columns:1fr;gap:2px}}
+.pts{list-style:disc;padding-left:1.3em;color:#4D4958;font-size:15px}.pts li+li{margin-top:4px}.warn h3+.pts{margin-top:10px}
+</style>
+</head>
+<body>
+<main>
+<section class="hero"><div class="w"><div class="name">林檎の経理帳</div>
+<h1><span class="nb">個人事業主のための、</span><span class="nb">無料の帳簿アプリ</span></h1>
+<p class="lead"><span class="line">青色申告と白色申告に対応した、複式簿記の Mac アプリです。</span><span class="line">作成した帳簿データをもとに e-Tax に入力すれば、所得税の確定申告ができます。</span></p>
+<img class="icon" src="icon.svg" alt="">
+<a class="dl" href="https://github.com/kanae-chaika/ringo-no-keiricho/releases/latest/download/ringo-no-keiricho.dmg">Mac 版をダウンロード（無料）</a>
+<p class="env"><span class="nb">Apple シリコン（M1 以降）の Mac、</span><span class="nb">macOS 13.3 以降</span></p>
+<a class="gh" href="https://github.com/kanae-chaika/ringo-no-keiricho" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor" aria-hidden="true"><path d="M10.226 17.284c-2.965-.36-5.054-2.493-5.054-5.256 0-1.123.404-2.336 1.078-3.144-.292-.741-.247-2.314.09-2.965.898-.112 2.111.36 2.83 1.01.853-.269 1.752-.404 2.853-.404 1.1 0 1.999.135 2.807.382.696-.629 1.932-1.1 2.83-.988.315.606.36 2.179.067 2.942.72.854 1.101 2 1.101 3.167 0 2.763-2.089 4.852-5.098 5.234.763.494 1.28 1.572 1.28 2.807v2.336c0 .674.561 1.056 1.235.786 4.066-1.55 7.255-5.615 7.255-10.646C23.5 6.188 18.334 1 11.978 1 5.62 1 .5 6.188.5 12.545c0 4.986 3.167 9.12 7.435 10.669.606.225 1.19-.18 1.19-.786V20.63a2.9 2.9 0 0 1-1.078.224c-1.483 0-2.359-.808-2.987-2.313-.247-.607-.517-.966-1.034-1.033-.27-.023-.359-.135-.359-.27 0-.27.45-.471.898-.471.652 0 1.213.404 1.797 1.235.45.651.921.943 1.483.943.561 0 .92-.202 1.437-.719.382-.381.674-.718.944-.943"/></svg>GitHub</a>
+<img class="shot" src="book.png" alt="林檎の経理帳の出納帳の画面"></div></section>
+
+<section><div class="w"><h2>特徴</h2><ul class="two">
+<li><h3>申告の書類にそのまま書き写せる</h3><p class="sub">損益計算書を、青色申告決算書・収支内訳書と同じ番号と並びで出せます。申告書の作成と送信は、e-Tax でおこないます。</p></li>
+<li><h3>キーボードから手を離さずに、速く入力できる</h3><p class="sub">tab で次の欄へ移り、科目は「sui」と打つだけで「水道光熱費」が候補に出ます。日付は T で今日、+ と - で前後の日に動きます。</p></li>
+<li><h3>青色申告特別控除の最高額（75万円）を目指せる</h3><p class="sub">2027年分からの控除の条件になる、「優良な電子帳簿」の要件に合わせて作っています。</p></li>
+<li><h3>保存は自動。データは外へ送らない</h3><p class="sub">データは、自分で選んだ場所のフォルダとアプリの設定にだけ保存します。帳簿を閉じるときに、その日のバックアップも残ります。</p></li>
+</ul></div></section>
+
+<section class="tint"><div class="w"><h2>使い始めるまで</h2><ol class="steps">
+<li><b>1</b><div><h3>ダウンロードして開く</h3><p class="sub">上のボタンを押し、落ちてきたファイルを開きます。</p></div></li>
+<li><b>2</b><div><h3>フォルダへ動かす</h3><p class="sub">出てきた窓で、林檎のアイコンを右のフォルダへ動かします。</p></div></li>
+<li><b>3</b><div><h3>初めの1回だけ許可する</h3><p class="sub">「アプリケーション」から開くと警告が出るので、下の手順で許可します。</p></div></li>
+<li><b>4</b><div><h3>帳簿を作る</h3><p class="sub">「新しい帳簿を作る」を押し、事業所の名前を入れて始めます。</p></div></li></ol>
+<div class="warn"><h3>警告が出たときの許可のしかた</h3><p class="sub">Apple の審査（有料）を受けていないアプリなので、初めの1回だけ警告が出ます。</p>
+<ol class="sub"><li>「開いていません」の窓で「完了」を押す。</li><li>「システム設定」→「プライバシーとセキュリティ」を開き、いちばん下のほうの「“林檎の経理帳”がブロックされました」の所にある「このまま開く」を押す。</li><li>もう一度出る窓で、真ん中の「このまま開く」を押す。</li><li>Mac のパスワードか Touch ID を求められたら入れる。</li></ol>
+<p class="sub"><strong>どの窓でも、青い「ゴミ箱に入れる」は押さないでください。</strong></p></div></div></section>
+
+<section><div class="w"><h2>できること</h2><dl>
+<div><dt>記帳</dt><dd>出納帳、カード、振替伝票</dd></div>
+<div><dt>家事按分</dt><dd>家賃や電気代などの私用の分を、割合を決めて1年分まとめて分ける</dd></div>
+<div><dt>減価償却</dt><dd>パソコンや車などを登録し、毎年の経費を計算する</dd></div>
+<div><dt>仕訳を見る・探す</dt><dd>仕訳日記帳、総勘定元帳・補助元帳、言葉・日付・金額での検索</dd></div>
+<div><dt>残高と損益を見る</dt><dd>貸借対照表と損益計算書、月ごとの動き、口座や取引先ごとの残高</dd></div>
+<div><dt>直した記録を見る</dt><dd>いつ、何を、どう直したかの履歴</dd></div>
+<div><dt>年度の切り替え</dt><dd>残高を翌年へ引き継ぎ、申告の済んだ年度を変えられないようにする</dd></div>
+<div><dt>ほかのソフトからの移行</dt><dd>RingoKeiriTien の帳簿と、仕訳の CSV（弥生会計・マネーフォワード・freee など）を取り込む</dd></div>
+</dl><div class="warn"><h3>ご利用の前に</h3><ul class="pts"><li>消費税の計算、インボイス、確定申告書の作成と送信、銀行・カード会社との自動の連携には対応していません。</li><li>CSV は、すべてのファイルを取り込めることは保証できません。</li><li>いまは Mac 専用です。将来は Windows 版も考えています。</li><li>確定申告に使う帳簿は、必ず控えを取り、内容を自分で確かめてください。</li><li>第三者の認証（JIIMA 認証）は受けていません。控除を受けられることを保証するものではありません。</li></ul></div></div></section>
+
+<section class="tint"><div class="w read"><h2>このアプリを作ったわけ</h2>
+<p>私は Mac の帳簿アプリ RingoKeiriTien（林檎経理）を長く使ってきました。</p>
+<p>Mac ユーザーが無料で使えるこのアプリは、個人事業主としての収入がまだ少なかった時代に大変ありがたく、ほかに代えられないものでした。</p>
+<p>更新が2015年の版で止まっても使い続けましたが、いよいよ最新の Mac では動かなくなってきたため、感謝と敬意を込めて、その志を受け継ぐアプリを自分で作ることにしました。</p>
+<p class="note">このアプリは、RingoKeiriTien や取り込み元の会計ソフトの開発元とは関係ありません。</p></div></section>
+</main>
+<footer><p><span class="nb">不具合や要望は GitHub の Issue または</span><span class="nb">お問い合わせフォームでお待ちしています。</span></p>
+<nav class="links" aria-label="不具合や要望の送り先"><a href="https://github.com/kanae-chaika/ringo-no-keiricho/issues" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M10.226 17.284c-2.965-.36-5.054-2.493-5.054-5.256 0-1.123.404-2.336 1.078-3.144-.292-.741-.247-2.314.09-2.965.898-.112 2.111.36 2.83 1.01.853-.269 1.752-.404 2.853-.404 1.1 0 1.999.135 2.807.382.696-.629 1.932-1.1 2.83-.988.315.606.36 2.179.067 2.942.72.854 1.101 2 1.101 3.167 0 2.763-2.089 4.852-5.098 5.234.763.494 1.28 1.572 1.28 2.807v2.336c0 .674.561 1.056 1.235.786 4.066-1.55 7.255-5.615 7.255-10.646C23.5 6.188 18.334 1 11.978 1 5.62 1 .5 6.188.5 12.545c0 4.986 3.167 9.12 7.435 10.669.606.225 1.19-.18 1.19-.786V20.63a2.9 2.9 0 0 1-1.078.224c-1.483 0-2.359-.808-2.987-2.313-.247-.607-.517-.966-1.034-1.033-.27-.023-.359-.135-.359-.27 0-.27.45-.471.898-.471.652 0 1.213.404 1.797 1.235.45.651.921.943 1.483.943.561 0 .92-.202 1.437-.719.382-.381.674-.718.944-.943"/></svg><span>GitHub の Issue</span><svg class="ar" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></a>
+<a href="https://chaika.fun/#contact" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.500 7l8.500 6 8.500-6"/></svg><span>お問い合わせフォーム</span><svg class="ar" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></a></nav>
+<a class="gh" href="https://github.com/kanae-chaika/ringo-no-keiricho" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor" aria-hidden="true"><path d="M10.226 17.284c-2.965-.36-5.054-2.493-5.054-5.256 0-1.123.404-2.336 1.078-3.144-.292-.741-.247-2.314.09-2.965.898-.112 2.111.36 2.83 1.01.853-.269 1.752-.404 2.853-.404 1.1 0 1.999.135 2.807.382.696-.629 1.932-1.1 2.83-.988.315.606.36 2.179.067 2.942.72.854 1.101 2 1.101 3.167 0 2.763-2.089 4.852-5.098 5.234.763.494 1.28 1.572 1.28 2.807v2.336c0 .674.561 1.056 1.235.786 4.066-1.55 7.255-5.615 7.255-10.646C23.5 6.188 18.334 1 11.978 1 5.62 1 .5 6.188.5 12.545c0 4.986 3.167 9.12 7.435 10.669.606.225 1.19-.18 1.19-.786V20.63a2.9 2.9 0 0 1-1.078.224c-1.483 0-2.359-.808-2.987-2.313-.247-.607-.517-.966-1.034-1.033-.27-.023-.359-.135-.359-.27 0-.27.45-.471.898-.471.652 0 1.213.404 1.797 1.235.45.651.921.943 1.483.943.561 0 .92-.202 1.437-.719.382-.381.674-.718.944-.943"/></svg>GitHub</a></footer>
+</body></html>
