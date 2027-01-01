@@ -1183,7 +1183,7 @@ onBeforeUnmount(() => {
       </template>
     </BookTable>
 
-    <ErrorNotice v-if="copyNotice !== null" :message="copyNotice" />
+    <ErrorNotice :message="copyNotice" />
     <div v-if="!isLedgerLocked" class="keys">
       <span><span class="k">{{ keyLabel('tab') }}</span> 次の項目</span>
       <span><span class="k">{{ keyLabel('return') }}</span> 一覧を開く</span>

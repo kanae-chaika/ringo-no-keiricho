@@ -382,6 +382,22 @@ describe('出納帳の行を複製する', () => {
     expect((await readYear()).vouchers).toEqual(before.vouchers)
   })
 
+  it('変更中の行は複製せず、先に確定するように知らせて、打った値を残す', async () => {
+    const { wrapper, store, readYear } = await mountCashbook((year) => withExpenses(year, 7))
+    const before = await readYear()
+    await clickRow(rowContaining(wrapper, ENVELOPE))
+    await focusField(fieldIn(rowContaining(wrapper, ENVELOPE), '支出'))
+    await typeText('900')
+
+    await press('d', { metaKey: true })
+    await settle(store)
+
+    expect(wrapper.get('main').text()).toContain('行を確定してから複製してください')
+    expect(newRow(wrapper).querySelector('input')).toBeNull()
+    expect(document.activeElement).toHaveProperty('value', '900')
+    expect((await readYear()).vouchers).toEqual(before.vouchers)
+  })
+
   it('未編集の複製は行を離れても保存されず、未登録の複製を取り消しても直前の記帳が残る', async () => {
     const { wrapper, store, readYear } = await mountCashbook((year) => withExpenses(year, 7))
     payExpense(store, ACCOUNT.supplies, 300, STAMPS, { dateInput: '4/2' })
