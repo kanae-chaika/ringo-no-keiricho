@@ -37,6 +37,7 @@
 | ボタンの文字の右の下向きの印、開け閉めする行の頭の印（閉じている間は右向き） | `DropdownMark` |
 | 印だけのボタン（勘定科目の行の、補助科目を開け閉めする矢印） | `base.css` の `.mark-button` |
 | 前・次へ動くボタンの矢印 | `StepMark` |
+| 一覧の行の並べ替え（勘定科目・補助科目、振替伝票のブックマーク） | `dragReorder.ts`、`base.css` の `.grip`、`.reorderable`、`.sorting`、`.dragging`、`.drop-line` |
 | キーの印 | `base.css` の `.k` |
 | 欄や説明に添える、灰色の小さい説明 | `base.css` の `.hp` |
 | 画面の中を移る、リンクの見た目のボタン | `base.css` の `.link-button` |
@@ -72,7 +73,7 @@
 | 帳票（貸借対照表・損益計算書）の選択肢 | `statementChoices.ts` |
 | 入力している行の、個別の按分 | `AllocateButton`、`RowAllocationLine` |
 | 値の入った欄を押して入ったときに、全部選ぶ動き | `selectOnPress.ts` |
-| 期間・勘定科目での絞り込み | `PeriodSelect`、`AccountFilterSelect` |
+| 期間・勘定科目での絞り込み | `PeriodSelect`、`MonthRangeSelect`、`AccountFilterSelect` |
 | 訂正・削除の履歴の日付の絞り込み | `HistoryDateFilterSelect` |
 | 窓・一覧を、外側を押して閉じる処理 | `outsidePress.ts` |
 | 日本語の変換中のキーかの判定 | `keyboard.ts` の `isComposingKey` |

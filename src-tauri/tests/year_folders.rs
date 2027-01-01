@@ -68,7 +68,10 @@ fn rejects_before_anything_is_granted() {
 
     assert!(f.folders.resolve(folder, "office.json").is_err());
     assert!(f.folders.resolve_folder(folder).is_err());
-    assert!(f.folders.is_available(folder).is_err());
+    assert_eq!(
+        f.folders.is_available(folder),
+        Err(format!("この帳簿を選んだ記録がありません。: {folder}"))
+    );
 }
 
 // 画面から渡された場所が、実際にある年度のフォルダでも、窓で選んでいなければ断る。

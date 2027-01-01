@@ -90,6 +90,7 @@ const ROW_PERMISSION = '帳簿を開く許可がありません。'
 const RETRY = 'もう一度試す'
 const RESELECT = '選び直す'
 const REMOVE = '一覧から外す'
+const UNREGISTERED_BOOK = 'この帳簿を選んだ記録がありません。'
 const SETTINGS_WRITE_PERMISSION = '設定を書き込む許可がありません。設定ファイルのアクセス権を確かめてください。'
 
 function historyAction(row: DOMWrapper<Element>, action: string) {
@@ -118,6 +119,32 @@ async function rememberAlternateBook(storage: LedgerStorage): Promise<string> {
     recentBooks: [...settings.recentBooks, { ...original, folder: alternate, lastOpenedAt: '2026-01-03T08:00:00+09:00' }],
   }))
   return alternate
+}
+
+function withUnregisteredBook(inner: LedgerStorage, unregisteredFolder: string): LedgerStorage {
+  let registered = false
+  function checkRegistration(folder: string): void {
+    if (folder === unregisteredFolder && !registered) throw `${UNREGISTERED_BOOK}: ${folder}`
+  }
+  return {
+    ...inner,
+    async isYearFolderAvailable(folder) {
+      checkRegistration(folder)
+      return inner.isYearFolderAvailable(folder)
+    },
+    async listDir(folder, path) {
+      checkRegistration(folder)
+      return inner.listDir(folder, path)
+    },
+    async readText(folder, path) {
+      checkRegistration(folder)
+      return inner.readText(folder, path)
+    },
+    async pickYearFolder() {
+      registered = true
+      return unregisteredFolder
+    },
+  }
 }
 
 // メニューバーの「履歴をクリア」を選んだこと（保存先の onClearRecentBooksRequested）を、テストから送れる保存先
@@ -953,6 +980,25 @@ describe('最近開いた帳簿の一覧', () => {
     expect(alerts[0].text()).toContain(OPEN_PERMISSION)
   })
 
+  it('同名・同年の開ける帳簿があるとき、選んだ記録がない帳簿は画面の上から選び直せる', async () => {
+    const storage = await storageWithLedgers([{ name: OFFICE_A, filing: 'blue', year: TEST_YEAR }])
+    const alternate = await rememberAlternateBook(storage)
+    const { wrapper, store } = await mountApp(withUnregisteredBook(storage, FOLDER_A), NOW)
+
+    expect(wrapper.findAll('.recent > li')).toHaveLength(1)
+    expect(recentBookOpenButton(wrapper, OFFICE_A, TEST_YEAR).exists()).toBe(true)
+    const alerts = wrapper.findAll('.start .failure')
+    expect(alerts).toHaveLength(1)
+    expect(alerts[0].get('.failure-path').text()).toBe(FOLDER_A)
+    expect(alerts[0].text()).toContain(`${UNREGISTERED_BOOK}「帳簿を選ぶ」を押して、同じ帳簿を選んでください。`)
+    expect(alerts[0].text()).not.toContain(`「${RESELECT}」`)
+
+    await click(clickableByName(wrapper, CHOOSE))
+
+    expect(store.folder.value).toBe(FOLDER_A)
+    expect((await readSavedSettings(storage)).recentBooks.map((book) => book.folder)).toEqual([FOLDER_A, alternate])
+  })
+
   it('名前の前後の空白だけが違う同じ年の帳簿は、同じ名前として扱い、見つからない行を出さない', async () => {
     const storage = await storageWithLedgers([{ name: OFFICE_A, filing: 'blue', year: TEST_YEAR }])
     const alternate = await rememberAlternateBook(storage)
@@ -1036,6 +1082,66 @@ describe('最近開いた帳簿の一覧', () => {
     expect(store.folder.value).toBe(moved)
     expect(store.openedYearFile.value).toBe(opened)
     expect((await readSavedSettings(storage)).books[moved]?.yearFile ?? null).toBe(opened === revision ? revision : null)
+  })
+
+  it('選んだ記録がない行から同じ帳簿を選び直すと、履歴と画面・修正版の記録を保って開ける', async () => {
+    const revision = `${TEST_YEAR}-r1.json`
+    const storage = await storageWithLedgers([{ name: OFFICE_A, filing: 'blue', year: TEST_YEAR }])
+    await storage.saveText(FOLDER_A, revision, await storage.readText(FOLDER_A, YEAR_FILE), 'd_aaaaaaaaaaaa')
+    const settings = await readSavedSettings(storage)
+    const rememberedBook = { page: 'journal', yearFile: revision } as const
+    await storage.writeSettings(serializeSettings({ ...settings, books: { ...settings.books, [FOLDER_A]: rememberedBook } }))
+    const { wrapper, session, store } = await mountApp(withUnregisteredBook(storage, FOLDER_A), NOW)
+
+    const row = recentBookRow(wrapper, OFFICE_A, TEST_YEAR)
+    expect(row.get('[role="alert"]').text()).toBe(`${UNREGISTERED_BOOK}「選び直す」を押して、同じ帳簿を選んでください。`)
+    expect(row.findAll('button').map(textOf)).toEqual([RESELECT])
+
+    await click(historyAction(row, RESELECT))
+
+    expect(session.view.value).toBe('book')
+    expect(store.folder.value).toBe(FOLDER_A)
+    expect(store.openedYearFile.value).toBe(revision)
+    const saved = await readSavedSettings(storage)
+    expect(saved.recentBooks).toEqual([expect.objectContaining({ folder: FOLDER_A, officeName: OFFICE_A, year: TEST_YEAR })])
+    expect(saved.books[FOLDER_A]).toEqual(rememberedBook)
+
+    await click(clickableByName(wrapper, 'はじめの画面'))
+
+    expect(recentBookRow(wrapper, OFFICE_A, TEST_YEAR).find('[role="alert"]').exists()).toBe(false)
+    await click(recentBookOpenButton(wrapper, OFFICE_A, TEST_YEAR))
+    expect(session.view.value).toBe('book')
+    expect(store.openedYearFile.value).toBe(revision)
+  })
+
+  it('選んだ記録がない行から別の帳簿を選んでも、元の行の履歴と記録が残る', async () => {
+    const revision = `${TEST_YEAR}-r1.json`
+    const storage = await storageWithLedgers([
+      { name: OFFICE_A, filing: 'blue', year: TEST_YEAR },
+      { name: OFFICE_B, filing: 'blue', year: TEST_YEAR },
+    ])
+    await storage.saveText(FOLDER_A, revision, await storage.readText(FOLDER_A, YEAR_FILE), 'd_aaaaaaaaaaaa')
+    const settings = await readSavedSettings(storage)
+    const rememberedBook = { page: 'journal', yearFile: revision } as const
+    await storage.writeSettings(serializeSettings({ ...settings, books: { ...settings.books, [FOLDER_A]: rememberedBook } }))
+    const { wrapper, session, store } = await mountApp({
+      ...withUnregisteredBook(storage, FOLDER_A),
+      pickYearFolder: async () => FOLDER_B,
+    }, NOW)
+
+    await click(historyAction(recentBookRow(wrapper, OFFICE_A, TEST_YEAR), RESELECT))
+
+    expect(session.view.value).toBe('book')
+    expect(store.folder.value).toBe(FOLDER_B)
+    const saved = await readSavedSettings(storage)
+    expect(saved.recentBooks.map((book) => book.folder)).toEqual([FOLDER_B, FOLDER_A])
+    expect(saved.books[FOLDER_A]).toEqual(rememberedBook)
+
+    await click(clickableByName(wrapper, 'はじめの画面'))
+
+    const row = recentBookRow(wrapper, OFFICE_A, TEST_YEAR)
+    expect(row.get('[role="alert"]').text()).toBe(`${UNREGISTERED_BOOK}「選び直す」を押して、同じ帳簿を選んでください。`)
+    expect(row.findAll('button').map(textOf)).toEqual([RESELECT])
   })
 
   it.each(['検査失敗', '読込拒否'])('以前に開けなかった同名・同年の候補を再取得で確かめ、回復した行だけを出す（%s）', async (cause) => {
@@ -1370,6 +1476,37 @@ describe('帳簿を選ぶ', () => {
     await click(clickableByName(wrapper.get('header'), 'はじめの画面'))
 
     expect(recentBookOpenButton(wrapper, OFFICE_A, TEST_YEAR).attributes('disabled')).toBeUndefined()
+  })
+
+  it('一覧にない帳簿を選んだあとに登録を確かめられないときは、画面の上に理由と場所を出す', async () => {
+    const storage = await storageWithUnopenedBook(FOLDER_A)
+    let isRegistered = false
+    const pickYearFolder = vi.fn(storage.pickYearFolder).mockImplementationOnce(async () => FOLDER_A)
+      .mockImplementation(async () => {
+        isRegistered = true
+        return FOLDER_A
+      })
+    const { wrapper, session, store } = await mountApp({
+      ...storage,
+      pickYearFolder,
+      async listDir(folder, path) {
+        if (folder === FOLDER_A && !isRegistered) throw `${UNREGISTERED_BOOK}: ${folder}`
+        return storage.listDir(folder, path)
+      },
+    }, NOW)
+
+    await click(clickableByName(wrapper, CHOOSE))
+
+    expect(session.view.value).toBe('start')
+    expect(recentBookTexts(wrapper)).toEqual([])
+    const alert = wrapper.get('.start [role="alert"].failure')
+    expect(alert.get('.failure-path').text()).toBe(FOLDER_A)
+    expect(alert.text()).toContain(`${UNREGISTERED_BOOK}「帳簿を選ぶ」を押して、同じ帳簿を選んでください。`)
+
+    await click(clickableByName(wrapper, CHOOSE))
+
+    expect(store.folder.value).toBe(FOLDER_A)
+    expect((await readSavedSettings(storage)).recentBooks.map((book) => book.folder)).toEqual([FOLDER_A])
   })
 
   it('開く窓で選ばなかったときは、何も変わらない', async () => {

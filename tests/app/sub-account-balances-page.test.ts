@@ -3,8 +3,10 @@ import { enableAutoUnmount, flushPromises } from '@vue/test-utils'
 import type { DOMWrapper, VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { MockInstance } from 'vitest'
+import { readJournalCsv } from '@core/io'
 import type { OfficeFile, Voucher, YearFile } from '@core/model'
 import type { LedgerStorage } from '../../src/storage/types'
+import { utf8Bytes } from '../fixtures/journalCsv'
 import { withLastVoucherNo } from '../fixtures/lastVoucherNo'
 import { createDraftVoucher, createLedgerYear } from '../fixtures/ledgerBook'
 import { ACCOUNT, SAMPLE_OFFICE_NAME, SAMPLE_YEAR, SUB_ACCOUNT } from '../fixtures/sampleBook'
@@ -13,7 +15,7 @@ import { click, clickableByName, compact, editYearFile, hasClickable, mountApp, 
 import { chooseOption, optionTexts, printHeading, printReceiver, printedPageRows, savePdf, selectByLabel, selectNames, selectedText, withPrintReceiver } from './printPage'
 import { cashIncomeVoucher } from './support'
 import { setupSampleLedger } from './transferLedger'
-import { choosePeriod, openPage, periodText } from './transferPage'
+import { chooseMonthRange, choosePeriod, openPage, periodText } from './transferPage'
 
 enableAutoUnmount(afterEach)
 
@@ -36,6 +38,7 @@ const LEDGER_PAGE_NAME = '総勘定元帳・補助元帳'
 const NO_SUB_ACCOUNT = '（補助科目なし）'
 const ALL_ACCOUNTS_LABEL = '勘定科目：補助科目があるものすべて'
 const PRINT = '印刷・PDF'
+const CSV = '書き出し（CSV）'
 const NO_ACCOUNTS = '補助科目のある勘定科目はありません'
 const HEADINGS = ['勘定科目/補助科目', '開始残高', '借方', '貸方', '残高']
 const ACCOUNT_NAMES = ['普通預金', '未払金', '通信費', '水道光熱費']
@@ -91,19 +94,16 @@ type MountOptions = {
 async function mountBalances(options: MountOptions = {}) {
   const { storage: inner, folder, store: setup } = await setupSampleLedger({ editYear: () => asClosedYear((options.year ?? createLedgerYear)(), CLOSED_AT), editOffice: options.editOffice })
   const receiver = printReceiver()
-  const csvCalls: string[] = []
+  const saveCsv = vi.fn<LedgerStorage['saveCsv']>().mockResolvedValue('saved')
   const storage: LedgerStorage = {
     ...withPrintReceiver(inner, receiver),
-    saveCsv: async (name) => {
-      csvCalls.push(name)
-      return 'saved'
-    },
+    saveCsv,
   }
   const mounted = await mountApp(storage, NOW)
   await mounted.session.openBook(folder)
   await flushPromises()
   await openPage(mounted.wrapper, PAGE_NAME)
-  return { ...mounted, storage, folder, setup, receiver, csvCalls }
+  return { ...mounted, storage, folder, setup, receiver, saveCsv }
 }
 
 // 補助科目のある勘定科目が1つも無い帳簿（作ったばかりの帳簿に、現金の売上を1件だけ入れたもの）を開き、この画面を出す
@@ -348,7 +348,7 @@ function withPlainVouchers(year: YearFile, entries: [debitId: string, creditId: 
 // ---- テスト ----
 
 describe('メニューから開く', () => {
-  it('帳票の「補助残高一覧表」を押すと、この画面が出て、初めは全期間・補助科目があるものすべて。「印刷・PDF」があり、「書き出し（CSV）」は無い', async () => {
+  it('帳票の「補助残高一覧表」を押すと、この画面が出て、初めは全期間・補助科目があるものすべて', async () => {
     const { wrapper } = await mountBalances()
 
     expect(pageTitle(wrapper)).toBe(PAGE_NAME)
@@ -357,7 +357,6 @@ describe('メニューから開く', () => {
     expect(accountFilterText(wrapper)).toBe(compact(ALL_ACCOUNTS_LABEL))
     expect(headerRow(wrapper)).not.toBeNull()
     expect(hasClickable(wrapper.get('main'), PRINT)).toBe(true)
-    expect(hasClickable(wrapper.get('main'), '書き出し（CSV）')).toBe(false)
   })
 })
 
@@ -414,6 +413,19 @@ describe('表に出す行', () => {
 })
 
 describe('期間と勘定科目での絞り込み', () => {
+  it('2月〜3月の残高を補助元帳と印刷に引き継ぐ', async () => {
+    const { wrapper } = await mountBalances()
+    await chooseMonthRange(wrapper, '2月', '3月')
+    const screen = table(wrapper)
+    expect(screen).toContainEqual(['A銀行', '794,500', '0', '70,000', '724,500'])
+    await clickRow(subRow(wrapper, '普通預金', 'A銀行'))
+    expect(ledgerHeading(wrapper)).toEqual({ accountName: '普通預金', subAccount: 'A銀行', ending: '724,500' })
+    await goBack(wrapper)
+    await openPrint(wrapper)
+    expect(paperRows(wrapper)).toEqual(screen.map((cells) => cells.join('|')))
+    expect(paperText(wrapper)).toContain(compact('2024年2月1日 〜 2024年3月31日'))
+  })
+
   it('月を選ぶと、4つの金額がその月の分になる（開始残高は、その月より前の増減を入れたもの）', async () => {
     const { wrapper } = await mountBalances()
 
@@ -652,7 +664,7 @@ describe('入力途中の伝票', () => {
 })
 
 describe('補助科目のある勘定科目が無い帳簿', () => {
-  it('表の代わりに「補助科目のある勘定科目はありません」を出し、「印刷・PDF」は押せない', async () => {
+  it('表の代わりに「補助科目のある勘定科目はありません」を出し、印刷と CSV のボタンは押せない', async () => {
     const { wrapper } = await mountBookWithoutSubAccounts()
 
     expect(pageTitle(wrapper)).toBe(PAGE_NAME)
@@ -660,6 +672,7 @@ describe('補助科目のある勘定科目が無い帳簿', () => {
     expect(mainText(wrapper)).not.toContain(`${NO_ACCOUNTS}。`)
     expect(headerRow(wrapper)).toBeNull()
     expect(isUnavailable(clickableByName(wrapper.get('main'), PRINT))).toBe(true)
+    expect(isUnavailable(clickableByName(wrapper.get('main'), CSV))).toBe(true)
   })
 
   it('補助科目のある勘定科目がある帳簿では、この文を出さず、「印刷・PDF」を押せる', async () => {
@@ -667,6 +680,105 @@ describe('補助科目のある勘定科目が無い帳簿', () => {
 
     expect(mainText(wrapper)).not.toContain(NO_ACCOUNTS)
     expect(isUnavailable(clickableByName(wrapper.get('main'), PRINT))).toBe(false)
+  })
+})
+
+function readCsvRows(text: string): string[][] {
+  const result = readJournalCsv(utf8Bytes(text))
+  if (!result.ok) throw new Error(result.rejection.message)
+  if (result.value.format !== 'csv') throw new Error('CSV の行と欄を読めなかった')
+  return result.value.records.map(({ fields }) => fields)
+}
+
+function screenCsvRows(wrapper: VueWrapper): string[][] {
+  const heading = headerRow(wrapper)
+  if (heading === null) throw new Error('補助残高一覧表の表が無い')
+  const headings = Array.from(heading.children, (cell) => (cell.textContent ?? '').trim())
+  const rows = table(wrapper).map(([name, ...amounts]) => [name, ...amounts.map((amount) => amount.replaceAll(',', ''))])
+  return [headings, ...rows]
+}
+
+describe('書き出し（CSV）', () => {
+  it('同じ画面で期間と勘定科目を替えると、CSV の行・金額と既定の名前が選択に合う', async () => {
+    const { wrapper, saveCsv, storage, folder, store } = await mountBalances()
+    const yearBefore = await storage.readText(folder, `${SAMPLE_YEAR}.json`)
+    const officeBefore = await storage.readText(folder, 'office.json')
+    const all = screenCsvRows(wrapper)
+    expect(table(wrapper)).toEqual(ALL_ROWS)
+
+    await click(clickableByName(wrapper.get('main'), CSV))
+    await choosePeriod(wrapper, '1月')
+    await chooseAccountFilter(wrapper, '普通預金')
+    expect(table(wrapper)).toEqual(JANUARY_ROWS.slice(0, DEPOSIT_ROWS.length))
+    const january = screenCsvRows(wrapper)
+    await click(clickableByName(wrapper.get('main'), CSV))
+
+    await chooseMonthRange(wrapper, '2月', '3月')
+    const range = screenCsvRows(wrapper)
+    expect(range.slice(1).map(([name]) => name)).toEqual(DEPOSIT_ROWS.map(([name]) => name))
+    expect(range).toContainEqual(['A銀行', '794500', '0', '70000', '724500'])
+    await click(clickableByName(wrapper.get('main'), CSV))
+
+    expect(saveCsv.mock.calls.map(([name]) => name)).toEqual([
+      `${SAMPLE_YEAR}年_${SAMPLE_OFFICE_NAME}_${PAGE_NAME}.csv`,
+      `${SAMPLE_YEAR}年1月_${SAMPLE_OFFICE_NAME}_${PAGE_NAME}.csv`,
+      `${SAMPLE_YEAR}年2月〜3月_${SAMPLE_OFFICE_NAME}_${PAGE_NAME}.csv`,
+    ])
+    expect(saveCsv.mock.calls.map(([, text]) => readCsvRows(text))).toEqual([all, january, range])
+    await store.flushSaves()
+    expect(await storage.readText(folder, `${SAMPLE_YEAR}.json`)).toBe(yearBefore)
+    expect(await storage.readText(folder, 'office.json')).toBe(officeBefore)
+  })
+
+  it('補助科目名のカンマと引用符は1欄に収め、金額の桁区切りは入れない', async () => {
+    const name = '架空,"商店"'
+    const { wrapper, saveCsv } = await mountBalances({
+      year: () => {
+        const year = createLedgerYear()
+        return {
+          ...year,
+          vouchers: [],
+          cardUses: [],
+          accounts: year.accounts.map((account) => {
+            if (account.id === ACCOUNT.capital) return { ...account, opening: 216200 }
+            if (account.id !== ACCOUNT.ordinaryDeposit) return account
+            return {
+              ...account,
+              opening: 1200,
+              subAccounts: account.subAccounts.map((sub) => sub.id === SUB_ACCOUNT.bankA
+                ? { ...sub, name, opening: 1200 }
+                : { ...sub, opening: 0 }),
+            }
+          }),
+        }
+      },
+    })
+    expect(cellTexts(accountRow(wrapper, '普通預金'))).toEqual(['普通預金', '1,200', '0', '0', '1,200'])
+    expect(cellTexts(subRow(wrapper, '普通預金', name))).toEqual([name, '1,200', '0', '0', '1,200'])
+
+    await click(clickableByName(wrapper.get('main'), CSV))
+
+    expect(saveCsv).toHaveBeenCalledTimes(1)
+    const [, text] = saveCsv.mock.calls[0]
+    expect(text.startsWith('\uFEFF')).toBe(false)
+    expect(text).toMatch(/^(?:[^\r\n]+\r\n)+$/)
+    const rows = readCsvRows(text)
+    expect(rows.find(([label]) => label === '普通預金')).toEqual(['普通預金', '1200', '0', '0', '1200'])
+    expect(rows.find(([label]) => label === name)).toEqual([name, '1200', '0', '0', '1200'])
+  })
+
+  it('同じ名前のファイルがあり保存を断られると、書き出し失敗の札に理由が出る', async () => {
+    const { wrapper, saveCsv } = await mountBalances()
+    const reason = '同じ名前のファイルが既にあるので、書き出しませんでした: /架空/1月の補助残高.csv'
+    saveCsv.mockRejectedValueOnce(reason)
+
+    await choosePeriod(wrapper, '1月')
+    await click(clickableByName(wrapper.get('main'), CSV))
+
+    expect(saveCsv).toHaveBeenCalledTimes(1)
+    const failure = wrapper.get('main').get('.export-failed')
+    expect(failure.text()).toBe('書き出せませんでした')
+    expect(failure.attributes('title')).toBe(reason)
   })
 })
 
@@ -755,7 +867,7 @@ describe('帳簿の開き直し', () => {
 
 describe('帳簿を変えない', () => {
   it('期間と勘定科目を替え、行を選び、補助元帳へ移って戻り、印刷の画面を開いても、帳簿のファイルと伝票と履歴は変わらず、CSV も書き出さない', async () => {
-    const { wrapper, store, storage, folder, csvCalls } = await mountBalances()
+    const { wrapper, store, storage, folder, saveCsv } = await mountBalances()
     if (store.year.value === null) throw new Error('帳簿を開いていない')
     const before = JSON.parse(JSON.stringify({ vouchers: store.year.value.vouchers, history: store.year.value.history })) as Pick<YearFile, 'vouchers' | 'history'>
     const fileBefore = await storage.readText(folder, `${SAMPLE_YEAR}.json`)
@@ -771,7 +883,7 @@ describe('帳簿を変えない', () => {
     await openPrint(wrapper)
     await savePdf(wrapper)
 
-    expect(csvCalls).toEqual([])
+    expect(saveCsv).not.toHaveBeenCalled()
     expect(store.year.value?.vouchers).toEqual(before.vouchers)
     expect(store.year.value?.history).toEqual(before.history)
     expect(await storage.readText(folder, `${SAMPLE_YEAR}.json`)).toBe(fileBefore)

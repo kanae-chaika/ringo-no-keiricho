@@ -63,6 +63,73 @@ function withBankA(lists: AccountLists): AccountLists {
   return expectOk(edit(lists, { type: 'addSubAccount', accountId: idOf(lists, '普通預金'), name: 'A銀行', kana: 'AGINKOU', opening: 800 }))
 }
 
+describe('勘定科目・補助科目の移動範囲', () => {
+  it('事業所と年度で位置が異なるときも同じIDの前へ移し、事業所だけの科目を残す', () => {
+    const base = listsOf(createBooks())
+    const added = expectOk(edit(base, { type: 'addAccount', category: 'cash', name: '架空の積立', kana: '', opening: 0, formLine: null }))
+    const lists = { office: added.office, year: base.year }
+    const id = idOf(lists, '現金')
+    const targetId = idOf(lists, '小口現金')
+    const officeOnly = added.office.find((account) => account.id === NEW_ACCOUNT_ID)
+    if (officeOnly === undefined) throw new Error('事業所の科目が追加されていない')
+    const office = added.office.filter(({ id }) => id !== NEW_ACCOUNT_ID)
+    const sourceIndex = office.findIndex(({ id: accountId }) => accountId === id)
+    office.splice(sourceIndex + 1, 0, officeOnly)
+    const result = expectOk(edit({ ...lists, office }, { type: 'move', accountId: null, id: targetId, targetId: id, position: 'before' }))
+
+    const ids = [id, targetId, officeOnly.id]
+    expect(result.office.map(({ id }) => id).filter((id) => ids.includes(id))).toEqual([targetId, id, officeOnly.id])
+    expect(result.year.map(({ id }) => id).filter((id) => ids.includes(id))).toEqual([targetId, id])
+  })
+
+  it('区分の違う勘定科目を移動先に指定しても両方の一覧が変わらない', () => {
+    const lists = listsOf(createBooks())
+    const result = edit(lists, { type: 'move', accountId: null, id: idOf(lists, '現金'), targetId: idOf(lists, '売上高'), position: 'after' })
+
+    if (result.ok) expect({ office: result.office, year: result.year }).toEqual(lists)
+  })
+
+  it.each([
+    ['移動元', '架空の積立', '現金', 'before'],
+    ['移動先', '現金', '架空の積立', 'after'],
+  ] as const)('%sが事業所に無くても、年度の勘定科目を移動できる', (_missing, source, target, position) => {
+    const base = listsOf(createBooks())
+    const added = expectOk(edit(base, { type: 'addAccount', category: 'cash', name: '架空の積立', kana: '', opening: 500, formLine: null }))
+    const lists = { office: base.office, year: added.year }
+    const cash = idOf(lists, '現金')
+    const savings = idOf(lists, '架空の積立')
+    const otherCashIds = lists.year.filter(({ category, id }) => category === 'cash' && id !== cash && id !== savings).map(({ id }) => id)
+
+    const result = expectOk(edit(lists, {
+      type: 'move', accountId: null, id: idOf(lists, source), targetId: idOf(lists, target), position,
+    }))
+
+    const expected = position === 'before' ? [savings, cash, ...otherCashIds] : [...otherCashIds, savings, cash]
+    expect(result.year.filter(({ category }) => category === 'cash').map(({ id }) => id)).toEqual(expected)
+    expect(result.office).toEqual(base.office)
+  })
+
+  it('事業所に無い補助科目を、同じ親の中で開始残高ごと移動できる', () => {
+    const base = withBankA(listsOf(createBooks()))
+    const accountId = idOf(base, '普通預金')
+    const bankB = 's_aaaaaaaaaaa2'
+    const added = expectOk(editAccounts(base, { type: 'addSubAccount', accountId, name: 'B銀行', kana: 'BGINKOU', opening: 200 }, {
+      ...contextOf(), newId: () => bankB,
+    }))
+    const lists = { office: base.office, year: added.year }
+
+    const result = expectOk(edit(lists, {
+      type: 'move', accountId, id: bankB, targetId: NEW_SUB_ID, position: 'before',
+    }))
+
+    expect(result.year.find(({ id }) => id === accountId)?.subAccounts).toMatchObject([
+      { id: bankB, name: 'B銀行', opening: 200 },
+      { id: NEW_SUB_ID, name: 'A銀行', opening: 800 },
+    ])
+    expect(result.office).toEqual(base.office)
+  })
+})
+
 describe('勘定科目の追加の決まり', () => {
   const lists = listsOf(createBooks())
   const base = { type: 'addAccount', category: 'cash', name: 'ネット銀行', kana: 'NETTO', opening: 0, formLine: null } as const

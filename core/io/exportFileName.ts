@@ -1,5 +1,5 @@
 // 書き出す CSV（要件定義.md 5.6）と、保存する PDF（5.9「印刷・PDF」）の、ファイル名の初めの値。
-// PDF の名前は、CSV の名前の拡張子を .pdf にしたもの。CSV の無い補助残高一覧表・事務手続の書類・使い方は、PDF だけ。
+// PDF の名前は、CSV の名前の拡張子を .pdf にしたもの。事務手続の書類・使い方は、PDF だけ。
 import type { Period } from '../ledger/period'
 import type { Statement } from '../model'
 
@@ -11,12 +11,14 @@ export type TrialBalanceReport = 'balanceSheet' | 'incomeStatement' | 'incomeSta
 
 // 補助元帳。subAccountName は補助科目の名前で、補助科目を付けていない分は、画面と同じ「（補助科目なし）」
 type SubsidiaryLedgerTarget = Book & { type: 'subsidiaryLedger'; period: Period; accountName: string; subAccountName: string }
+type SubAccountBalancesTarget = Book & { type: 'subAccountBalances'; period: Period }
 
 // 何を書き出すか。総勘定元帳の accountName は、すべての勘定科目のときは null
 export type CsvFileTarget =
   | (Book & { type: 'journal'; period: Period })
   | (Book & { type: 'ledger'; period: Period; accountName: string | null })
   | SubsidiaryLedgerTarget
+  | SubAccountBalancesTarget
   | (Book & { type: 'trialBalance'; period: Period; report: TrialBalanceReport })
   // 年間推移試算表。期間はいつも1年分なので持たない（名前は年だけになる）。statement は画面で見ている表
   | (Book & { type: 'yearlyTrend'; statement: Statement })
@@ -27,9 +29,10 @@ export type PdfFileTarget =
   | (Book & { type: 'journal'; period: Period })
   | (Book & { type: 'ledger'; period: Period; accountName: string })
   | SubsidiaryLedgerTarget
-  | (Book & { type: 'subAccountBalances'; period: Period })
+  | SubAccountBalancesTarget
   | (Book & { type: 'trialBalance'; period: Period; report: TrialBalanceReport | 'both' })
   | (Book & { type: 'history' })
+  | (Book & { type: 'yearlyTrend'; statement: Statement | 'both' })
   | (Book & { type: 'procedures' })
   | { type: 'usage' }
 
@@ -67,7 +70,7 @@ function contentParts(target: CsvFileTarget | Exclude<PdfFileTarget, { type: 'us
     case 'trialBalance':
       return ['合計残高試算表', ...TRIAL_BALANCE_REPORT_PARTS[target.report]]
     case 'yearlyTrend':
-      return ['年間推移試算表', STATEMENT_PARTS[target.statement]]
+      return ['年間推移試算表', ...TRIAL_BALANCE_REPORT_PARTS[target.statement]]
     case 'history':
       return ['訂正・削除の履歴']
     case 'procedures':
@@ -83,12 +86,6 @@ const TRIAL_BALANCE_REPORT_PARTS: Readonly<Record<TrialBalanceReport | 'both', r
   both: [],
 }
 
-// 「年間推移試算表」の後ろに付ける部分
-const STATEMENT_PARTS: Readonly<Record<Statement, string>> = {
-  balanceSheet: '貸借対照表',
-  incomeStatement: '損益計算書',
-}
-
 // 全期間のときは、年だけにする
 function yearAndPeriod(year: number, period: Period): string {
   switch (period.type) {
@@ -96,6 +93,8 @@ function yearAndPeriod(year: number, period: Period): string {
       return `${year}年`
     case 'month':
       return `${year}年${period.month}月`
+    case 'range':
+      return `${year}年${period.from}月〜${period.to}月`
     case 'closing':
       return `${year}年決算整理`
   }

@@ -3,6 +3,8 @@
 // 行はまとまり（伝票・期首・合計の行・履歴1件・書類の節・使い方の段落やリストの1項目）ごとに並べる。ページの分け方は core の splitIntoPages が、このまとまりで決める。
 // 紙の上は白黒なので、画面の色の印は使わず、印の文字（「訂正済」「決算整理」）と太字で出す。
 import {
+  YEARLY_TREND_COLUMN_LABELS,
+  yearlyTrendAmounts,
   buildFormLineStatement,
   buildGeneralLedger,
   buildJournal,
@@ -18,8 +20,9 @@ import {
   historyKindText,
   historyRowsOf,
 } from '@core/ledger'
-import type { GeneralLedger, HistoryCondition, HistoryContentLine, JournalEntry, JournalOrder, Period, SubAccountTarget, TrialBalanceRow } from '@core/ledger'
-import type { Procedure, YearFile } from '@core/model'
+import type { GeneralLedger, HistoryCondition, HistoryContentLine, JournalEntry, JournalOrder, Period, SubAccountTarget, TrialBalanceRow, YearlyTrend } from '@core/ledger'
+import type { Procedure, Statement, YearFile } from '@core/model'
+import type { PaperOrientation } from '../storage/types'
 import { formatAmount, formatDateInYear, formatMonthSlashDay } from './format'
 import { HISTORY_EMPTY_TEXT, HISTORY_NO_MATCH_TEXT, historyAmountText, historyHeadingText } from './historyText'
 import { keyLabel } from './keyboard'
@@ -36,7 +39,7 @@ export type PaperCell = ({ type: 'text'; segments: PaperSegment[] } | { type: 'e
 
 // 紙の表の列。幅は CSS の grid の値（紙の大きさは mm で決めるので、固定の幅は mm）
 // isApart は、左の列との間を広く空けるか（右にそろえた金額の列のすぐ右に、文字の列が並ぶとき）
-export type PaperColumn = { label: string; width: string; isNumber: boolean; isApart?: boolean }
+export type PaperColumn = { label: string; width: string; isNumber: boolean; isApart?: boolean; fontSize?: string }
 
 // 紙の1行。表の行（row）と、事務手続の書類の行（題・事業所の名前・適用する日・節の見出し・節の本文）と、
 // 使い方の行（小見出し・段落・リストの1項目・表の1行）。使い方の行の文字は、キーを印（isMark）の部品にして持つ。
@@ -58,6 +61,7 @@ export type Paper = {
   // 表の見出しの行。事務手続の書類は表でないので null
   columns: PaperColumn[] | null
   groups: PaperItem[][]
+  ledgerBalances?: number[][]
   // 出す行が無いときに紙に出す文（画面と同じ文）。null なら出さない
   emptyText: string | null
 }
@@ -200,7 +204,8 @@ export function subsidiaryLedgerPaper(year: YearFile, options: { period: Period;
 }
 
 function paperOfLedger(ledger: GeneralLedger): Paper {
-  const groups = groupGeneralLedgerRows(ledger.rows).map((block): PaperItem[] => {
+  const blocks = groupGeneralLedgerRows(ledger.rows)
+  const groups = blocks.map((block): PaperItem[] => {
     switch (block.type) {
       case 'opening':
         return [
@@ -251,7 +256,22 @@ function paperOfLedger(ledger: GeneralLedger): Paper {
     }
   })
   const columns = ledgerColumns(amountColumnWidth(AMOUNT_WIDTH_MM, groups, [5, 6]), amountColumnWidth(BALANCE_WIDTH_MM, groups, [7]))
-  return { columns, groups, emptyText: null }
+  // 月合計の残高欄は空だが、改ページでは直前の残高を引き継ぐ。
+  const ledgerBalances: number[][] = []
+  for (const block of blocks) {
+    if (block.type === 'voucher') ledgerBalances.push(block.rows.map((row) => row.balance))
+    else if (block.type === 'opening') ledgerBalances.push([block.balance])
+    else {
+      const balance = ledgerBalances.at(-1)?.at(-1)
+      if (balance === undefined) throw new Error('元帳の合計の前に残高がありません')
+      ledgerBalances.push([balance])
+    }
+  }
+  return { columns, groups, ledgerBalances, emptyText: null }
+}
+
+export function ledgerCarryRow(balance: number): PaperItem {
+  return paperRow([EMPTY_CELL, EMPTY_CELL, EMPTY_CELL, EMPTY_CELL, textCell('繰越金額'), EMPTY_CELL, EMPTY_CELL, amountNumberCell(balance)], false)
 }
 
 // ---- 合計残高試算表（画面の TrialBalancePage と同じ行。比率の列は出さない。order Q6） ----
@@ -297,6 +317,34 @@ export function trialBalancePaper(rows: readonly TrialBalanceRow[]): Paper {
     { label: '終了残高', width: amountWidth, isNumber: true },
   ]
   return { columns, groups, emptyText: null }
+}
+
+// 縦は半年ずつ。開始残高は前半、決算整理と合計は後半にだけ付ける。
+export function yearlyTrendPapers(trend: YearlyTrend, statement: Statement, orientation: PaperOrientation): Paper[] {
+  const [account, ...labels] = YEARLY_TREND_COLUMN_LABELS[statement]
+  const split = statement === 'balanceSheet' ? 7 : 6
+  const starts = orientation === 'portrait' ? [0, split] : [0]
+  return starts.map((start, index) => {
+    const amounts = labels.slice(start, starts[index + 1])
+    const groups = joinHeadings(
+      trend[statement].map((row) => {
+        const values = yearlyTrendAmounts(row)
+        const cells = values === null ? amounts.map(() => EMPTY_CELL) : values.slice(start, starts[index + 1]).map(optionalAmountCell)
+        const isHeading = row.type === 'heading'
+        const isTotal = row.type === 'total' || row.type === 'formula'
+        return { item: paperRow([textCell(row.name, { isBold: isHeading }), ...cells], isTotal), isHeading }
+      }),
+    )
+    // 左右12mmの余白を除いた幅から科目に28mmを確保し、9ptの実測幅に合わせて金額を縮める。
+    const width = ((orientation === 'portrait' ? 186 : 273) - 28) / amounts.length
+    const longest = groups.flat().reduce((max, item) => item.type === 'row' ? Math.max(max, ...item.cells.slice(1).map(amountTextWidth)) : max, 0)
+    const fontSize = Math.min(orientation === 'portrait' ? 8 : 7, 9 * (width - CELL_PADDING_MM - 0.5) / longest)
+    const columns = [
+      { label: account, width: '28mm', isNumber: false },
+      ...amounts.map((label) => ({ label, width: 'minmax(0,1fr)', isNumber: true, fontSize: `${fontSize}pt` })),
+    ]
+    return { columns, groups, emptyText: null }
+  })
 }
 
 // ---- 補助残高一覧表（画面の SubAccountBalancesPage と同じ列・同じ行） ----

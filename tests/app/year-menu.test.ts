@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { lockFilePath, serializeLock } from '@core/io'
 import { focusNewRow, isDraftRow, press, rowByColumn, rowContaining, typeAndTab, typeText } from './cashbookInput'
 import { click, clickableByName, compact, hasClickable, textOf } from './mountApp'
+import { bookChoice, CURRENT_BOOK, viewMenu, WINDOW_HEADING } from './splitView'
 import {
   PAGE_NAME, alertTexts, closeYearFile, createFilledBook, createYearsStorage, deferred, folderOf, mainOf, mountBook, openYearsPage,
   openWith, readYearIn, setupWorkStore, writeNextYearBook, writeYearIn, yearFileOf,
@@ -651,6 +652,30 @@ it('一覧から別の年を開いている間は、年度の画面で確定で�
     gate.release()
     target.hooks.beforeRead = null
   }
+})
+
+it('別ウインドウを開けない知らせは、別の帳簿を開くと消える', async () => {
+  const { wrapper, storage } = await setup({ withWindows: true })
+  if (!storage.windows) throw new Error('別ウインドウのテスト環境がありません')
+  const message = '表示先を作れません'
+  const hasFailureNotice = () => wrapper.findAll('.frame > [role="status"]').some(notice => textOf(notice).includes(message))
+  const openWindow = vi.spyOn(storage.windows, 'openWindow').mockRejectedValueOnce(new Error(message))
+  try {
+    await click(clickableByName(wrapper.get('header'), '別ウインドウで開く'))
+    const menu = viewMenu(wrapper, WINDOW_HEADING)
+    await click(bookChoice(menu, CURRENT_BOOK))
+    await click(clickableByName(menu, '仕訳日記帳'))
+    expect(hasFailureNotice()).toBe(true)
+  } finally {
+    openWindow.mockRestore()
+  }
+
+  await click(clickableByName(await openMenu(wrapper, CURRENT_LABEL), CURRENT_LABEL))
+  expect(hasFailureNotice()).toBe(true)
+
+  await click(clickableByName(await openMenu(wrapper, CURRENT_LABEL), PREVIOUS_LABEL))
+  expect(yearButton(wrapper, PREVIOUS_LABEL).exists()).toBe(true)
+  expect(hasFailureNotice()).toBe(false)
 })
 
 it('一覧を読めない知らせは、別の帳簿を開くと消える', async () => {

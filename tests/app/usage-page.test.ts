@@ -550,7 +550,7 @@ const LEDGER_GUIDE: { heading: string; paragraphs: string[] }[] = [
   },
 ]
 const CSV_SCOPE =
-  '対象は、仕訳日記帳・総勘定元帳・補助元帳・補助残高一覧表・合計残高試算表・訂正・削除の履歴です。補助残高一覧表は印刷とPDFだけ、年間推移試算表はCSVだけ出せます。この使い方も、印刷とPDFで出せます。'
+  '対象は、仕訳日記帳・総勘定元帳・補助元帳・補助残高一覧表・合計残高試算表・年間推移試算表・訂正・削除の履歴です。この使い方も、印刷とPDFで出せます。'
 const LEDGER_SECTION_HEADINGS = ['仕訳日記帳', '総勘定元帳', '補助元帳']
 const BALANCE_SECTION_HEADINGS = ['補助残高一覧表', '合計残高試算表', '年間推移試算表']
 
@@ -580,13 +580,13 @@ describe('補助元帳・補助残高一覧表・合計残高試算表・年間�
     }
   })
 
-  it('既にある総勘定元帳の段落と、「どちらも、上の「期間」で…」の段落は変えず、補助元帳の案内はその後ろに出る', async () => {
+  it('総勘定元帳の説明に続いて、期間の絞り込みと月の範囲の選び方が出る', async () => {
     const { wrapper } = await mountUsage()
     const section = await selectSection(wrapper, LEDGER_SECTION)
 
     expect(paragraphsUnder(section, '総勘定元帳')).toEqual([
       compact('左の一覧で選んだ勘定科目の動きと残高が出ます。月ごとの合計も出ます。左の欄に名称か KANA を入れると、科目を探せます。'),
-      compact('どちらも、上の「期間」で月や決算整理に絞れます。行をクリックすると、入力した画面へ移ります。'),
+      compact('どちらも、上の「期間」で月や決算整理に絞れます。「期間を指定」を選ぶと、開始の月と終了の月を選べます。行をクリックすると、入力した画面へ移ります。'),
     ])
   })
 
@@ -683,7 +683,7 @@ function blocksOf(section: Element): string[][] {
 
 describe('年度の画面・バックアップの案内', () => {
   // 「勘定科目・補助科目を変える」と「1年を締める・翌年の帳簿を作る」の間には、Issue 旧#55〜旧#58 の節が入る（下の「摘要・按分・カード・資産管理台帳の案内」で見る）
-  it.each(['blue', 'white'] as const)('「勘定科目・補助科目を変える」の箇条書きの最後に1項目足し、その後ろに「1年を締める・翌年の帳簿を作る」「バックアップと、この時点に戻す」の節が並ぶ（%s）', async (filing) => {
+  it.each(['blue', 'white'] as const)('科目の案内の最後の箇条書きに開始残高の説明があり、その後ろに年度とバックアップの節が並ぶ（%s）', async (filing) => {
     const { wrapper } = await mountUsage(filing)
     const headings = tocNames(wrapper)
 
@@ -697,7 +697,7 @@ describe('年度の画面・バックアップの案内', () => {
     const accounts = await selectSection(wrapper, ACCOUNTS_SECTION)
     const list = accounts.querySelector(':scope > ul')
     if (list === null) throw new Error('「勘定科目・補助科目を変える」に箇条書きが無い')
-    expect(list.children).toHaveLength(5)
+    expect(list.children).toHaveLength(6)
     expect(compact(list.lastElementChild?.textContent ?? '')).toBe(compact(ACCOUNTS_ADDED_ITEM))
     // 箇条書きの後ろの段落は変えない
     expect(blocksOf(accounts).slice(2)).toEqual([

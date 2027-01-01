@@ -125,6 +125,14 @@ describe('期間の選択', () => {
     expect(wrapper.emitted('update:modelValue')).toEqual([[{ type: 'closing' }]])
   })
 
+  it('月の前後が逆になるときは、変更した月にもう一方の月を合わせる', async () => {
+    const wrapper = mount(PeriodSelect, { props: { modelValue: { type: 'range', from: 2, to: 3 }, hasRangeOption: true } })
+    await wrapper.get('select[aria-label="開始の月"]').setValue('4')
+    await wrapper.setProps({ modelValue: { type: 'range', from: 4, to: 4 } })
+    await wrapper.get('select[aria-label="終了の月"]').setValue('1')
+    expect(wrapper.emitted('update:modelValue')).toEqual([[{ type: 'range', from: 4, to: 4 }], [{ type: 'range', from: 1, to: 1 }]])
+  })
+
   // focus を確かめるため、文書につないでマウントする
   function mountAttached(period: Period) {
     return mount(PeriodSelect, { props: { modelValue: period }, attachTo: document.body })

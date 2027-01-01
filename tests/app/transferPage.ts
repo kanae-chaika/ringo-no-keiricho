@@ -216,6 +216,24 @@ export async function choosePeriod(wrapper: VueWrapper, name: string): Promise<v
   await click(clickableByName(wrapper.get('main').get('[role="menu"]'), name))
 }
 
+export async function chooseMonth(scope: Pick<DOMWrapper<Element>, 'findAll'>, name: string, month: string): Promise<void> {
+  const selects = scope.findAll('select').filter(({ element }) =>
+    element.getAttribute('aria-label') === name || Array.from(element.labels ?? []).some((label) => compact(label.textContent ?? '') === name),
+  )
+  if (selects.length !== 1) throw new Error(`「${name}」の欄が${selects.length}個ある（1個のはず）`)
+  const select = selects[0]
+  const option = Array.from(select.element.options).find((item) => compact(item.text) === month)
+  if (option === undefined) throw new Error(`「${name}」に「${month}」が無い`)
+  await select.setValue(option.value)
+  await flushPromises()
+}
+
+export async function chooseMonthRange(wrapper: VueWrapper, from: string, to: string): Promise<void> {
+  await choosePeriod(wrapper, '期間を指定')
+  await chooseMonth(wrapper.get('main'), '開始の月', from)
+  await chooseMonth(wrapper.get('main'), '終了の月', to)
+}
+
 // 伝票の表の外（期間のボタン）へフォーカスを移す。伝票は画面に出たまま
 export async function leaveSlip(wrapper: VueWrapper): Promise<void> {
   ;(periodToggle(wrapper).element as HTMLElement).focus()

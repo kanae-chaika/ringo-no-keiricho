@@ -14,11 +14,13 @@ export type PrintPageSlice = { group: number; from: number; to: number }
 // 1つのまとまりの行はページをまたがせず、次のページへ送る。1ページに収まらないまとまりだけ、新しいページから始めて行と行の間で分ける。
 // 1行だけで本文の高さを超える行は、そのページに1行だけ置く（行の途中では切らない）。行の無いまとまりは飛ばす。
 // 履歴1件は変更前・変更後の欄の行ごと、1ページに収まらない書類の段落（isParagraphSplitAtLines）は折り返した行ごと（splitTextAtLineStarts）に、画面が行を分けて渡す。
-export function splitIntoPages(bodyHeight: number, groups: readonly (readonly number[])[]): PrintPageSlice[][] {
+export function splitIntoPages(bodyHeight: number, groups: readonly (readonly number[])[], carryHeight = 0): PrintPageSlice[][] {
   const pages: PrintPageSlice[][] = [[]]
+  let capacity = bodyHeight
   let used = 0
   const newPage = (): void => {
     pages.push([])
+    capacity = bodyHeight - carryHeight
     used = 0
   }
   const current = (): PrintPageSlice[] => pages[pages.length - 1]
@@ -26,15 +28,15 @@ export function splitIntoPages(bodyHeight: number, groups: readonly (readonly nu
   groups.forEach((heights, group) => {
     if (heights.length === 0) return
     const total = heights.reduce((sum, height) => sum + height, 0)
-    if (used > 0 && used + total > bodyHeight) newPage()
-    if (total <= bodyHeight) {
+    if (used > 0 && used + total > capacity) newPage()
+    if (total <= capacity) {
       current().push({ group, from: 0, to: heights.length })
       used += total
       return
     }
     let from = 0
     heights.forEach((height, row) => {
-      if (used > 0 && used + height > bodyHeight) {
+      if (used > 0 && used + height > capacity) {
         if (row > from) current().push({ group, from, to: row })
         from = row
         newPage()
@@ -74,8 +76,11 @@ function periodText(year: number, period: Period): string {
   switch (period.type) {
     case 'all':
       return `${year}年1月1日 〜 ${year}年12月31日`
-    case 'month':
-      return `${year}年${period.month}月1日 〜 ${year}年${period.month}月${daysInMonth(year, period.month)}日`
+    case 'range':
+    case 'month': {
+      const [from, to] = period.type === 'month' ? [period.month, period.month] : [period.from, period.to]
+      return `${year}年${from}月1日 〜 ${year}年${to}月${daysInMonth(year, to)}日`
+    }
     case 'closing':
       return `${year}年 決算整理`
   }
