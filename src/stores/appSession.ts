@@ -668,7 +668,7 @@ export function createAppSession(deps: AppSessionDeps) {
     const { folder, openedYearFile, office, year } = store
     if (folder.value !== null && openedYearFile.value !== null && office.value !== null && year.value !== null) {
       leftBook.value = {
-        folder: folder.value, fileName: openedYearFile.value, officeName: office.value.name, year: year.value.year,
+        folder: folder.value, fileName: openedYearFile.value, officeName: store.officeDisplayName.value, year: year.value.year,
       }
     }
     void store.backUpOpenLedger()

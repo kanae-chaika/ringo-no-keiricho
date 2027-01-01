@@ -15,6 +15,7 @@ export type PageId =
   | 'yearlyTrend'
   | 'revisionHistory'
   | 'assets'
+  | 'officeName'
   | 'accounts'
   | 'descriptions'
   | 'years'
@@ -60,6 +61,7 @@ export const PAGE_GROUPS: PageGroup[] = [
   {
     title: '設定',
     pages: [
+      { id: 'officeName', name: '事業所の名前' },
       { id: 'accounts', name: '勘定科目・補助科目' },
       { id: 'descriptions', name: '摘要' },
       { id: 'years', name: '繰越・確定' },
@@ -108,7 +110,7 @@ export function isPageShown(page: PageId, year: Pick<YearFile, 'filing'>): boole
 }
 
 export function canOpenInPane(page: PageId): boolean {
-  return !['years', 'import', 'procedures', 'usage'].includes(page)
+  return !['officeName', 'years', 'import', 'procedures', 'usage'].includes(page)
 }
 
 export const PANE_GROUPS = PAGE_GROUPS.map(group => ({

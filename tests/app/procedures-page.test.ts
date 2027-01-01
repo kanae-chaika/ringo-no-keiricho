@@ -1136,11 +1136,14 @@ describe('過去の書類', () => {
 })
 
 describe('確定済みの年度', () => {
-  it('見るだけで、入力も保存もできない', async () => {
+  it('書類の修正を受け付けず、見本・紙面・PDF の名前には確定したときの名前を使う', async () => {
     const storage = await storageWithLedgers([{ name: OFFICE_A, filing: 'blue', year: YEAR }])
     await writeProcedures(storage, FOLDER_A, [SAVED])
-    await editYearFile(storage, FOLDER_A, YEAR, (year) => ({ ...year, status: 'closed', closedAt: '2028-03-01T10:00:00+09:00' }))
-    const { wrapper, session } = await mountApp(storage, NOW)
+    await editYearFile(storage, FOLDER_A, YEAR, (year) => ({
+      ...year, officeName: OFFICE_B, status: 'closed', closedAt: '2028-03-01T10:00:00+09:00',
+    }))
+    const receiver = printReceiver()
+    const { wrapper, session } = await mountApp(withPrintReceiver(storage, receiver), NOW)
     await session.openBook(FOLDER_A)
     await flushPromises()
     await openPage(wrapper)
@@ -1149,6 +1152,12 @@ describe('確定済みの年度', () => {
     expect(isFormShown(wrapper)).toBe(false)
     for (const name of [FIX, NEXT]) expect(hasClickable(wrapper.get('main'), name)).toBe(false)
     expect(previewText(wrapper)).toContain(compact('架空 太郎が行う。'))
+    expect(documentPreview(wrapper).get('.office').text()).toBe(OFFICE_B)
+
+    await click(clickableByName(wrapper.get('main'), SAVE_PDF))
+    expect(paperText(wrapper)).toContain(compact(OFFICE_B))
+    await savePdf(wrapper)
+    expect(receiver.pdfCalls).toEqual([{ name: `2027年_${OFFICE_B}_事務手続の書類.pdf`, orientation: 'portrait' }])
   })
 })
 

@@ -23,12 +23,13 @@ enableAutoUnmount(afterEach)
 const NOW = () => new Date('2026-12-12T09:30:00+09:00')
 const OFFICE_A = '架空の事業所'
 const OFFICE_B = '架空の第二事業所'
+const OFFICE_NAME_PAGE = '事業所の名前'
 
 const MENU: { title: string | null; pages: string[] }[] = [
   { title: '入力', pages: ['出納帳', 'カード', '振替伝票', '按分一括'] },
   { title: '帳票', pages: ['仕訳日記帳', '総勘定元帳・補助元帳', '補助残高一覧表', '合計残高試算表', '年間推移試算表', '訂正・削除の履歴'] },
   { title: '資産', pages: ['資産管理台帳'] },
-  { title: '設定', pages: ['勘定科目・補助科目', '摘要', '繰越・確定', 'データの取り込み', '事務手続の書類'] },
+  { title: '設定', pages: [OFFICE_NAME_PAGE, '勘定科目・補助科目', '摘要', '繰越・確定', 'データの取り込み', '事務手続の書類'] },
   { title: null, pages: ['使い方'] },
 ]
 const PAGE_NAMES = MENU.flatMap((group) => group.pages)
@@ -67,6 +68,8 @@ describe('メニュー', () => {
     const { wrapper } = await mountOpened([OFFICE_A])
 
     expect(menuNames(wrapper)).toEqual(PAGE_NAMES.map(compact))
+    const officeNamePage = clickableByName(wrapper.get('nav'), OFFICE_NAME_PAGE)
+    expect(officeNamePage.element.parentElement?.querySelector('.gl')?.textContent).toBe('設定')
     const sequence = MENU.flatMap((group) => (group.title === null ? group.pages : [group.title, ...group.pages]))
     expect(firstMissingInOrder(textOf(wrapper.get('nav')), sequence)).toBeNull()
   })
@@ -198,16 +201,22 @@ describe('ヘッダー', () => {
     expect(textOf(header)).not.toContain('確定済み')
   })
 
-  it('確定した年度の帳簿では「確定済み」を出す', async () => {
+  it('確定した年度の帳簿では「確定済み」と年度に記録した事業所の名前を出す', async () => {
     const storage = await storageWithLedgers([{ name: OFFICE_A, filing: 'blue', year: TEST_YEAR }])
-    await editYearFile(storage, yearFolderOf(OFFICE_A, TEST_YEAR), TEST_YEAR, (year) => ({ ...year, status: 'closed', closedAt: '2027-03-01T10:00:00+09:00' }))
+    await editYearFile(storage, yearFolderOf(OFFICE_A, TEST_YEAR), TEST_YEAR, (year) => ({
+      ...year, officeName: OFFICE_B, status: 'closed', closedAt: '2027-03-01T10:00:00+09:00',
+    }))
     const { wrapper, session } = await mountApp(storage, NOW)
 
     await session.openBook(yearFolderOf(OFFICE_A, TEST_YEAR))
     await flushPromises()
 
+    expect(wrapper.get('header .office').text()).toBe(OFFICE_B)
     expect(textOf(wrapper.get('header'))).toContain('確定済み')
     expect(textOf(wrapper.get('header'))).not.toContain('未確定')
+
+    await click(clickableByName(wrapper.get('header'), 'はじめの画面'))
+    expect(wrapper.get('.left-book-name').text()).toBe(OFFICE_B)
   })
 
   it('別の帳簿を開き直すと、同じ画面のヘッダーが、開き直した帳簿の値に変わる', async () => {

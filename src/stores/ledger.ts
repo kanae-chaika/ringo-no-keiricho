@@ -399,6 +399,7 @@ export function createLedgerStore(deps: LedgerStoreDeps) {
   const folder = shallowRef<string | null>(null)
   const office = shallowRef<OfficeFile | null>(null)
   const year = shallowRef<YearFile | null>(null)
+  const officeDisplayName = computed(() => year.value?.status === 'closed' ? year.value.officeName : office.value?.name ?? '')
   // 開いた年度のファイルの名前（元の年度は 2025.json、修正版は 2025-r1.json）。保存・バックアップは、年から作った名前ではなく、この名前へ書く
   const openedYearFile = shallowRef<string | null>(null)
   // 開いたとき（と、確定の解除・前の年の選び直しのあと）に、前の年のファイルを読んだ結果
@@ -463,6 +464,7 @@ export function createLedgerStore(deps: LedgerStoreDeps) {
 
   // 帳簿を変えられるか。未確定の年度で、閲覧のみでもないとき
   const canEditLedger = computed(() => year.value !== null && year.value.status === 'open' && !isReadOnly.value)
+  const canRenameOffice = computed(() => canEditLedger.value && restoring.value === null)
 
   // 見つからない翌年も、一覧から外すまでは作成済みとして扱う。閲覧のみで開いた帳簿では作らない（年度の一覧を書けないため）
   const canCreateNextYear = computed(() => {
@@ -997,6 +999,20 @@ export function createLedgerStore(deps: LedgerStoreDeps) {
     }
     savedCount += 1
     adoptSaved(target, { yearFolder, yearFile: yearFileAtStart }, current, next)
+    if (target === 'office') await rememberSavedOfficeName(yearFolder, (next as OfficeFile).name)
+  }
+
+  async function rememberSavedOfficeName(yearFolder: string, name: string): Promise<void> {
+    if (!requireSettings().recentBooks.some((book) => book.folder === yearFolder && book.officeName !== name)) return
+    try {
+      await updateSettings((current) => ({
+        ...current,
+        recentBooks: current.recentBooks.map((book) => book.folder === yearFolder ? { ...book, officeName: name } : book),
+      }))
+    } catch {
+      // 帳簿は保存済み。履歴は、次に帳簿を開いたときにも保存済みの名前で更新する。
+      console.error('最近開いた帳簿の名前を保存できない')
+    }
   }
 
   // 保存できたファイルを、開いている帳簿に反映する。book は、書いた帳簿。current は書く元にした値、next は書いた値（revision などを入れたもの）
@@ -1241,7 +1257,7 @@ export function createLedgerStore(deps: LedgerStoreDeps) {
     // カードの名前を補助科目の名前に合わせ、これからの引き落としの伝票の摘要を作り直す。カードの補助科目でなければ、何も変わらない
     const followed = operation.type === 'rename' ? followCardSubAccountNames(edited, cardVoucherContext()) : { ok: true as const, ...edited }
     if (!followed.ok) throw new Error(`カードの名前を補助科目の名前に合わせられない: ${followed.reason}`)
-    applyCardFiles(followed, 'voucher')
+    applyFilesWithUndo(followed, 'voucher')
     return { ok: true }
   }
 
@@ -1265,7 +1281,7 @@ export function createLedgerStore(deps: LedgerStoreDeps) {
       },
     })
     if (!result.ok) return result
-    applyCardFiles(withCompletedCardUses(files, result), 'line')
+    applyFilesWithUndo(withCompletedCardUses(files, result), 'line')
     return result
   }
 
@@ -1323,14 +1339,24 @@ export function createLedgerStore(deps: LedgerStoreDeps) {
     return hasSameVouchers(next, current) && Object.keys(nextValues).every((key) => key === 'vouchers' || nextValues[key] === currentValues[key])
   }
 
-  // core が作った2つのファイルのうち、開いている値と違う方を置き換え、取り消しの1回分として積む（カードの設定・利用と、補助科目の名前の変更）。
+  // 2つのファイルのうち、開いている値と違う方を置き換え、取り消しの1回分として積む。
   // 年度のファイルを先に置き換える（履歴を作る commitYearChange が失敗したときに、office.json だけが変わった状態にしないため）。
   // どちらも変わらなければ、取り消しに、空の1回分を積まない
-  function applyCardFiles(files: { office: OfficeFile; year: PendingYearFile }, voucherEditUnit: VoucherEditUnit): void {
+  function applyFilesWithUndo(files: { office: OfficeFile; year: PendingYearFile }, voucherEditUnit: VoucherEditUnit): void {
     const changes: FileChange[] = []
     if (!isSameYearContent(files.year, currentFile('year') as YearFile)) changes.push(changeFile('year', files.year, voucherEditUnit))
     if (files.office !== currentFile('office')) changes.push(changeFile('office', files.office, voucherEditUnit))
     if (changes.length > 0) pushUndo(changes)
+  }
+
+  function renameOffice(name: string): boolean {
+    if (!canRenameOffice.value || name.trim() === '') return false
+    const files = currentFiles()
+    applyFilesWithUndo({
+      office: name === files.office.name ? files.office : { ...files.office, name },
+      year: name === files.year.officeName ? files.year : { ...files.year, officeName: name },
+    }, 'voucher')
+    return true
   }
 
   // カードの設定を足す・変える・消す（要件定義.md 5.3）。カードの設定の変更は、すべてこの関数を通す。
@@ -1339,7 +1365,7 @@ export function createLedgerStore(deps: LedgerStoreDeps) {
   function changeCards(operation: CardOperation): ChangeCardsResult {
     const { result, addedCardId } = editCurrentCards(operation)
     if (!result.ok) return result
-    applyCardFiles(result, 'voucher')
+    applyFilesWithUndo(result, 'voucher')
     return { ok: true, addedCardId }
   }
 
@@ -1373,7 +1399,7 @@ export function createLedgerStore(deps: LedgerStoreDeps) {
       if (result.reason !== 'overLimit' && result.reason !== 'payDateBeforeYear') throw new Error(`カードの利用の保存が、起きないはずの理由で断られた: ${result.reason}`)
       return { ok: false, reason: result.reason }
     }
-    applyCardFiles(result, 'voucher')
+    applyFilesWithUndo(result, 'voucher')
     return { ok: true, cardUse: savedId === null ? null : ((currentFile('year') as YearFile).cardUses.find((use) => use.id === savedId) ?? null) }
   }
 
@@ -1889,7 +1915,9 @@ export function createLedgerStore(deps: LedgerStoreDeps) {
     if (isYearClosed()) throw new Error('確定済みの年度は、確定できません')
     const result = await changeYearStatus('close', (current) => {
       const closing = closeOpenYear(current, { closedAt: formatDateTime(deps.now()), newVoucherId })
-      return closing.ok ? closing : { ok: false, reason: closing.reason }
+      return closing.ok
+        ? { ok: true, year: { ...closing.year, officeName: officeDisplayName.value } }
+        : { ok: false, reason: closing.reason }
     })
     if (result.ok) {
       previousLink.value = { type: 'none' }
@@ -2124,10 +2152,11 @@ export function createLedgerStore(deps: LedgerStoreDeps) {
             }
           }
           const carried = carryOverYear({ previous: previous.year, cards: previous.office.cards, newVoucherId: newVoucherIdForNextYear, from, deviceId, now })
-          const yearText = serializeYearFile(carried.year)
+          const nextYearFile = { ...carried.year, officeName: previous.office.name }
+          const yearText = serializeYearFile(nextYearFile)
           if (!yearText.ok) return yearText
           const years = withYear(rebaseYears(previous.office.years, yearFolder, createdFolder), nextYear, '.')
-          const officeText = serializeOfficeFile(carryOverOffice({ office: previous.office, years, year: carried.year, deviceId, now }))
+          const officeText = serializeOfficeFile(carryOverOffice({ office: previous.office, years, year: nextYearFile, deviceId, now }))
           return { ok: true, value: { office: officeText, yearFileName: yearFileName(nextYear), year: yearText.value } }
         },
         () => isNextYearCreationCancelled || openedCount.value !== opened,
@@ -2178,6 +2207,7 @@ export function createLedgerStore(deps: LedgerStoreDeps) {
     if (openedCount.value !== opened) return { ok: false, cancelled: true }
     const revision: YearFile = {
       ...source,
+      officeName: (currentFile('office') as OfficeFile).name,
       // 新しいファイルなので、revision は初めの値にする
       revision: FIRST_REVISION,
       savedAt: formatDateTime(deps.now()),
@@ -2503,7 +2533,7 @@ export function createLedgerStore(deps: LedgerStoreDeps) {
       const built = buildImportedBook(files, source, choices, importContext(files))
       if (!built.ok) return { ok: false, reason: 'stopped', report: built.report }
 
-      // 開いている帳簿を置き換える。年度のファイルを先に置き換える（理由は applyCardFiles と同じ）
+      // 開いている帳簿を置き換える。年度のファイルを先に置き換える（理由は applyFilesWithUndo と同じ）
       const before = { ...files, filesBeforeReconcile, savedFiles, undoStack: undoStack.value, redoStack: redoStack.value, lastImport: lastImport.value }
       // 開いている帳簿を、取り込む前に戻す。保存の対象からも外す（あとの保存や入力で、失敗と知らせた内容が書かれないように）
       const revert = (): void => {
@@ -3048,6 +3078,7 @@ export function createLedgerStore(deps: LedgerStoreDeps) {
     folder: computed(() => folder.value),
     openedCount: computed(() => openedCount.value),
     office: computed(() => office.value),
+    officeDisplayName,
     year: computed(() => year.value),
     // 合計残高試算表・年間推移試算表・補助残高一覧表に使う年度（帳簿を開いていなければ null）。
     // 確定する前と、確定を解除している間は、按分一括の今の時点の金額を入れたもの（要件定義.md 5.5）。保存しない
@@ -3100,6 +3131,8 @@ export function createLedgerStore(deps: LedgerStoreDeps) {
     // 閲覧のみで開いた帳簿か（ヘッダーの札）。帳簿を変えられるかは canEditLedger
     isReadOnly: computed(() => isReadOnly.value),
     canEditLedger,
+    canRenameOffice,
+    renameOffice,
     // 「ほかのパソコンで開いている」の知らせ（出していなければ null）。answer で答える
     lockQuestion: computed(() => lockQuestion.value),
     // ほかのパソコンと食い違ったファイル（食い違っていなければ null）と、食い違ったときの窓を出すか

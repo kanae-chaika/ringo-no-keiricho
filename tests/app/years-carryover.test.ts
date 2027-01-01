@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { FIRST_REVISION } from '@core/io'
 import type { Filing, Procedure, Side, YearFile } from '@core/model'
 import type { LedgerStore } from '../../src/stores/ledger'
-import { click, clickableByName, compact, hasClickable, textOf } from './mountApp'
+import { click, clickableByName, compact, editYearFile, hasClickable, textOf } from './mountApp'
 import { clickInDialog, openNoticeDialog } from './procedures'
 import {
   OFFICE,
@@ -49,19 +49,24 @@ const CREATE = `翌年（${NEXT}年）を作成`
 const PROGRESS = `${NEXT}年の帳簿を作成しています`
 const STOP = 'やめる'
 const NEXT_FOLDER = folderOf(NEXT)
+const RENAMED_OFFICE = '青空商店'
+const RENAMED_NEXT_FOLDER = folderOf(NEXT, RENAMED_OFFICE)
 
 type Prepare = (store: LedgerStore) => void
 
 // 架空の帳簿を作り、年度の画面を出したところまで進める
 // start は、画面を出す時計の初めの日時（渡さなければ、翌年の1月10日）
-async function setup(options: { year?: number; filing?: Filing; prepare?: Prepare; start?: string } = {}) {
+async function setup(options: { year?: number; filing?: Filing; prepare?: Prepare; start?: string; renamed?: boolean } = {}) {
   const target = createYearsStorage()
   const work = await setupWorkStore(target.storage)
   const year = options.year ?? YEAR
-  const folder = await createFilledBook(work, { year, filing: options.filing })
+  const folder = await createFilledBook(work, { year, filing: options.filing, officeName: options.renamed ? RENAMED_OFFICE : OFFICE })
   if (options.prepare !== undefined) {
     options.prepare(work)
     await work.flushSaves()
+  }
+  if (options.renamed) {
+    await editYearFile(target.storage, folder, year, (file) => ({ ...file, officeName: OFFICE }))
   }
   const texts = await textsOf(target.storage, folder, [OFFICE_FILE, yearFileOf(year)])
   const mounted = await mountYearsPage(target.storage, folder, options.start ?? `${year + 1}-01-10T09:30:00+09:00`)
@@ -109,6 +114,16 @@ function openingTotal(year: YearFile, side: Side): number {
 }
 
 describe('翌年の帳簿を作る', () => {
+  it('設定の名前と元年度の名前が異なるとき、現在の設定の名前で翌年の帳簿を作る', async () => {
+    const context = await setup({ renamed: true })
+
+    await pressCreate(context)
+
+    expect(context.defaultNames).toEqual([`${NEXT}_${RENAMED_OFFICE}`])
+    expect((await readOfficeIn(context.storage, RENAMED_NEXT_FOLDER)).name).toBe(RENAMED_OFFICE)
+    expect((await readYearIn(context.storage, RENAMED_NEXT_FOLDER, NEXT_FILE)).officeName).toBe(RENAMED_OFFICE)
+  })
+
   it('保存の窓に「<翌年>_<事業所の名前>」を出し、選んだ場所に office.json と <翌年>.json だけを作る', async () => {
     const context = await setup()
 
@@ -410,17 +425,20 @@ describe('翌年の帳簿を作っている間と、作れなかったとき', (
   })
 
   it('同じ名前の年度のフォルダが既にあれば、作らずに理由を出し、前からあるフォルダとファイルを消さず、書き換えない', async () => {
-    const context = await setup()
-    const existing = await context.inner.createYearFolder(`${NEXT}_${OFFICE}`)
-    expect(existing).toBe(NEXT_FOLDER)
-    await context.inner.saveText(NEXT_FOLDER, OFFICE_FILE, '前からある中身', 'd_aaaaaaaaaaaa')
-    await context.inner.saveText(NEXT_FOLDER, NEXT_FILE, '前からある年度', 'd_aaaaaaaaaaaa')
+    const context = await setup({ renamed: true })
+    const other = await setupWorkStore(context.inner)
+    context.places.push(RENAMED_NEXT_FOLDER)
+    const existing = await other.createLedger({ name: '架空の別の事業所', filing: 'blue', year: NEXT })
+    expect(existing).toEqual({ ok: true, folder: RENAMED_NEXT_FOLDER })
+    const existingTexts = await textsOf(context.storage, RENAMED_NEXT_FOLDER, [OFFICE_FILE, NEXT_FILE])
+    context.defaultNames.length = 0
 
     await pressCreate(context)
 
+    expect(context.defaultNames[0]).toBe(`${NEXT}_${RENAMED_OFFICE}`)
     expect(alertTexts(context.wrapper)).toHaveLength(1)
-    expect(context.writesIn(NEXT_FOLDER)).toEqual([])
-    expect(await textsOf(context.storage, NEXT_FOLDER, [OFFICE_FILE, NEXT_FILE])).toEqual({ [OFFICE_FILE]: '前からある中身', [NEXT_FILE]: '前からある年度' })
+    expect(context.writesIn(RENAMED_NEXT_FOLDER)).toEqual([])
+    expect(await textsOf(context.storage, RENAMED_NEXT_FOLDER, [OFFICE_FILE, NEXT_FILE])).toEqual(existingTexts)
     expectStillOnPreviousYear(context)
     await expectPreviousUntouched(context)
   })

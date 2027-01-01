@@ -11,6 +11,7 @@ import JournalPage from '../pages/JournalPage.vue'
 import GeneralLedgerPage from '../pages/GeneralLedgerPage.vue'
 import ImportPage from '../pages/ImportPage.vue'
 import JournalSearchPage from '../pages/JournalSearchPage.vue'
+import OfficeNamePage from '../pages/OfficeNamePage.vue'
 import ProceduresPage from '../pages/ProceduresPage.vue'
 import RevisionHistoryPage from '../pages/RevisionHistoryPage.vue'
 import SubAccountBalancesPage from '../pages/SubAccountBalancesPage.vue'
@@ -30,6 +31,7 @@ const { session } = useAppContext()
   <TransferVoucherPage v-else-if="session.history.current.value === 'transfer'" :key="session.pageRequestCount.value" />
   <AllocationPage v-else-if="session.history.current.value === 'allocation'" />
   <AssetsPage v-else-if="session.history.current.value === 'assets'" />
+  <OfficeNamePage v-else-if="session.history.current.value === 'officeName'" />
   <AccountsPage v-else-if="session.history.current.value === 'accounts'" />
   <DescriptionsPage v-else-if="session.history.current.value === 'descriptions'" />
   <YearsPage v-else-if="session.history.current.value === 'years'" />

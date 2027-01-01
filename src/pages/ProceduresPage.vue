@@ -191,7 +191,7 @@ const shown = computed<Procedure | null>(() => (shownIndex.value === null ? null
 const preview = computed(() => {
   const list = isFormShown.value ? applyProcedureChange(procedures.value, input.value, saveMode.value) : procedures.value
   const index = isFormShown.value || shownIndex.value === null ? list.length - 1 : shownIndex.value
-  return buildProcedureDocument({ officeName: office.value.name, procedure: list[index], isFirst: index === 0 })
+  return buildProcedureDocument({ officeName: store.officeDisplayName.value, procedure: list[index], isFirst: index === 0 })
 })
 
 type FramedText = { before: string; frame: string; after: string }
