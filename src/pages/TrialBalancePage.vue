@@ -166,7 +166,7 @@ async function saveCsv(): Promise<void> {
     exportCsv(() => ({
       name: csvFileName({
         type: 'trialBalance',
-        officeName: store.office.value?.name ?? '',
+        officeName: store.officeDisplayName.value,
         year: year.value.year,
         period: isFormLineShown.value ? FORM_LINE_OPTIONS.period : period.value,
         report: report.value,

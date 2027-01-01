@@ -105,7 +105,7 @@ async function exportCsv(): Promise<void> {
   // 確定する前と、確定を解除している間は、書き出しの前に知らせる（要件定義.md 5.5）
   await guard.request(() =>
     saveCsv(() => ({
-      name: csvFileName({ type: 'journal', officeName: store.office.value?.name ?? '', year: year.value.year, period: period.value }),
+      name: csvFileName({ type: 'journal', officeName: store.officeDisplayName.value, year: year.value.year, period: period.value }),
       rows: buildJournalCsvRows(journal.value),
     })),
   )

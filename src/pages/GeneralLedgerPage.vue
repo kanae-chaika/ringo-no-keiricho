@@ -243,7 +243,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 async function saveLedgerCsv(accountIds: string[], accountName: string | null, close: () => void): Promise<void> {
   close()
   await exportCsv(() => ({
-    name: csvFileName({ type: 'ledger', officeName: store.office.value?.name ?? '', year: year.value.year, period: period.value, accountName }),
+    name: csvFileName({ type: 'ledger', officeName: store.officeDisplayName.value, year: year.value.year, period: period.value, accountName }),
     rows: buildGeneralLedgerCsvRows(year.value, period.value, accountIds),
   }))
 }
@@ -271,7 +271,7 @@ async function exportShownSubAccountCsv(): Promise<void> {
   await exportCsv(() => ({
     name: csvFileName({
       type: 'subsidiaryLedger',
-      officeName: store.office.value?.name ?? '',
+      officeName: store.officeDisplayName.value,
       year: year.value.year,
       period: period.value,
       accountName,

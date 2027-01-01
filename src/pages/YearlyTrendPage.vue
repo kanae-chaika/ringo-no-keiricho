@@ -130,7 +130,7 @@ async function saveCsv(): Promise<void> {
   // 確定する前と、確定を解除している間は、書き出しの前に知らせる（要件定義.md 5.5）
   await guard.request(() =>
     exportCsv(() => ({
-      name: csvFileName({ type: 'yearlyTrend', officeName: store.office.value?.name ?? '', year: year.value.year, statement: statement.value }),
+      name: csvFileName({ type: 'yearlyTrend', officeName: store.officeDisplayName.value, year: year.value.year, statement: statement.value }),
       rows: buildYearlyTrendCsvRows(trend.value, statement.value),
     })),
   )

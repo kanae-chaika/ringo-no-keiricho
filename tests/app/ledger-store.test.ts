@@ -62,6 +62,48 @@ async function removeYearFolderWithFiles(storage: LedgerStorage, folder: string)
   await storage.removeYearFolder(folder)
 }
 
+describe('事業所の名前を変える', () => {
+  it.each(['', ' \t　'])('名前が %j のときはどちらのファイルも変更しない', async (name) => {
+    const { storage, store, folder } = await setupOpenedLedger()
+    const before = await Promise.all([storage.readText(folder, 'office.json'), storage.readText(folder, YEAR_FILE)])
+
+    expect(store.renameOffice(name)).toBe(false)
+    await store.flushSaves()
+
+    expect(store.officeDisplayName.value).toBe(OFFICE_NAME)
+    expect(await Promise.all([storage.readText(folder, 'office.json'), storage.readText(folder, YEAR_FILE)])).toEqual(before)
+  })
+
+  it('確定済みの年度では名前を変えられない', async () => {
+    const { storage, store, folder } = await setupOpenedLedger()
+    expect(await store.closeYear()).toEqual({ ok: true })
+    await store.flushSaves()
+    const before = await Promise.all([storage.readText(folder, 'office.json'), storage.readText(folder, YEAR_FILE)])
+
+    expect(store.renameOffice(OTHER_OFFICE_NAME)).toBe(false)
+    await store.flushSaves()
+
+    expect(store.officeDisplayName.value).toBe(OFFICE_NAME)
+    expect(await Promise.all([storage.readText(folder, 'office.json'), storage.readText(folder, YEAR_FILE)])).toEqual(before)
+  })
+
+  it('同じ名前の保存はファイルを書き換えず、前の改名を一度で取り消せる', async () => {
+    const { storage, store, folder } = await setupOpenedLedger()
+    expect(store.renameOffice(OTHER_OFFICE_NAME)).toBe(true)
+    await store.flushSaves()
+    const before = await Promise.all([storage.readText(folder, 'office.json'), storage.readText(folder, YEAR_FILE)])
+
+    expect(store.renameOffice(OTHER_OFFICE_NAME)).toBe(true)
+    await store.flushSaves()
+    expect(await Promise.all([storage.readText(folder, 'office.json'), storage.readText(folder, YEAR_FILE)])).toEqual(before)
+
+    await store.undo()
+    await store.flushSaves()
+    expect((await readOffice(storage, folder)).name).toBe(OFFICE_NAME)
+    expect((await readYear(storage, folder, TEST_YEAR)).officeName).toBe(OFFICE_NAME)
+  })
+})
+
 describe('新しい帳簿を作る', () => {
   it('年度のフォルダの直下に office.json と <年>.json だけを保存し、どちらも core/io の検査を通る', async () => {
     const { storage, store } = await setupStore()

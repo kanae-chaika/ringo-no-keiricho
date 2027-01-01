@@ -101,7 +101,7 @@ function chooseVoucherMonth(): void {
 // 絞り込んだ結果を、画面と同じ並びと内容で書き出す。取りやめたときは何も出さない
 async function exportCsv(): Promise<void> {
   await saveCsv(() => ({
-    name: csvFileName({ type: 'history', officeName: store.office.value?.name ?? '', year: year.value.year }),
+    name: csvFileName({ type: 'history', officeName: store.officeDisplayName.value, year: year.value.year }),
     rows: buildHistoryCsvRows(rows.value),
   }))
 }

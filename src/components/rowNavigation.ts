@@ -53,7 +53,7 @@ export type RowNavigationOptions<Field extends string, View, Input> = {
   // いまの行から見て、移る行。無ければ null
   neighborRow: (direction: RowDirection) => View | null
   // 入力している行を離れ、保存する
-  leave: () => void
+  leave: (reason: RowLeaveReason | undefined) => void
   // 保存したあとの表で、移る行（保存で表示が別の月へ移ると、表から消えて undefined）
   findView: (neighbor: View) => View | undefined
   // 入力の行にしない行へ移る（出納帳の、伝票を開く行）。field は ↑・↓ で移るときの、いまの欄（tab では null）。受け持ったら真
@@ -88,7 +88,7 @@ export function useRowNavigation<Field extends string, View, Input>(options: Row
 
   // tab で下の行の最初の欄へ、shift + tab で上の行の最後の欄へ、↑・↓ で上・下の行の同じ欄（field）へ移る。保存すると行の場所が動くことがあるので、移る行は保存する前に決める。
   // 下に行が無いとき（いまの行に必要な欄がそろっているときだけ）と、保存で表示が別の月へ移って、移る行が表から消えたときは、新しい行へ移る。上に行が無ければ動かない
-  async function moveToNeighborRow(direction: RowDirection, field: Field | null = null): Promise<void> {
+  async function moveToNeighborRow(direction: RowDirection, field: Field | null = null, reason?: RowLeaveReason): Promise<void> {
     const neighbor = options.neighborRow(direction)
     if (neighbor === null && direction === 'backward') return
     // 書きかけの行の下に行が無ければ、新しい行を出さない。tab は同じ行の最初の欄へ戻り、↓ は動かない。新しい行を出さない画面の状態も同じ
@@ -106,7 +106,7 @@ export function useRowNavigation<Field extends string, View, Input>(options: Row
     }
     // 新しい行の ↓ は、行を確定して、次の新しい行の最初の欄へ移る
     if (direction === 'forward' && options.isNewRowActive()) field = null
-    options.leave()
+    options.leave(reason)
     const view = neighbor === null ? undefined : options.findView(neighbor)
     if (view === undefined) {
       options.activateNewRow(field ?? options.firstField)
@@ -126,7 +126,7 @@ export function useRowNavigation<Field extends string, View, Input>(options: Row
   // 最後の欄の tab・最初の欄の shift + tab と、↑・↓ で、下・上の行へ移る
   function onEditorLeave(reason: RowLeaveReason, field: Field): void {
     const direction = reason === 'tab' || reason === 'down' ? 'forward' : 'backward'
-    void moveToNeighborRow(direction, reason === 'up' || reason === 'down' ? field : null)
+    void moveToNeighborRow(direction, reason === 'up' || reason === 'down' ? field : null, reason)
   }
 
   return { moveToNeighborRow, onEditorLeave, isDownIgnored, canLeaveLastRow }
