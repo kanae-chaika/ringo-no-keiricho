@@ -12,6 +12,7 @@ import type { CashbookField } from '@core/input'
 import {
   buildCashbookInputRows,
   canEditTransferVoucher,
+  cashbookRowInputFromVoucher,
   cashbookRowPosition,
   cashbookTabKey,
   counterpartForTab,
@@ -21,12 +22,16 @@ import {
   evaluateTransferVoucher,
   findCashbookTabOfVoucher,
   hasLedgerTargetEntry,
+  indexAccounts,
   isInPeriod,
+  isLedgerTarget,
   isRecordedVoucherDeletion,
   isSameTransferInput,
   isCashbookTabUsed,
   listAddableCashbookTabs,
   listCashbookTabs,
+  NO_SUB_ACCOUNT_NAME,
+  WITHOUT_SUB_ACCOUNT,
   hasVoucherDate,
   periodOfVoucher,
   placeCashbookRowInput,
@@ -47,6 +52,7 @@ import CashbookTabAdd from '../components/CashbookTabAdd.vue'
 import DateKeyHints from '../components/DateKeyHints.vue'
 import ConfirmDialog from '../components/ConfirmDialog.vue'
 import DraftReviewNotice from '../components/DraftReviewNotice.vue'
+import ErrorNotice from '../components/ErrorNotice.vue'
 import SubAccountRowsNotice from '../components/SubAccountRowsNotice.vue'
 import PeriodSelect from '../components/PeriodSelect.vue'
 import RowAlerts from '../components/RowAlerts.vue'
@@ -171,12 +177,23 @@ const rowViews = computed(() => {
 })
 
 // 入力している行。voucherId が null なら、いちばん下の新しい行。isDraftKept は、入力途中の行を直すために開いたか（直し終わるまで赤いまま出す）
-type ActiveRow = { voucherId: string | null; initialInput: CashbookRowInput; initialField: CashbookField; isDraftKept: boolean; resumedTexts?: UnchosenTexts }
+type ActiveRow = { voucherId: string | null; initialInput: CashbookRowInput; initialField: CashbookField; isDraftKept: boolean; saveTab?: CashbookTab; resumedTexts?: UnchosenTexts }
 const active = shallowRef<ActiveRow | null>(null)
+const isCopy = computed(() => active.value?.voucherId === null && active.value.saveTab !== undefined)
+const unplacedTab = computed(() => {
+  const tab = active.value?.saveTab
+  return tab?.subAccountId === WITHOUT_SUB_ACCOUNT ? tab : null
+})
+const unplacedVoucher = computed(() => {
+  const id = active.value?.voucherId
+  return unplacedTab.value !== null && id != null ? findVoucher(id) : null
+})
 // 入力している行の、いまの値（入力の行が v-model で書き換える）
 const activeInput = shallowRef<CashbookRowInput>(emptyCashbookRowInput())
 // 入力している行に、値の入った欄があるか（tab で入った、前の行の値も数える。入力の行が v-model で書き換える）
 const hasOwnInput = ref(false)
+const copyNotice = ref<string | null>(null)
+watch([activeInput, () => active.value?.voucherId], () => { copyNotice.value = null })
 // 入力している行の部品（既にある行と新しい行の、どちらか1つだけが出る）
 type RowEditor = { enterField: (field: CashbookField) => Promise<void>; moveByTab: (isBackward: boolean) => void; hasUnchosenSubAccountText: boolean; hasUnchosenText: boolean; unchosenTexts: UnchosenTexts; currentField: CashbookField }
 const rowEditor = shallowRef<RowEditor | null>(null)
@@ -189,7 +206,7 @@ function setRowEditor(editor: unknown): void {
 const editorVersion = ref(0)
 
 function isActiveRow(view: RowView): boolean {
-  return active.value !== null && view.input !== null && active.value.voucherId === view.row.voucherId
+  return unplacedTab.value === null && active.value !== null && view.input !== null && active.value.voucherId === view.row.voucherId
 }
 
 // 入力している行の、いまの値の状態（元の伝票が個別に按分していた経費は、按分を続ける。core の keptAllocationOf）
@@ -197,7 +214,11 @@ function evaluateActiveRow() {
   return evaluateCashbookRow(activeInput.value, year.value, keptAllocationOf(year.value, active.value?.voucherId ?? null))
 }
 
-const isNewRowActive = computed(() => active.value !== null && active.value.voucherId === null)
+function keepActiveDraft(): void {
+  if (active.value !== null) active.value = { ...active.value, isDraftKept: true }
+}
+
+const isBottomRowActive = computed(() => active.value?.voucherId === null && unplacedTab.value === null)
 
 // 既にある行を、全部の欄が空のまま入力しているか
 const isEditingEmptyRow = computed(
@@ -217,7 +238,7 @@ const isNewRowHidden = computed(
   () =>
     isEditingEmptyRow.value ||
     rowViews.value.some((view) => isActiveRow(view) && view.row.isDraft) ||
-    (!isNewRowActive.value && lastDraftRow.value !== null),
+    (!isBottomRowActive.value && lastDraftRow.value !== null),
 )
 
 // 前の行（入る予定の値と、日付の +・- の基準）。新しい行の前の行は、表のいちばん下の行
@@ -227,9 +248,11 @@ function previousRowOf(index: number): CashbookInputRow | null {
 
 const lastRow = computed(() => rowViews.value.at(-1)?.row ?? null)
 
-function activate(voucherId: string | null, input: CashbookRowInput, initialField: CashbookField, isDraftKept = false): void {
+function activate(voucherId: string | null, input: CashbookRowInput, initialField: CashbookField, options: { isDraftKept?: boolean; saveTab?: CashbookTab } = {}): void {
   leftToOutside = null
-  active.value = { voucherId, initialInput: input, initialField, isDraftKept }
+  awaitingPlacement = null
+  copyNotice.value = null
+  active.value = { voucherId, initialInput: input, initialField, isDraftKept: options.isDraftKept === true, saveTab: options.saveTab }
   activeInput.value = input
   hasOwnInput.value = false
   editorVersion.value += 1
@@ -263,24 +286,32 @@ function followPeriodOf(saved: Voucher): void {
 // （行の形は入力途中の伝票の中身をすべては持たず、保存すると、見ただけの伝票が変わることがあるため）。
 // 新しい行は、どの欄にも値が無ければ（薄い文字のままなら）残さない。
 // 返すのは、ほかの画面から戻ったときに続きから入力するための控え（入力している行が無かった・行が残らなかったときは null）
-function leaveActiveRow(): CashbookResume | null {
+function leaveActiveRow(isExplicitConfirmation: boolean): CashbookResume | null {
   const current = active.value
-  const tab = selectedTab.value
+  const tab = current?.saveTab ?? selectedTab.value
   if (current === null || tab === null) return null
   const hasUnchosenText = rowEditor.value?.hasUnchosenText === true
   // 画面を移って戻った行の、打ちかけの文字を自分で消したら、値は変わっていなくても保存する（全部空なら、store が行を残さない）
   const hasResumedText = current.resumedTexts !== undefined && Object.values(current.resumedTexts).some((text) => text !== '')
-  const hasContentToSave = current.voucherId === null ? hasOwnInput.value : hasUnsavedRowInput() || (hasResumedText && !hasUnchosenText)
+  const hasContentToSave = isCopy.value
+    ? isExplicitConfirmation || hasUnsavedRowInput() || hasUnchosenText
+    : current.voucherId === null ? hasOwnInput.value : hasUnsavedRowInput() || (hasResumedText && !hasUnchosenText)
   const field = rowEditor.value?.currentField ?? current.initialField
   const texts = rowEditor.value?.unchosenTexts ?? { counterpart: '', subAccount: '' }
   const input = activeInput.value
   active.value = null
-  const saved = hasContentToSave ? store.saveCashbookRow({ voucherId: current.voucherId, tab, input, hasUnchosenText }) : null
+  copyNotice.value = null
+  const saved = hasContentToSave
+    ? store.saveCashbookRow({ voucherId: current.voucherId, tab, input, hasUnchosenText })
+    : null
   if (saved !== null) followPeriodOf(saved)
   const voucher = saved ?? (current.voucherId === null ? null : findVoucher(current.voucherId))
+  if (tab.subAccountId === WITHOUT_SUB_ACCOUNT && voucher !== null) {
+    awaitingPlacement = { voucher, target: tab }
+  }
   // 帳簿に入っている行を開いて見ただけなら、入力の途中ではない
   if (voucher === null || (!voucher.draft && !hasContentToSave)) return null
-  return { voucher, tabKey: cashbookTabKey(tab), period: period.value, field, input, texts }
+  return { voucher, target: tab, period: period.value, field, input, texts }
 }
 
 // その場で開いている伝票（「振伝」の印の行のすぐ下に出す）。同じ伝票の行が2つ以上あるときは、押した行（occurrence）の下にだけ出す
@@ -376,8 +407,8 @@ function isInOpenSlipRow(target: Node): boolean {
 }
 
 // 入力している行と、開いている伝票を離れ、保存する
-function leaveInput(): CashbookResume | null {
-  const resume = leaveActiveRow()
+function leaveInput(isExplicitConfirmation = false): CashbookResume | null {
+  const resume = leaveActiveRow(isExplicitConfirmation)
   leaveOpenSlip()
   return resume
 }
@@ -415,7 +446,7 @@ function fieldAt(event: MouseEvent): CashbookField {
 // 出納帳の伝票の行を、入力できる状態にする。確定済みの年度の行と、同じ伝票から2行出た行は、入力にしない
 function activateRow(view: RowView, field: CashbookField, isDraftKept = false): void {
   if (isLedgerLocked.value || view.input === null) return
-  activate(view.row.voucherId, view.input, field, isDraftKept)
+  activate(view.row.voucherId, view.input, field, { isDraftKept })
 }
 
 // 「振伝」の印の行を押すと、確定済みの年度でも、行のすぐ下に伝票を開く（見るだけ）。
@@ -438,7 +469,7 @@ function onRowClick(view: RowView, event: MouseEvent): void {
 }
 
 function onNewRowClick(event: MouseEvent): void {
-  if (isNewRowActive.value) return
+  if (isBottomRowActive.value) return
   const field = fieldAt(event)
   leaveInput()
   // 離れた行がいちばん下の赤い行になったら、新しい行は消えているので、入力にしない
@@ -456,9 +487,10 @@ function isEnterableRow(view: RowView): boolean {
 
 // いまの行から見て、tab（shift + tab）で移る行。無ければ null。同じ伝票の行が2つ以上あるときは、ほかの伝票の行まで進む
 function neighborRow(direction: RowDirection): RowView | null {
+  if (unplacedTab.value !== null) return null
   const views = rowViews.value
   const isCurrent = (view: RowView): boolean => isActiveRow(view) || isOpenSlipRow(view)
-  const currentIndex = isNewRowActive.value ? views.length : views.findIndex(isCurrent)
+  const currentIndex = isBottomRowActive.value ? views.length : views.findIndex(isCurrent)
   const currentId = views[currentIndex]?.row.voucherId ?? null
   const candidates = direction === 'forward' ? views.slice(currentIndex + 1) : views.slice(0, currentIndex).reverse()
   return candidates.find((view) => view.row.voucherId !== currentId && isEnterableRow(view)) ?? null
@@ -498,8 +530,8 @@ async function enterSlipRow(view: RowView, direction: RowDirection, field: Cashb
 const { moveToNeighborRow, onEditorLeave, isDownIgnored, canLeaveLastRow } = useRowNavigation<CashbookField, RowView, CashbookRowInput>({
   firstField: 'date',
   hasActiveRow: () => active.value !== null,
-  isNewRowActive: () => isNewRowActive.value,
-  hasRowContent: () => active.value !== null && (active.value.voucherId !== null || hasOwnInput.value),
+  isNewRowActive: () => active.value?.voucherId === null,
+  hasRowContent: () => active.value !== null && (active.value.voucherId !== null || isCopy.value || hasOwnInput.value),
   canConfirm: () => evaluateActiveRow().canConfirm,
   hasUnchosenSubAccountText: () => rowEditor.value?.hasUnchosenSubAccountText === true,
   problemFields: () => draftRowAlert(evaluateActiveRow(), counterpartForTab(year.value, activeInput.value.counterpartAccountId)).fields,
@@ -509,14 +541,12 @@ const { moveToNeighborRow, onEditorLeave, isDownIgnored, canLeaveLastRow } = use
   },
   hasUnsavedRowInput,
   isDownIgnoredOnLastRow: true,
-  keepDraft: () => {
-    if (active.value !== null) active.value = { ...active.value, isDraftKept: true }
-  },
+  keepDraft: keepActiveDraft,
   enterField: async (field) => {
     await rowEditor.value?.enterField(field)
   },
   neighborRow,
-  leave: () => void leaveInput(),
+  leave: (reason) => void leaveInput((reason === 'tab' || reason === 'down') && rowEditor.value?.hasUnchosenText !== true),
   findView: (neighbor) => rowViews.value.find((item) => item.row.voucherId === neighbor.row.voucherId && item.occurrence === neighbor.occurrence),
   enterOtherRow: enterSlipRow,
   inputOf: (view) => view.input,
@@ -529,7 +559,7 @@ const { moveToNeighborRow, onEditorLeave, isDownIgnored, canLeaveLastRow } = use
 // return で、必要な欄がそろっている行を確定して閉じる。そろっていなければ、行は入力中のまま残す
 function confirmActiveRow(): void {
   if (rowEditor.value?.hasUnchosenText === true || !canLeaveLastRow()) return
-  leaveInput()
+  leaveInput(true)
 }
 
 function confirmOpenSlip(): void {
@@ -545,6 +575,7 @@ function onTableFocusout(event: FocusEvent): void {
   const target = event.relatedTarget
   const table = event.currentTarget
   if (!(target instanceof Node) || !(table instanceof Node)) return
+  if (target === duplicateButton.value) return
   if (!table.contains(target)) {
     const resume = leaveInput()
     if (resume !== null && isOutsidePageContent(target)) leftToOutside = resume
@@ -566,6 +597,7 @@ function onPress(event: PointerEvent): void {
   if (event.button > 0 || (active.value === null && openSlip.value === null)) return
   if (pendingDeleteId.value !== null || slipTable.value?.isConfirmingRemoval === true) return
   if (!(event.target instanceof Element) || event.target.closest('.slip-row') !== null) return
+  if (duplicateButton.value?.contains(event.target) === true) return
   if (isOutsidePageContent(event.target)) {
     isPressingOutside = true
     document.addEventListener('pointerup', onReleaseOutside, { once: true })
@@ -624,8 +656,15 @@ function hasUnsavedInput(): boolean {
 // 入力している行か、開いている伝票に、まだ保存していない変更があれば、その変更を捨てる（行・伝票を入れ直す）
 function discardActiveInput(): boolean {
   const current = active.value
+  if (isCopy.value) {
+    active.value = null
+    return true
+  }
   if (current !== null && hasUnsavedRowInput()) {
-    activate(current.voucherId, current.initialInput, current.initialField, current.voucherId !== null && current.isDraftKept)
+    activate(current.voucherId, current.initialInput, current.initialField, {
+      isDraftKept: current.voucherId !== null && current.isDraftKept,
+      saveTab: current.saveTab,
+    })
     return true
   }
   if (openSlip.value === null || !hasUnsavedSlipInput()) return false
@@ -645,6 +684,7 @@ function placeInitialInputs(placed: PlacedRows): void {
 // まだ保存していない変更があるときのやり直しは、何もしない（捨てた値は戻せず、先に保存すると、やり直しの履歴が消えるため）
 function undoOrRedo(isRedo: boolean): void {
   if (isRedo ? hasUnsavedInput() : discardActiveInput()) return
+  awaitingPlacement = null
   if (active.value !== null && active.value.voucherId !== null) active.value = null
   openSlip.value = null
   slipInput.value = null
@@ -654,6 +694,42 @@ function undoOrRedo(isRedo: boolean): void {
 
 // 削除の確認の窓を出している、消す伝票の ID（窓を出していなければ null）
 const pendingDeleteId = shallowRef<string | null>(null)
+const duplicateButton = ref<HTMLButtonElement | null>(null)
+const duplicateTarget = computed(() => {
+  const voucherId = active.value?.voucherId
+  const tab = unplacedTab.value ?? selectedTab.value
+  if (isLedgerLocked.value || pendingDeleteId.value !== null || voucherId == null || tab === null) return null
+  return { voucherId, tab }
+})
+
+function duplicateRow(): void {
+  const target = duplicateTarget.value
+  if (target === null) return
+  const source = store.duplicateCashbookRow(target.voucherId, target.tab)
+  if (source === null) return
+  const editor = rowEditor.value
+  if (source.isDraft || !source.state.canConfirm || hasUnsavedRowInput() || editor?.hasUnchosenText === true) {
+    const { fields } = draftRowAlert(evaluateActiveRow(), counterpartForTab(year.value, activeInput.value.counterpartAccountId))
+    const field = editor?.unchosenTexts.counterpart ? 'counterpart' : editor?.hasUnchosenSubAccountText ? 'subAccount' : fields[0]
+    if (editor !== null && field !== undefined) {
+      keepActiveDraft()
+      void editor.enterField(field)
+    } else {
+      copyNotice.value = '行を確定してから複製してください'
+    }
+    return
+  }
+  if (source.input.businessPercentInput !== null && source.state.allocation === null) {
+    copyNotice.value = '同じ割合で個別に按分できないため、この行は複製できません'
+    return
+  }
+  const remaining = lastDraftRow.value
+  if (unplacedTab.value === null && remaining !== null) {
+    activateRow(remaining, [...remaining.alertFields][0] ?? 'date', true)
+    return
+  }
+  activate(null, source.input, 'date', { saveTab: source.saveTab })
+}
 
 // 帳簿に入ったことのある伝票（訂正・削除の履歴に残る削除）は、確認の窓を出してから消す。入力途中の伝票は、すぐ消す
 function deleteActiveRow(): void {
@@ -707,6 +783,12 @@ function handlePaneKey(event: KeyboardEvent): void {
   }
   if (!event.metaKey || event.ctrlKey || event.altKey) return
   if (event.shiftKey) return
+  if (event.key.toLowerCase() === 'd') {
+    if (duplicateTarget.value === null) return
+    event.preventDefault()
+    duplicateRow()
+    return
+  }
   if (event.key === 'Backspace') {
     // 入力している行が無いとき（開いた伝票の日付の欄など）は、欄の文字を消すキーとして残す
     if (isLedgerLocked.value || active.value === null) return
@@ -774,6 +856,8 @@ const stopLedgerOpens = store.onBeforeLedgerOpen(() => void leaveInput())
 // 入力途中の行（帳票の「行を見る」など）は、赤い行と理由を出したまま、いちばん左の直す欄から入力を始める
 const requestedVoucherId = session.takeRequestedVoucherId()
 const requestedTab = requestedVoucherId === null ? null : findCashbookTabOfVoucher(year.value, requestedVoucherId)
+// 配置のボタンへ移ると行を離れるため、配置後に表示する記入を覚えておく。
+let awaitingPlacement: Pick<CashbookResume, 'voucher' | 'target'> | null = null
 
 function openRequestedRow(voucherId: string, tab: CashbookTab): void {
   // 期間は session が覚えているので、前に選んだ月のままにせず、全期間に戻す
@@ -795,6 +879,14 @@ function pendingRequestOf(voucherId: string): PendingRequest | null {
 const pendingRequest = shallowRef<PendingRequest | null>(requestedVoucherId !== null && requestedTab === null ? pendingRequestOf(requestedVoucherId) : null)
 
 function onRowsPlaced(accountId: string): void {
+  if (awaitingPlacement?.target.accountId === accountId) {
+    const placed = findVoucher(awaitingPlacement.voucher.id)
+    const tab = placed === null ? undefined : tabOfSavedEntry(awaitingPlacement, placed)
+    if (tab !== undefined) {
+      awaitingPlacement = null
+      selectedKey.value = cashbookTabKey(tab)
+    }
+  }
   const pending = pendingRequest.value
   if (pending === null || !pending.accountIds.includes(accountId)) return
   const tab = findCashbookTabOfVoucher(year.value, pending.voucherId)
@@ -816,6 +908,7 @@ watch(
     // 前の帳簿の伝票を消す窓は、開き直した帳簿では出さない
     pendingDeleteId.value = null
     pendingRequest.value = null
+    awaitingPlacement = null
   },
   { flush: 'sync' },
 )
@@ -824,21 +917,38 @@ watch(
 // 離れている間に伝票が変わっていたら（取り消しなど）、打ちかけの値は使わず、今の伝票の値で入る。無くなっていたら、続けない
 const resumed = session.takeCashbookResume()
 
+function tabOfSavedEntry(saved: Pick<CashbookResume, 'voucher' | 'target'>, voucher: Voucher): CashbookTab | undefined {
+  if (voucher.kind !== 'cashbook') return undefined
+  const debit = saved.voucher.lines[0].debit
+  const side = debit !== null && isLedgerTarget(saved.target, debit.accountId, debit.subAccountId) ? 'debit' : 'credit'
+  const entry = voucher.lines[0][side]
+  if (entry === null || entry.accountId !== saved.target.accountId) return undefined
+  return tabs.value.find((tab) => isLedgerTarget(tab, entry.accountId, entry.subAccountId))
+}
+
 function resumeInput(resume: CashbookResume): boolean {
-  // 続けられないときは、覚えていたタブと期間に戻す（タブごとに覚えた値を消さない。要件定義.md 3章「開いた画面のタブ」）
-  const keptKey = selectedKey.value
-  const keptPeriod = period.value
-  selectedKey.value = resume.tabKey
-  period.value = resume.period
-  const view = rowViews.value.find((item) => item.row.voucherId === resume.voucher.id)
-  const isTabShown = selectedTab.value !== null && cashbookTabKey(selectedTab.value) === resume.tabKey
-  if (isLedgerLocked.value || !isTabShown || view === undefined || view.input === null) {
-    selectedKey.value = keptKey
-    period.value = keptPeriod
-    return false
+  const voucher = findVoucher(resume.voucher.id)
+  if (isLedgerLocked.value || voucher === null || !isInPeriod(voucher, resume.period)) return false
+  const { accountId, subAccountId } = resume.target
+  const isUnplaced = (subAccountId === null || subAccountId === WITHOUT_SUB_ACCOUNT) &&
+    subAccountRowNoticeAccountIdsOf(year.value, voucher.id).includes(accountId)
+  let tab: CashbookTab | undefined
+  if (isUnplaced) {
+    // 別の伝票で補助科目が表示に戻ると、保存した行がどのタブにも属さなくなる。
+    const account = indexAccounts(year.value).account(accountId)
+    tab = { accountId, accountName: account.name, subAccountId: WITHOUT_SUB_ACCOUNT, subAccountName: NO_SUB_ACCOUNT_NAME }
+  } else {
+    tab = tabs.value.find((item) => item.accountId === accountId && item.subAccountId === subAccountId && hasLedgerTargetEntry(voucher, item))
+      ?? tabOfSavedEntry(resume, voucher)
   }
-  activateRow(view, resume.field)
-  if (active.value !== null && findVoucher(resume.voucher.id) === resume.voucher) {
+  if (tab === undefined) return false
+  const input = cashbookRowInputFromVoucher(voucher, tab, year.value)
+  if (input === null) return false
+  const shown = isUnplaced ? tabs.value.find((item) => item.accountId === accountId) : tab
+  if (shown !== undefined) selectedKey.value = cashbookTabKey(shown)
+  period.value = resume.period
+  activate(voucher.id, input, resume.field, { saveTab: isUnplaced ? tab : undefined })
+  if (active.value !== null && voucher === resume.voucher) {
     activeInput.value = resume.input
     active.value = { ...active.value, resumedTexts: resume.texts }
   }
@@ -928,6 +1038,32 @@ onBeforeUnmount(() => {
 
     <DraftReviewNotice />
     <SubAccountRowsNotice :requested-account-ids="pendingRequest?.accountIds" @placed="onRowsPlaced" />
+    <template v-if="unplacedTab !== null && active !== null">
+      <div class="hp">{{ cashbookTabName(unplacedTab) }}</div>
+      <BookTable :columns="COLUMNS" @focusout="onTableFocusout">
+        <CashbookRowEditor
+          :key="editorVersion"
+          :ref="setRowEditor"
+          v-model:input="activeInput"
+          v-model:has-own-input="hasOwnInput"
+          :data-voucher-id="active.voucherId"
+          :voucher-id="active.voucherId"
+          :tab="unplacedTab"
+          :no="unplacedVoucher?.no ?? null"
+          :balance="null"
+          :previous="null"
+          :is-predicted-shown="false"
+          :is-untouched-confirmed-row="unplacedVoucher?.draft === false && !hasUnsavedRowInput()"
+          :initial-field="active.initialField"
+          :is-draft-kept="active.isDraftKept"
+          :resumed-texts="active.resumedTexts"
+          :is-down-ignored="isDownIgnored"
+          @leave="onEditorLeave"
+          @confirm="confirmActiveRow"
+          @placed="placeInitialInputs"
+        />
+      </BookTable>
+    </template>
     <BookTable v-if="book !== null" :columns="COLUMNS" @focusout="onTableFocusout">
       <div class="r book-row">
         <div></div>
@@ -1021,7 +1157,7 @@ onBeforeUnmount(() => {
       <!-- いちばん下の新しい行。確定済みの年度と、入力途中の行を入力している間は出さない -->
       <template v-if="!isLedgerLocked && !isNewRowHidden">
         <CashbookRowEditor
-          v-if="isNewRowActive"
+          v-if="isBottomRowActive"
           :key="`new/${editorVersion}`"
           :ref="setRowEditor"
           v-model:input="activeInput"
@@ -1047,11 +1183,13 @@ onBeforeUnmount(() => {
       </template>
     </BookTable>
 
+    <ErrorNotice v-if="copyNotice !== null" :message="copyNotice" />
     <div v-if="!isLedgerLocked" class="keys">
       <span><span class="k">{{ keyLabel('tab') }}</span> 次の項目</span>
       <span><span class="k">{{ keyLabel('return') }}</span> 一覧を開く</span>
       <span><span class="k">{{ keyLabel('⌘Z') }}</span> 取り消し</span>
       <span><span class="k">{{ keyLabel('⌘⌫') }}</span> 行を削除</span>
+      <button ref="duplicateButton" type="button" class="b" :disabled="duplicateTarget === null" @mousedown.prevent @click="duplicateRow"><span class="k">{{ keyLabel('⌘D') }}</span> 複製</button>
       <span><span class="k">%</span> 按分</span>
       <DateKeyHints />
       <span>行を離れると保存</span>

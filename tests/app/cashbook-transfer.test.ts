@@ -4,7 +4,7 @@ import type { VueWrapper } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Voucher, YearFile } from '@core/model'
 import { formatDateTime } from '../../src/stores/dateTime'
-import { activeField, activeFieldName, alertTexts, clickRow, isDraftRow, press, rowByColumn, settle, tableRows, typeAndTab, typeText } from './cashbookInput'
+import { activeField, activeFieldName, alertTexts, clickRow, isDraftRow, newRow, press, rowByColumn, settle, tableRows, typeAndTab, typeText } from './cashbookInput'
 import { LINE_TITLE, cancelDelete, confirmDelete, expectDeleteDialogForm, requireDeleteDialog } from './deleteConfirm'
 import { click, compact, textOf } from './mountApp'
 import { clickInDialog, openNoticeDialog } from './procedures'
@@ -44,7 +44,7 @@ enableAutoUnmount(afterEach)
 // 見本の帳簿の、普通預金 / A銀行 のタブ（並び順）:
 //   1/20 no1 出納帳 1月分 / 2/29 no2 振替伝票 家賃（3行の伝票）/ 4/30 no5 カードの引き落とし Aカード
 const RENT_ID = 'v_7m3x9c2v5n1k'
-const SLIP_BUTTONS = ['新規伝票', '複製', 'ブックマークを追加', '前の伝票', '次の伝票']
+const SLIP_BUTTONS = ['新規伝票', 'ブックマークを追加', '前の伝票', '次の伝票']
 
 async function mountBankA(options: MountSampleOptions = {}) {
   const mounted = await mountSampleBook(options)
@@ -71,7 +71,7 @@ function withTwoRowSlip(year: YearFile): YearFile {
 }
 
 describe('出納帳で振替伝票を開く', () => {
-  it('「振伝」の行のすぐ下に、伝票の全部の行が開く。新規・複製・ブックマーク・前後のボタンは出さない', async () => {
+  it('「振伝」の行のすぐ下に伝票の全部の行が開き、新規・ブックマーク・前後のボタンは出ず、複製できない', async () => {
     const { wrapper } = await mountBankA()
     expect(slipHeaders(wrapper)).toHaveLength(0)
 
@@ -84,6 +84,13 @@ describe('出納帳で振替伝票を開く', () => {
     ])
     expect(bookRows(wrapper, '家賃')[0].nextElementSibling?.contains(slip(wrapper))).toBe(true)
     expect(SLIP_BUTTONS.flatMap((name) => pageButtons(wrapper, name))).toEqual([])
+    expect(pageButtons(wrapper, '複製').filter((button) => slip(wrapper).contains(button.element))).toEqual([])
+
+    await enterLine(wrapper, 0, '摘要')
+    await press('d', { metaKey: true })
+
+    expect(slip(wrapper).contains(document.activeElement)).toBe(true)
+    expect(newRow(wrapper).querySelector('input')).toBeNull()
   })
 
   it('修正してほかの行へ移ると、確定して閉じ、出納帳の行にも反映される', async () => {

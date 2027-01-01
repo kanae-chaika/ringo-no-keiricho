@@ -2,9 +2,9 @@
 // 帳簿を作ったあとと取り込んだあとの、事務手続の書類が無いことの知らせ（要件定義.md 5.11）と、印刷の画面を出す指定（要件定義.md 5.9「印刷・PDF」）も持つ。
 // 帳簿の読み書きと設定の保存は store に任せ、ここでは手順だけを持つ。
 import { computed, reactive, shallowRef } from 'vue'
-import { isMissingProcedureNoticeNeeded, listGeneralLedgerAccounts, voucherScreenOf } from '@core/ledger'
+import { cashbookTabKey, isMissingProcedureNoticeNeeded, listGeneralLedgerAccounts, voucherScreenOf } from '@core/ledger'
 import type { CashbookField } from '@core/input'
-import type { CashbookRowInput, DraftRow, HistoryCondition, JournalAccountChoice, JournalOrder, Period, ProcedureSaveMode, SubAccountChoice } from '@core/ledger'
+import type { CashbookRowInput, CashbookTabTarget, DraftRow, HistoryCondition, JournalAccountChoice, JournalOrder, Period, ProcedureSaveMode, SubAccountChoice } from '@core/ledger'
 import type { Procedure, Statement, Voucher, VoucherKind } from '@core/model'
 import { formatDateTime } from './dateTime'
 import { describeOpenFailure, describeOperationFailure } from './errorText'
@@ -64,7 +64,7 @@ export type ProcedureDraft = { target: Procedure | null; form: ProcedureForm | n
 // input と texts は、保存では残らない読めない値と、候補から選んでいない文字も含む、打ちかけのままの値
 export type CashbookResume = {
   voucher: Voucher
-  tabKey: string
+  target: CashbookTabTarget
   period: Period
   field: CashbookField
   input: CashbookRowInput
@@ -727,7 +727,7 @@ export function createAppSession(deps: AppSessionDeps) {
     for (const tab of state.addedTabs) store.addCashbookTab(tab)
     // 左の行は画面を離れたときに保存済み。口座や期間が違う右の画面を、その行の入力で上書きしない。
     const resume = cashbookResume?.resume
-    if (resume && (resume.tabKey !== cashbook.tabKey.value || resume.period.type !== cashbook.period.value.type ||
+    if (resume && (cashbookTabKey(resume.target) !== cashbook.tabKey.value || resume.period.type !== cashbook.period.value.type ||
       (resume.period.type === 'month' && cashbook.period.value.type === 'month' && resume.period.month !== cashbook.period.value.month))) {
       cashbookResume = null
     }
