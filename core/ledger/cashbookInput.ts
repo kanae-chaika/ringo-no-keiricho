@@ -255,6 +255,14 @@ function isTabEntry(entry: VoucherEntry | DraftVoucherEntry | null, tab: Cashboo
   return entry !== null && isTabAccount(tab, entry.accountId, entry.subAccountId)
 }
 
+// 口座全体のタブから複製するときも、元の口座側の補助科目で保存する。
+export function cashbookTabForCopy(line: VoucherLine<VoucherEntry | DraftVoucherEntry>, tab: CashbookTab): CashbookTab {
+  if (tab.subAccountId !== null) return tab
+  const entry = [line.debit, line.credit].find((candidate) => isTabEntry(candidate, tab))
+  if (entry?.subAccountId == null) return tab
+  return { ...tab, subAccountId: entry.subAccountId, subAccountName: entry.subAccountName }
+}
+
 // 個別に按分した伝票の2行目（借方が事業主貸の私用の分だけで、貸方が無い。保存形式.md 4.3）がある伝票か
 function hasPrivateLine(voucher: PendingVoucher): boolean {
   if (voucher.businessPercent === null || voucher.lines.length !== 2) return false

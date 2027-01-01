@@ -921,7 +921,7 @@ describe('摘要・按分・カード・資産管理台帳の案内', () => {
       ['P', compact(ALLOCATION_PARAGRAPH)],
     ])
     // 前からある小見出しは、按分の前に残る
-    expect(blocks.filter((block) => block[0] === 'H3').map((block) => block[1])).toEqual(['欄を空のまま tab を押す', '「振伝」の行', ALLOCATION_SUBHEADING].map(compact))
+    expect(blocks.filter((block) => block[0] === 'H3').map((block) => block[1])).toEqual(['行を複製する', '欄を空のまま tab を押す', '「振伝」の行', ALLOCATION_SUBHEADING].map(compact))
     const last = section.lastElementChild
     if (last === null) throw new Error('「出納帳に入力する」が空')
     expect(keysIn(last)).toEqual(['%'])
@@ -965,7 +965,7 @@ describe('摘要・按分・カード・資産管理台帳の案内', () => {
     expect([...between].sort()).toEqual([DESCRIPTIONS_SECTION, BULK_SECTION, CARD_SECTION, ASSETS_SECTION].map(compact).sort())
   })
 
-  it('「キーの一覧」の表に「出納帳」「%」「按分の割合の欄を開く（摘要のほかの欄で）」の行が1つあり、% はキーの札。「出納帳」の行は続けて並ぶ', async () => {
+  it('「キーの一覧」で出納帳の按分と複製のキーを案内し、出納帳の行は続けて並ぶ', async () => {
     const { wrapper } = await mountUsage()
     const table = await selectSection(wrapper, KEYS_SECTION)
 
@@ -975,8 +975,11 @@ describe('摘要・按分・カード・資産管理台帳の案内', () => {
     const allocationRow = rowElements[rows.findIndex((row) => row[2] === compact(ALLOCATION_KEY_ROW[2]))]
     expect(keysIn(allocationRow)).toEqual(['%'])
     const cashbookAt = rows.flatMap((row, index) => (row[0] === '出納帳' ? [index] : []))
-    expect(cashbookAt).toHaveLength(2)
-    expect(cashbookAt[1] - cashbookAt[0]).toBe(1)
+    const duplicateAt = cashbookAt.filter((index) => rows[index][1] === '⌘D')
+    expect(duplicateAt).toHaveLength(1)
+    expect(keysIn(rowElements[duplicateAt[0]])).toEqual(['⌘D'])
+    expect(rows[duplicateAt[0]][2]).toContain('複製')
+    expect(cashbookAt.at(-1)! - cashbookAt[0] + 1).toBe(cashbookAt.length)
   })
 
   it('「事務手続の書類を作る」の本文が出る（青色申告の年度）', async () => {

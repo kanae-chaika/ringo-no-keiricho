@@ -63,6 +63,7 @@ import {
   cardRowInputFromUse,
   buildCashbookVoucher,
   cashbookRowInputFromVoucher,
+  cashbookTabForCopy,
   hasOnlyCashbookDate,
   hasOnlyTransferDate,
   listInitialCashbookTabs,
@@ -1626,6 +1627,23 @@ export function createLedgerStore(deps: LedgerStoreDeps) {
     const found = (currentFile('year') as YearFile).vouchers.find((voucher) => voucher.id === voucherId)
     if (found === undefined) throw new Error(`伝票 ${voucherId} が開いている帳簿にない`)
     return found
+  }
+
+  // 帳簿を変えずに、新しい出納帳行として使えるかを評価する。既存行だけに認める個別按分の例外は使わない。
+  function duplicateCashbookRow(voucherId: string, tab: CashbookTab) {
+    const current = year.value
+    if (current === null || !canEditLedger.value) return null
+    const source = current.vouchers.find((voucher) => voucher.id === voucherId)
+    if (source === undefined) return null
+    const input = cashbookRowInputFromVoucher(source, tab, current)
+    if (input === null) return null
+    const saveTab = cashbookTabForCopy(source.lines[0], tab)
+    return {
+      input,
+      saveTab,
+      isDraft: source.draft,
+      state: evaluateCashbookRow(withoutTabCounterpart(saveTab, input), current),
+    }
   }
 
   // 出納帳の行を保存する（行を離れたとき）。そろった行は確定した伝票、そろわない行は入力途中の伝票にする。
@@ -3206,6 +3224,7 @@ export function createLedgerStore(deps: LedgerStoreDeps) {
     removeCashbookTab,
     undo,
     redo,
+    duplicateCashbookRow,
     saveCashbookRow,
     deleteVoucher,
     saveTransferVoucher,
