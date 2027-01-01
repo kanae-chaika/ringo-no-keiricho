@@ -166,7 +166,7 @@ onBeforeUnmount(() => {
     <button v-if="!right" type="button" class="b step" aria-label="戻る" :title="`戻る ${keyLabel('⌘[')}`" :disabled="!session.history.canGoBack.value" @click="session.goBack()"><StepMark direction="back" /></button>
     <button v-if="!right" type="button" class="b step" aria-label="進む" :title="`進む ${keyLabel('⌘]')}`" :disabled="!session.history.canGoForward.value" @click="session.goForward()"><StepMark direction="forward" /></button>
     <template v-if="store.office.value !== null && store.year.value !== null">
-      <span class="office">{{ store.office.value.name }}</span>
+      <span class="office">{{ store.officeDisplayName.value }}</span>
       <DropdownMenu v-if="book.isMain" v-model:is-open="isYearMenuOpen" :disabled="isSwitchingYear || isYearActionRunning" aria-haspopup="menu">
         <template #toggle>{{ store.year.value.year }}年<span v-if="revision !== null" class="m revision">{{ revision }}</span></template>
         <template #default="{ close }">

@@ -253,7 +253,7 @@ const sections = computed<PaperSection[]>(() => {
       return [{ title: report.name, paper: historyPaper(year.value, request.condition) }]
     // 事務手続の書類と使い方は、紙の左上に帳票の名前を出さない
     case 'procedures':
-      return [{ title: null, paper: proceduresPaper(office.value.name, office.value.procedures, procedureIndex.value) }]
+      return [{ title: null, paper: proceduresPaper(store.officeDisplayName.value, office.value.procedures, procedureIndex.value) }]
     case 'usage':
       return [{ title: null, paper: usagePaper(year.value) }]
   }
@@ -293,32 +293,32 @@ function trialBalanceFileReport(): TrialBalanceReport | 'both' {
 const pdfTarget = computed<PdfFileTarget>(() => {
   switch (request.type) {
     case 'journal':
-      return { type: 'journal', officeName: office.value.name, year: year.value.year, period: period.value }
+      return { type: 'journal', officeName: store.officeDisplayName.value, year: year.value.year, period: period.value }
     case 'ledger':
-      return { type: 'ledger', officeName: office.value.name, year: year.value.year, period: period.value, accountName: requireLedgerAccount().accountName }
+      return { type: 'ledger', officeName: store.officeDisplayName.value, year: year.value.year, period: period.value, accountName: requireLedgerAccount().accountName }
     case 'subsidiaryLedger':
       return {
         type: 'subsidiaryLedger',
-        officeName: office.value.name,
+        officeName: store.officeDisplayName.value,
         year: year.value.year,
         period: period.value,
         accountName: request.account.accountName,
         subAccountName: request.subAccount.name,
       }
     case 'subAccountBalances':
-      return { type: 'subAccountBalances', officeName: office.value.name, year: year.value.year, period: period.value }
+      return { type: 'subAccountBalances', officeName: store.officeDisplayName.value, year: year.value.year, period: period.value }
     case 'trialBalance':
-      return { type: 'trialBalance', officeName: office.value.name, year: year.value.year, period: trialBalanceOptions.value.period, report: trialBalanceFileReport() }
+      return { type: 'trialBalance', officeName: store.officeDisplayName.value, year: year.value.year, period: trialBalanceOptions.value.period, report: trialBalanceFileReport() }
     case 'history':
-      return { type: 'history', officeName: office.value.name, year: year.value.year }
+      return { type: 'history', officeName: store.officeDisplayName.value, year: year.value.year }
     case 'procedures':
-      return { type: 'procedures', officeName: office.value.name, year: year.value.year }
+      return { type: 'procedures', officeName: store.officeDisplayName.value, year: year.value.year }
     case 'usage':
       return { type: 'usage' }
   }
 })
 
-const officeName = computed(() => (isTable && isOfficeShown.value ? office.value.name : null))
+const officeName = computed(() => (isTable && isOfficeShown.value ? store.officeDisplayName.value : null))
 const printedDate = computed(() => (isPrintedDateShown.value ? `印刷日 ${formatProcedureDate(today.value)}` : null))
 
 // 測った紙の組と、組ごとの、測って決めた行のまとまり（本文より高い段落は、折り返した行ごとに分けたもの）とページの分け方。
