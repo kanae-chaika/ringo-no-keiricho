@@ -9,6 +9,7 @@ import {
 } from './cashbookInput'
 import { click, clickableByName, editYearFile, mountApp, storageWithLedgers, tabs, textOf } from './mountApp'
 import { clickInDialog, openNoticeDialog } from './procedures'
+import { leftPane, openSplit, rightPane } from './splitView'
 import { ACCOUNT, TEST_YEAR, cashIncomeVoucher, yearFolderOf } from './support'
 import { choosePeriod, pageButton, pageButtons, periodText, selectTab } from './transferPage'
 
@@ -287,6 +288,34 @@ describe('出納帳の行を複製する', () => {
     expect(document.activeElement).toBe(field)
     expect(field.value).toBe('消耗')
     expect(isDraftRow(row)).toBe(false)
+  })
+
+  it.each([
+    { name: '補助科目つき', hasBank: true },
+    { name: '補助科目なし', hasBank: false },
+  ])('左右とも口座全体のタブで、左の複製（$name）の途中で左を閉じても、打ちかけの文字から続けられる', async ({ hasBank }) => {
+    const { wrapper, store, readYear } = await mountCashbook((year) => ({
+      ...withBankIncome(year, false),
+      vouchers: [bankIncome('v_aaaaaaaaaaa7', 7, SALES, hasBank)],
+    }))
+    await openSplit(wrapper, '出納帳')
+    for (const pane of [leftPane(wrapper), rightPane(wrapper)]) expect(clickableByName(pane, '勘定科目：普通預金').exists()).toBe(true)
+    const rowInLeft = (text: string) => {
+      const row = leftPane(wrapper).findAll('.book-row').find((item) => item.text().includes(text))
+      if (row === undefined) throw new Error(`左に「${text}」の行がない`)
+      return row.element
+    }
+    await clickRow(rowInLeft(SALES))
+    await focusField(fieldIn(leftPane(wrapper).get('.book-row.editing').element, '日付'))
+    await press('d', { metaKey: true })
+    await focusField(fieldIn(leftPane(wrapper).get('.book-row.editing').element, '相手科目'))
+    await typeText('消耗')
+
+    await click(clickableByName(leftPane(wrapper), '左を閉じる'))
+    await settle(store)
+
+    expect((await readYear()).vouchers).toHaveLength(2)
+    expect(fieldIn(wrapper.get('.book-row.editing').element, '相手科目').value).toBe('消耗')
   })
 
   it.each([

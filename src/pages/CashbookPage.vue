@@ -290,6 +290,7 @@ function leaveActiveRow(isExplicitConfirmation: boolean): CashbookResume | null 
   const current = active.value
   const tab = current?.saveTab ?? selectedTab.value
   if (current === null || tab === null) return null
+  const tabKey = cashbookTabKey(selectedTab.value ?? tab)
   const hasUnchosenText = rowEditor.value?.hasUnchosenText === true
   // 画面を移って戻った行の、打ちかけの文字を自分で消したら、値は変わっていなくても保存する（全部空なら、store が行を残さない）
   const hasResumedText = current.resumedTexts !== undefined && Object.values(current.resumedTexts).some((text) => text !== '')
@@ -311,7 +312,7 @@ function leaveActiveRow(isExplicitConfirmation: boolean): CashbookResume | null 
   }
   // 帳簿に入っている行を開いて見ただけなら、入力の途中ではない
   if (voucher === null || (!voucher.draft && !hasContentToSave)) return null
-  return { voucher, target: tab, period: period.value, field, input, texts }
+  return { voucher, target: tab, tabKey, period: period.value, field, input, texts }
 }
 
 // その場で開いている伝票（「振伝」の印の行のすぐ下に出す）。同じ伝票の行が2つ以上あるときは、押した行（occurrence）の下にだけ出す

@@ -65,6 +65,8 @@ export type ProcedureDraft = { target: Procedure | null; form: ProcedureForm | n
 export type CashbookResume = {
   voucher: Voucher
   target: CashbookTabTarget
+  // 離れたときに選んでいたタブ。口座全体のタブで複製した行は、保存する先（target）と違うことがある
+  tabKey: string
   period: Period
   field: CashbookField
   input: CashbookRowInput
@@ -727,7 +729,7 @@ export function createAppSession(deps: AppSessionDeps) {
     for (const tab of state.addedTabs) store.addCashbookTab(tab)
     // 左の行は画面を離れたときに保存済み。口座や期間が違う右の画面を、その行の入力で上書きしない。
     const resume = cashbookResume?.resume
-    if (resume && (cashbookTabKey(resume.target) !== cashbook.tabKey.value || resume.period.type !== cashbook.period.value.type ||
+    if (resume && (![resume.tabKey, cashbookTabKey(resume.target)].includes(cashbook.tabKey.value ?? '') || resume.period.type !== cashbook.period.value.type ||
       (resume.period.type === 'month' && cashbook.period.value.type === 'month' && resume.period.month !== cashbook.period.value.month))) {
       cashbookResume = null
     }
